@@ -548,6 +548,13 @@ export {
 } from './vision/exif-guard';
 
 export {
+  RealtimeHudSmoother,
+  type RealtimeHudSmootherOptions,
+  type RealtimeHudState,
+  type RealtimeHudStatus,
+} from './vision/realtime-hud-smoother';
+
+export {
   ACADEMIC_SCAN_DISCLAIMER_VI,
   evaluateScanSafetyGates,
   isCatalogEntryApprovedForEndUser,

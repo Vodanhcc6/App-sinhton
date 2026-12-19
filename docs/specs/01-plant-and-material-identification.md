@@ -597,3 +597,20 @@ sequenceDiagram
 | 23 | UI / E2E | Quyền camera bị từ chối vĩnh viễn hoặc thiết bị mất mạng | Hiển thị nút mở Cài đặt / chọn thư viện / lưu hàng đợi chờ quét / duyệt danh mục thủ công; không crash |
 | 24 | UI / Integration | Nhấn **"Báo sai"** với `reportedIssueType = 'safety_concern'` | Gọi `submitMisidentificationReport` tạo bản ghi `misidentification_reports` (`triage_status = 'open'`), chứa `scan_cache_hash`, `consent_to_store_image = false` |
 | 25 | Unit (Adapter) | Swap `EdgeProxyVisionAdapter` ↔ `MockVisionAdapter` qua `VisionRecognitionPort` | Màn hình hồ sơ & Safety Gates giữ nguyên hành vi mà không chỉnh sửa component UI |
+
+---
+
+## 8. Kiến trúc Quét Real-Time Hybrid 2 Tầng (APK Android v0.1.0)
+
+Bổ sung theo quyết định **Phương án 3 — Hybrid Real-Time** (`2026-12-19`) để mang lại trải nghiệm quét trực tiếp kiểu *Pokédex* trên điện thoại Android mà không đốt quota API đám mây khi lia máy.
+
+| Tầng | Cơ chế thực thi | Vai trò & Mục tiêu |
+|---|---|---|
+| **Tier 1 — On-Device Real-Time HUD** | `OnDeviceBioClipVisionAdapter` nạp mô hình lượng tử hoá `bioclip_vision_q8.onnx` (`TomHarteveld/bioclip-vision-onnx`, MIT, 85 MiB int8, `224×224 → 512-dim`) qua `onnxruntime-react-native` (`CPU/NEON`, `intraOpNumThreads: 4`) + vector văn bản tiền tính `apps/mobile/src/assets/bioclip-text-embeddings.json` (61 loài sinh học, 8 vật liệu tự nhiên, 10 đồ dùng trại, 24 fungi sentinels, 37 OOD distractors) | Chạy liên tục trên khung ngắm `CameraView` (cắt `224×224`, tự xoá EXIF, xoá file tạm ngay trong `finally`), **0 tốn quota API**, hoạt động cả khi **offline trong rừng** |
+| **Tier 2 — Deep Cross-Verification on Freeze** | `verifyWithTier2Server()` gửi 1 ảnh nét `≤ 1024px` (đã xoá EXIF) khi người dùng bấm **"Khóa mẫu (Freeze)"** (thủ công hoặc tự động nếu bật trong Cài đặt) tới `supabase/functions/scan-identify` hoặc server LAN Dual-Backbone (`http://<host>:8765/classify`) | Đối chiếu sâu `BioCLIP + OpenCLIP` / `Pl@ntNet` / `Plant.id` / `Gemini`, fallback mượt về kết quả Tier 1 khi mất mạng |
+
+### Bộ làm mượt thời gian thực (`RealtimeHudSmoother` trong `@app-sinhton/core`)
+- **Cảnh báo nguy hiểm 0 độ trễ (Immediate Hazard Override):** Chỉ cần **1 khung hình** trả `resolution === 'blocked_fungi'` hoặc cây `safetyLabel === 'toxic'` (`confidence ≥ 0.65`) → viền khung ngắm chuyển **ĐỎ**, rung `Haptics.Error` đúng 1 lần khi chuyển trạng thái (chống rung liên tục), hiện cảnh báo **`112`**.
+- **Chống nhảy loạn nhãn (Consensus 2/3):** Với kết quả không nguy hiểm, HUD chỉ khóa nhãn (`hudStatus: 'locked_match'`) khi tối thiểu **2 trong 3 khung hình gần nhất** đồng thuận cùng `matchedEntryId` / `matchedGearId` và **điểm trung bình ≥ `0.65`**.
+- **Cổng thực phẩm trung bình:** `foodSpiceAllowed = true` chỉ bật khi **điểm trung bình** (không chỉ 1 khung đơn lẻ) đạt `≥ 0.85`, đồng thời vẫn bắt buộc tích đủ **3 bước checklist vật lý** và chọn `(part, state)` thủ công (Rule 2, 3, 4).
+

@@ -17,7 +17,7 @@
  * - Phase 1 baseline uses `sourceType: 'curated_baseline'` (`observationCount: 0`) pending live batch ETL sync.
  */
 
-import type { EntryRegionAvailability } from '../index.js';
+import type { EntryRegionAvailability } from '../index';
 
 export const CURATED_REGION_AVAILABILITY: EntryRegionAvailability[] = [
   {

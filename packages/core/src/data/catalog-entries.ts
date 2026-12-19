@@ -16,7 +16,7 @@
  * - No LLM-generated edibility/toxicity advice; all entries are cross-checked Vietnamese summaries.
  */
 
-import type { CatalogEntry, EntryPartStateTag } from '../index.js';
+import type { CatalogEntry, EntryPartStateTag } from '../index';
 
 const REVIEW_DATE = '2026-12-19T12:00:00Z';
 const REVIEWER = 'app-sinhton-curation-team';
