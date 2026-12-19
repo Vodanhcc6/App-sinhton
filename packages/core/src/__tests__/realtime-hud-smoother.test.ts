@@ -165,4 +165,27 @@ describe('RealtimeHudSmoother', () => {
     assert.equal(afterReset.windowCount, 1);
     assert.equal(afterReset.activeResponse, null);
   });
+
+  it('clears immediately back to scanning on an unidentified OOD desk frame after a single hazard frame', () => {
+    const smoother = new RealtimeHudSmoother({ entriesById: ENTRIES_MAP });
+    const h1 = smoother.pushFrame(
+      makeScanResponse({
+        resolution: 'blocked_fungi',
+        confidence: 0.84,
+        warningsVi: ['CẢNH BÁO NẤM HOANG DÃ'],
+      }),
+    );
+    assert.equal(h1.hudStatus, 'hazard_alert');
+
+    const nextDesk = smoother.pushFrame(
+      makeScanResponse({
+        resolution: 'unidentified',
+        confidence: 0.08,
+        candidates: [],
+      }),
+    );
+    assert.equal(nextDesk.hudStatus, 'scanning');
+    assert.equal(nextDesk.activeResponse, null);
+    assert.equal(nextDesk.isLockedOn, false);
+  });
 });

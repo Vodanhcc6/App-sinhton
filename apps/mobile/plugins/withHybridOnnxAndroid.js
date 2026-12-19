@@ -2,6 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
+  withAndroidManifest,
   withAppBuildGradle,
   withMainApplication,
   withProjectBuildGradle,
@@ -19,9 +20,18 @@ const DEFAULT_CACHE_PATH = path.join(os.homedir(), '.cache', 'app-sinhton-models
  * 3. Registers `OnnxruntimePackage()` in `MainApplication.kt` when `onnxruntime-react-native`
  *    ships `unimodule.json` (which hides it from Expo autolinking, microsoft/onnxruntime#29004).
  * 4. Enables 16 KB ELF page alignment flags for `libonnxruntimejsi.so` (Android 15/16).
- * 5. Copies the cached quantized BioCLIP ONNX model into `android/app/src/main/assets/models/`.
+ * 5. Allows HTTP LAN traffic (`usesCleartextTraffic="true"`) so Tier-2 verification can reach
+ *    an optional local Wi-Fi PC Dual-Backbone server (`http://192.168.x.x:8765`).
+ * 6. Copies the cached quantized BioCLIP ONNX model into `android/app/src/main/assets/models/`.
  */
 function withHybridOnnxAndroid(config) {
+  config = withAndroidManifest(config, (cfg) => {
+    const mainApp = cfg.modResults.manifest.application?.[0];
+    if (mainApp && mainApp.$) {
+      mainApp.$['android:usesCleartextTraffic'] = 'true';
+    }
+    return cfg;
+  });
   config = withAppBuildGradle(config, (cfg) => {
     let contents = cfg.modResults.contents;
 

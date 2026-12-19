@@ -12,7 +12,8 @@
     "lint": "echo \"lint placeholder: ESLint/Prettier will be configured in the implementation PR (see docs/specs/07-offline-harness-ux-and-ci.md)\"",
     "test": "tsx --test packages/core/src/__tests__/*.test.ts",
     "seed:audit": "tsx packages/core/src/safety/run-seed-audit.ts",
-    "vision:benchmark": "tsx packages/vision-eval/src/run-benchmark.ts"
+    "vision:benchmark": "tsx packages/vision-eval/src/run-benchmark.ts",
+    "vision:lan-server": "tsx packages/vision-harness/scripts/start-lan-server.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

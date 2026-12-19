@@ -1431,7 +1431,13 @@ def run_stdio(engine: DualVisionEngine) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="App-sinhton dual-backbone vision daemon")
-    parser.add_argument("--serve", type=int, help="Bind HTTP server to 127.0.0.1:<port>")
+    parser.add_argument("--serve", type=int, help="Bind HTTP server to <host>:<port>")
+    parser.add_argument(
+        "--host",
+        type=str,
+        default="127.0.0.1",
+        help="Bind interface for HTTP mode (default: 127.0.0.1; use 0.0.0.0 for Wi-Fi LAN testing)",
+    )
     parser.add_argument("--stdio", action="store_true", help="Run persistent JSONL stdio worker")
     parser.add_argument("--entries", type=str, help="Optional initial JSON file of catalog entries")
     parser.add_argument("--gear", type=str, help="Optional initial JSON file of gear items")
@@ -1462,10 +1468,11 @@ def main() -> None:
         run_stdio(engine)
         return
 
+    host = args.host or "127.0.0.1"
     port = args.serve or 8765
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_http_handler(engine))
+    server = ThreadingHTTPServer((host, port), make_http_handler(engine))
     print(
-        f"[dual-vision] Listening on http://127.0.0.1:{port} "
+        f"[dual-vision] Listening on http://{host}:{port} "
         f"(backbones={engine.bioclip_model_id}+{engine.openclip_id}, load={engine.load_seconds}s)",
         flush=True,
     )

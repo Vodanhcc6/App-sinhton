@@ -541,10 +541,10 @@ export function LiveScannerScreen() {
           {!hudResp ? (
             <View style={{ gap: 4 }}>
               <Text style={styles.hudTitle}>
-                {modelReady ? 'Đang quét trực tiếp...' : modelStatusVi}
+                {modelReady ? 'Đang quét trực tiếp (ngoài từ điển sẽ tự bỏ qua)...' : modelStatusVi}
               </Text>
               <Text style={styles.hudSub}>
-                Đưa mẫu lá/hoa/vật liệu vào giữa khung ngắm, giữ yên tay ~1 giây để khóa kết quả (đồng thuận 2/3 khung hình).
+                Đưa mẫu cây/vật liệu/đồ dùng vào giữa khung ngắm, giữ yên ~1 giây để khóa kết quả (đồng thuận 2/3 khung hình).
               </Text>
             </View>
           ) : (

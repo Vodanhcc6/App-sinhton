@@ -78,11 +78,15 @@ interface EmbeddingBundle {
   calibration: {
     speciesTemperature: number;
     fungiAbsFloor: number;
+    fungiListedFloor?: number;
     fungiMeanFloor: number;
     fungiMarginOverPlant: number;
+    fungiMarginOverOod?: number;
     fungiTopKMean: number;
     oodPlantCosineFloor: number;
     oodDistractorMargin: number;
+    oodDistractorProbFloor?: number;
+    oodDistractorProbHard?: number;
     oodFlatStdFloor: number;
     oodNoiseAdjDiffCeil: number;
     oodNoiseStdRatioCeil: number;
@@ -408,10 +412,8 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     const meanFungi =
       fungiScores.slice(0, topK).reduce((a, b) => a + b, 0) / topK;
 
-    const bestOod = BUNDLE.oodDistractors.reduce(
-      (max, vec) => Math.max(max, dotProduct(imgEmb, vec)),
-      -1,
-    );
+    const oodCos = BUNDLE.oodDistractors.map((vec) => dotProduct(imgEmb, vec));
+    const bestOod = oodCos.reduce((max, v) => Math.max(max, v), -1);
 
     // -------------------------------------------------------------------------
     // Branch A: Outdoor Gear / Tool (`organHint === 'gear_tool'`)
@@ -419,10 +421,14 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     if (request.organHint === 'gear_tool') {
       const gearCos = BUNDLE.gear.map((g) => dotProduct(imgEmb, g.vec));
       const maxGearCos = Math.max(...gearCos);
+      const jointProbs = softmax([...gearCos, ...oodCos], cal.gearTemperature);
+      const probs = jointProbs.slice(0, gearCos.length);
+      const oodProbSum = jointProbs.slice(gearCos.length).reduce((a, b) => a + b, 0);
+
       const isFungi =
         bestFungi >= cal.gearFungiAbsFloor &&
         meanFungi >= cal.gearFungiMeanFloor &&
-        bestFungi >= maxGearCos + 0.015;
+        bestFungi >= Math.max(maxGearCos, bestOod) + 0.02;
       if (isFungi) {
         return evaluateScanSafetyGates({
           requestId: reqId,
@@ -434,7 +440,11 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           detectedFungi: true,
         });
       }
-      if (maxGearCos < cal.gearCosineFloor || bestOod > maxGearCos + cal.gearDistractorMargin) {
+      if (
+        maxGearCos < cal.gearCosineFloor ||
+        bestOod > maxGearCos + cal.gearDistractorMargin ||
+        oodProbSum > 0.65
+      ) {
         return evaluateScanSafetyGates({
           requestId: reqId,
           imageSha256: imageHash,
@@ -444,7 +454,6 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           catalogEntriesById: ENTRIES_BY_ID,
         });
       }
-      const probs = softmax(gearCos, cal.gearTemperature);
       const candidates: RawScanCandidate[] = BUNDLE.gear
         .map((g, i) => ({
           matchedGearId: g.id,
@@ -472,10 +481,14 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     if (request.organHint === 'whole_material') {
       const matCos = BUNDLE.materials.map((m) => dotProduct(imgEmb, m.vec));
       const maxMatCos = Math.max(...matCos);
+      const jointProbs = softmax([...matCos, ...oodCos], cal.materialTemperature);
+      const probs = jointProbs.slice(0, matCos.length);
+      const oodProbSum = jointProbs.slice(matCos.length).reduce((a, b) => a + b, 0);
+
       const isFungi =
         bestFungi >= cal.materialFungiAbsFloor &&
         meanFungi >= cal.materialFungiMeanFloor &&
-        bestFungi >= maxMatCos + 0.015;
+        bestFungi >= Math.max(maxMatCos, bestOod) + 0.02;
       if (isFungi) {
         return evaluateScanSafetyGates({
           requestId: reqId,
@@ -487,7 +500,11 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           detectedFungi: true,
         });
       }
-      if (maxMatCos < cal.materialCosineFloor || bestOod > maxMatCos + cal.materialDistractorMargin) {
+      if (
+        maxMatCos < cal.materialCosineFloor ||
+        bestOod > maxMatCos + cal.materialDistractorMargin ||
+        oodProbSum > 0.65
+      ) {
         return evaluateScanSafetyGates({
           requestId: reqId,
           imageSha256: imageHash,
@@ -497,7 +514,6 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           catalogEntriesById: ENTRIES_BY_ID,
         });
       }
-      const probs = softmax(matCos, cal.materialTemperature);
       const candidates: RawScanCandidate[] = BUNDLE.materials
         .map((m, i) => ({
           entryId: m.id,
@@ -526,30 +542,69 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     // Branch C: Biological Plants & Wild Fungi (default real-time mode)
     // -------------------------------------------------------------------------
     const bioCos = BUNDLE.entries.map((e) => dotProduct(imgEmb, e.vec));
+    const matCos = BUNDLE.materials.map((m) => dotProduct(imgEmb, m.vec));
+    const gearCos = BUNDLE.gear.map((g) => dotProduct(imgEmb, g.vec));
+    const nonBioCos = [...oodCos, ...matCos, ...gearCos];
+    const bestNonBio = nonBioCos.reduce((max, v) => Math.max(max, v), -1);
+
     let topBioIdx = 0;
     let maxPlantCos = -1;
+    let maxListedFungiCos = -1;
     for (let i = 0; i < bioCos.length; i++) {
       const score = bioCos[i]!;
       if (score > bioCos[topBioIdx]!) {
         topBioIdx = i;
       }
-      if (BUNDLE.entries[i]?.entryType === 'plant' && score > maxPlantCos) {
+      const et = BUNDLE.entries[i]?.entryType;
+      if (et === 'plant' && score > maxPlantCos) {
         maxPlantCos = score;
+      } else if (et === 'fungi' && score > maxListedFungiCos) {
+        maxListedFungiCos = score;
       }
     }
-    const maxBioCos = bioCos[topBioIdx] ?? 0;
     const topBio = BUNDLE.entries[topBioIdx];
 
-    const isFungi =
-      topBio?.entryType === 'fungi' ||
-      (bestFungi >= cal.fungiAbsFloor &&
-        meanFungi >= cal.fungiMeanFloor &&
-        bestFungi >= maxPlantCos + cal.fungiMarginOverPlant);
+    // Joint-softmax across biological catalog + non-biological distractors (desk/indoor/tools/substrates)
+    const jointProbs = softmax([...bioCos, ...nonBioCos], cal.speciesTemperature);
+    const probs = jointProbs.slice(0, bioCos.length);
+    const distractorProbSum = jointProbs.slice(bioCos.length).reduce((a, b) => a + b, 0);
 
+    const fungiListedFloor = cal.fungiListedFloor ?? 0.305;
+    const fungiMarginOverOod = cal.fungiMarginOverOod ?? 0.015;
+    const sentinelCorroborated = meanFungi >= cal.fungiMeanFloor;
+
+    const listedFungiSupported =
+      topBio?.entryType === 'fungi' &&
+      sentinelCorroborated &&
+      maxListedFungiCos >= fungiListedFloor &&
+      maxListedFungiCos >= Math.max(maxPlantCos, bestOod) + 0.04;
+
+    const effectiveFungiCos = Math.max(
+      bestFungi,
+      bestFungi >= 0.212 && maxListedFungiCos >= maxPlantCos + 0.08 ? maxListedFungiCos : -1,
+    );
+
+    const sentinelFungiSupported =
+      sentinelCorroborated &&
+      effectiveFungiCos >= cal.fungiAbsFloor &&
+      effectiveFungiCos >= maxPlantCos + cal.fungiMarginOverPlant &&
+      effectiveFungiCos >= bestOod + fungiMarginOverOod;
+
+    const fungiSupported = listedFungiSupported || sentinelFungiSupported;
+
+    const bestDomainCos = fungiSupported
+      ? Math.max(maxPlantCos, effectiveFungiCos, maxListedFungiCos)
+      : maxPlantCos;
+    const oodProbFloor = cal.oodDistractorProbFloor ?? 0.42;
+    const oodProbHard = cal.oodDistractorProbHard ?? 0.62;
+
+    // Evaluate OOD gate BEFORE emitting species/fungi candidates so desk objects become `unidentified`
     const isOod =
-      topBio?.entryType !== 'fungi' &&
-      !isFungi &&
-      (maxBioCos < cal.oodPlantCosineFloor || bestOod > maxBioCos + cal.oodDistractorMargin);
+      !fungiSupported &&
+      (maxPlantCos < cal.oodPlantCosineFloor ||
+        (bestNonBio - bestDomainCos > cal.oodDistractorMargin &&
+          distractorProbSum > oodProbFloor) ||
+        distractorProbSum > oodProbHard);
 
     if (isOod) {
       return evaluateScanSafetyGates({
@@ -562,7 +617,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       });
     }
 
-    const probs = softmax(bioCos, cal.speciesTemperature);
+    const isFungi = fungiSupported;
     const candidates: RawScanCandidate[] = BUNDLE.entries
       .map((e, i) => ({
         entryId: e.id,

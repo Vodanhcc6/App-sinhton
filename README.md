@@ -88,11 +88,12 @@ npm run typecheck                                # kiểm tra kiểu TypeScript 
 npm test                                         # chạy unit tests (@app-sinhton/core via tsx --test — 30/30 pass)
 npm run seed:audit                               # kiểm tra an toàn, nguồn, schema & tỷ lệ 80/20 cho toàn bộ từ điển, 46 công thức, 392 phân bố & 7 cẩm nang
 npm run vision:benchmark                         # chạy benchmark 4 miền thực tế mù hoàn toàn (cần cache ảnh & dual-vision daemon)
+npm run vision:lan-server                        # (tuỳ chọn) mở server Tier 2 Dual-Backbone (BioCLIP + OpenCLIP) trên mạng Wi-Fi nội bộ (:8765)
 npm --workspace=@app-sinhton/mobile run build:apk # tải BioCLIP ONNX (85 MB) + expo prebuild + build file APK arm64-v8a
 ```
 
 ### Cài thử Android APK (Hybrid Real-Time 2 Tầng)
-- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.1.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
+- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.2.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) + **bộ lọc vật lạ OOD 55 mẫu** chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** (`npm run vision:lan-server` hoặc Supabase Edge Function) trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
 
 ## 🗺️ Lộ trình
 - [x] Tài liệu ý tưởng, review, đánh giá công nghệ

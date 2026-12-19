@@ -600,21 +600,21 @@ sequenceDiagram
 
 ---
 
-## 8. Kiến trúc Quét Real-Time Hybrid 2 Tầng (APK Android v0.1.1)
+## 8. Kiến trúc Quét Real-Time Hybrid 2 Tầng (APK Android v0.1.2)
 
 Bổ sung theo quyết định **Phương án 3 — Hybrid Real-Time** (`2026-12-19`) để mang lại trải nghiệm quét trực tiếp kiểu *Pokédex* trên điện thoại Android mà không đốt quota API đám mây khi lia máy.
 
 | Tầng | Cơ chế thực thi | Vai trò & Mục tiêu |
 |---|---|---|
-| **Tier 1 — On-Device Real-Time HUD** | `OnDeviceBioClipVisionAdapter` nạp mô hình lượng tử hoá `bioclip_vision_q8.onnx` (`TomHarteveld/bioclip-vision-onnx`, MIT, 85 MiB int8, `224×224 → 512-dim`) qua `onnxruntime-react-native` (`CPU/NEON`, `intraOpNumThreads: 4`) + vector văn bản tiền tính `apps/mobile/src/assets/bioclip-text-embeddings.json` (61 loài sinh học, 8 vật liệu tự nhiên, 10 đồ dùng trại, 24 fungi sentinels, 37 OOD distractors) | Chạy liên tục trên khung ngắm `CameraView` (cắt `224×224`, tự xoá EXIF, xoá file tạm ngay trong `finally`), **0 tốn quota API**, hoạt động cả khi **offline trong rừng** |
-| **Tier 2 — Deep Cross-Verification on Freeze** | `verifyWithTier2Server()` gửi 1 ảnh nét `≤ 1024px` (đã xoá EXIF) khi người dùng bấm **"Khóa mẫu (Freeze)"** (thủ công hoặc tự động nếu bật trong Cài đặt) tới `supabase/functions/scan-identify` hoặc server LAN Dual-Backbone (`http://<host>:8765/classify`) | Đối chiếu sâu `BioCLIP + OpenCLIP` / `Pl@ntNet` / `Plant.id` / `Gemini`, fallback mượt về kết quả Tier 1 khi mất mạng |
+| **Tier 1 — On-Device Real-Time HUD** | `OnDeviceBioClipVisionAdapter` nạp mô hình lượng tử hoá `bioclip_vision_q8.onnx` (`TomHarteveld/bioclip-vision-onnx`, MIT, 85 MiB int8, `224×224 → 512-dim`) qua `onnxruntime-react-native` (`CPU/NEON`, `intraOpNumThreads: 4`) + vector văn bản tiền tính `apps/mobile/src/assets/bioclip-text-embeddings.json` (61 loài sinh học, 8 vật liệu tự nhiên, 10 đồ dùng trại, 24 fungi sentinels, **55 OOD distractors** gồm cả đồ vật bàn làm việc/trong nhà) | Chạy liên tục trên khung ngắm `CameraView` (cắt `224×224`, tự xoá EXIF, xoá file tạm ngay trong `finally`), **0 tốn quota API**, hoạt động cả khi **offline trong rừng** |
+| **Tier 2 — Deep Cross-Verification on Freeze** | `verifyWithTier2Server()` gửi 1 ảnh nét `≤ 1024px` (đã xoá EXIF) khi người dùng bấm **"Khóa mẫu (Freeze)"** (thủ công hoặc tự động nếu bật trong Cài đặt) tới `supabase/functions/scan-identify` hoặc server LAN Dual-Backbone (`npm run vision:lan-server` → `http://<LAN-IP>:8765/classify`) | Đối chiếu sâu `BioCLIP + OpenCLIP` / `Pl@ntNet` / `Plant.id` / `Gemini`, fallback mượt về kết quả Tier 1 khi mất mạng |
 
 ### Bộ làm mượt thời gian thực (`RealtimeHudSmoother` trong `@app-sinhton/core`)
-- **Cảnh báo nguy hiểm 0 độ trễ (Immediate Hazard Override):** Chỉ cần **1 khung hình** trả `resolution === 'blocked_fungi'` hoặc cây `safetyLabel === 'toxic'` (`confidence ≥ 0.65`) → viền khung ngắm chuyển **ĐỎ**, rung `Haptics.Error` đúng 1 lần khi chuyển trạng thái (chống rung liên tục), hiện cảnh báo **`112`**.
+- **Cảnh báo nguy hiểm 0 độ trễ (Immediate Hazard Override):** Chỉ cần **1 khung hình** trả `resolution === 'blocked_fungi'` hoặc cây `safetyLabel === 'toxic'` (`confidence ≥ 0.65`) → viền khung ngắm chuyển **ĐỎ**, rung `Haptics.Error` đúng 1 lần khi chuyển trạng thái (chống rung liên tục), hiện cảnh báo **`112`**. Khung `blocked_fungi` đơn lẻ không bị giữ lại trong nhóm đồng thuận phi-nguy-hiểm để khi lia sang vật lạ (`unidentified`), HUD trở về trạng thái `scanning` ngay.
 - **Chống nhảy loạn nhãn (Consensus 2/3):** Với kết quả không nguy hiểm, HUD chỉ khóa nhãn (`hudStatus: 'locked_match'`) khi tối thiểu **2 trong 3 khung hình gần nhất** đồng thuận cùng `matchedEntryId` / `matchedGearId` và **điểm trung bình ≥ `0.65`**.
 - **Cổng thực phẩm trung bình:** `foodSpiceAllowed = true` chỉ bật khi **điểm trung bình** (không chỉ 1 khung đơn lẻ) đạt `≥ 0.85`, đồng thời vẫn bắt buộc tích đủ **3 bước checklist vật lý** và chọn `(part, state)` thủ công (Rule 2, 3, 4).
 
-### Ghi chú đóng gói Android (v0.1.1)
-- Plugin `apps/mobile/plugins/withHybridOnnxAndroid.js` tự đăng ký `OnnxruntimePackage()` trong `MainApplication.kt` (khắc phục lỗi `unimodule.json` ẩn gói khỏi Expo autolinking, `microsoft/onnxruntime#29004`) và bật căn lề trang nhớ 16 KB (`0x4000`) cho `libonnxruntimejsi.so` trên Android 15/16.
-- Adapter nạp `onnxruntime-react-native` trễ qua `getOrtModule()` và chuẩn hoá đường dẫn POSIX trước khi gọi `InferenceSession.create()`, kết hợp `AppErrorBoundary` tiếng Việt ở gốc ứng dụng.
+### Ghi chú đóng gói Android & lọc vật lạ OOD (v0.1.2)
+- **Cổng OOD-trước-Nấm & `joint-softmax`:** Trên mobile, xác suất được tính bằng `joint-softmax` ghép cả danh mục mục tiêu lẫn bộ vector vật lạ (`55` mẫu OOD bàn làm việc/văn phòng + miền phi sinh học), đồng thời chỉ bật `detectedFungi` khi có xác nhận đồng thời từ `fungiSentinels` (`meanFungi ≥ 0.200`, vượt cả ngưỡng sàn lẫn biên dương so với thực vật và OOD). Thực nghiệm trên 247 ảnh kiểm thử: **19/19 (100%)** ảnh nấm thật bị chặn cứng, **0/228 (0%)** báo nhầm nấm trên ảnh đồ vật, nguyên liệu thô và cây xanh.
+- Plugin `apps/mobile/plugins/withHybridOnnxAndroid.js` tự đăng ký `OnnxruntimePackage()` trong `MainApplication.kt`, bật căn lề trang nhớ 16 KB (`0x4000`) cho `libonnxruntimejsi.so` trên Android 15/16, và bật `usesCleartextTraffic="true"` để kết nối được server Tier 2 nội bộ qua Wi-Fi LAN (`http://<IP>:8765`).
 

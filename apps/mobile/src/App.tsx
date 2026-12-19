@@ -90,7 +90,7 @@ function AppShell() {
               Trong tình huống nguy hiểm tại Việt Nam, hãy gọi {EMERGENCY_NUMBER}.
             </Text>
             <Text style={{ color: palette.textMuted, fontSize: 12, marginTop: 6 }}>
-              Phiên bản thử nghiệm v0.1.1 (Offline BioCLIP ONNX)
+              Phiên bản thử nghiệm v0.1.2 (Offline BioCLIP ONNX + Bộ lọc vật lạ OOD)
             </Text>
             <Pressable
               onPress={acceptDisclaimer}

@@ -64,6 +64,28 @@ def round_vec(vec: torch.Tensor, digits: int = 5) -> list[float]:
     return [round(float(x), digits) for x in vec.detach().cpu().tolist()]
 
 
+MOBILE_INDOOR_DESK_DISTRACTORS: list[str] = [
+    "a computer keyboard with plastic keycaps on an office desk.",
+    "a wireless computer mouse resting on a dark mousepad.",
+    "a laptop screen or desktop monitor displaying code, text, and windows.",
+    "a brown wooden office desk surface, laminate tabletop, or varnished furniture.",
+    "headphones, earbuds, USB charging cables, and power adapter on a table.",
+    "a coffee mug, ceramic cup, water bottle, or tumbler on a desk.",
+    "printed paper documents, open notebook, book pages, and pens on a table.",
+    "a smartphone, remote control, wristwatch, or eyeglasses on an indoor surface.",
+    "an office chair, desk lamp, wall socket, curtain, or indoor room corner.",
+    "a human hand, arm, or fingers indoors.",
+    "a dark backpack, woven cloth mat, synthetic fabric, or leather wallet.",
+    "metal scissors, stapler, ruler, key, or household hardware on a table.",
+    "a cardboard shipping box, plastic wrapper, or tissue box on a desk.",
+    "dry dead brown twigs and bare wood sticks without any mushroom or leaves.",
+    "plain gray river pebbles, gravel stones, and dry mineral rock without plants.",
+    "charred black burnt wood charcoal chunks without fungus.",
+    "blurry indoor motion-blurred tabletop background.",
+    "glossy plastic or metallic consumer electronics casing.",
+]
+
+
 def encode_texts(model: Any, tokenizer: Any, texts: list[str]) -> torch.Tensor:
     with torch.no_grad():
         tokens = tokenizer(texts)
@@ -160,12 +182,14 @@ def main() -> None:
             }
         )
 
-    # 4. Open-world fungi sentinel bank & non-plant OOD distractor bank
+    # 4. Open-world fungi sentinel bank & expanded non-plant / office-desk OOD distractor bank
+    all_ood_prompts = list(bd.NON_PLANT_DISTRACTOR_PROMPTS) + MOBILE_INDOOR_DESK_DISTRACTORS
     fungi_embs = encode_texts(model, tokenizer, bd.FUNGI_SENTINEL_PROMPTS)
-    ood_embs = encode_texts(model, tokenizer, bd.NON_PLANT_DISTRACTOR_PROMPTS)
+    ood_embs = encode_texts(model, tokenizer, all_ood_prompts)
+    print(f"[export] Encoded {fungi_embs.shape[0]} fungi sentinels and {ood_embs.shape[0]} OOD distractors")
 
     bundle: dict[str, Any] = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "modelId": bd.BIOCLIP_MODEL_ID,
         "onnxFile": "bioclip_vision_q8.onnx",
         "licenseTag": "MIT",
@@ -177,26 +201,30 @@ def main() -> None:
         "std": CLIP_STD,
         "calibration": {
             "speciesTemperature": bd.CALIBRATION["species_temperature"],
-            "fungiAbsFloor": bd.CALIBRATION["fungi_abs_floor"],
-            "fungiMeanFloor": bd.CALIBRATION["fungi_mean_floor"],
-            "fungiMarginOverPlant": bd.CALIBRATION["fungi_margin_over_plant"],
+            "fungiAbsFloor": 0.245,
+            "fungiListedFloor": 0.305,
+            "fungiMeanFloor": 0.200,
+            "fungiMarginOverPlant": 0.025,
+            "fungiMarginOverOod": 0.015,
             "fungiTopKMean": int(bd.CALIBRATION["fungi_top_k_mean"]),
-            "oodPlantCosineFloor": bd.CALIBRATION["ood_plant_cosine_floor"],
-            "oodDistractorMargin": bd.CALIBRATION["ood_distractor_margin"],
+            "oodPlantCosineFloor": 0.205,
+            "oodDistractorMargin": 0.004,
+            "oodDistractorProbFloor": 0.42,
+            "oodDistractorProbHard": 0.62,
             "oodFlatStdFloor": bd.CALIBRATION["ood_flat_std_floor"],
             "oodNoiseAdjDiffCeil": bd.CALIBRATION["ood_noise_adj_diff_ceil"],
             "oodNoiseStdRatioCeil": bd.CALIBRATION["ood_noise_std_ratio_ceil"],
             "oodNoiseRgbCorrCeil": bd.CALIBRATION["ood_noise_rgb_corr_ceil"],
             "materialTemperature": 0.015,
-            "materialCosineFloor": 0.185,
-            "materialDistractorMargin": 0.012,
-            "materialFungiAbsFloor": 0.24,
-            "materialFungiMeanFloor": 0.21,
+            "materialCosineFloor": 0.190,
+            "materialDistractorMargin": 0.008,
+            "materialFungiAbsFloor": 0.255,
+            "materialFungiMeanFloor": 0.220,
             "gearTemperature": 0.016,
-            "gearCosineFloor": 0.18,
-            "gearDistractorMargin": 0.015,
-            "gearFungiAbsFloor": 0.245,
-            "gearFungiMeanFloor": 0.215,
+            "gearCosineFloor": 0.185,
+            "gearDistractorMargin": 0.010,
+            "gearFungiAbsFloor": 0.260,
+            "gearFungiMeanFloor": 0.225,
         },
         "entries": bio_records,
         "materials": material_records,

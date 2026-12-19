@@ -59,8 +59,8 @@ function lookupEntry(
 }
 
 function extractTargetKey(response: ScanResponse): string | undefined {
-  if (response.resolution === 'blocked_fungi') {
-    return 'hazard:blocked_fungi';
+  if (response.resolution === 'blocked_fungi' || response.resolution === 'unidentified') {
+    return undefined;
   }
   if (response.matchedGearId) {
     return `gear:${response.matchedGearId}`;

@@ -170,8 +170,10 @@ export async function verifyWithTier2Server(params: {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), params.timeoutMs ?? 15_000);
   const rawUrl = params.serverUrl.trim().replace(/\/+$/, '');
-  const isLanDaemon = !rawUrl.includes('scan-identify') && !rawUrl.endsWith('/classify');
-  const targetUrl = isLanDaemon ? `${rawUrl}/classify` : rawUrl;
+  const isEdgeFunction = rawUrl.includes('scan-identify') || rawUrl.includes('.supabase.co');
+  const isLanDaemon = !isEdgeFunction;
+  const targetUrl =
+    isLanDaemon && !rawUrl.endsWith('/classify') ? `${rawUrl}/classify` : rawUrl;
 
   try {
     const resp = await fetch(targetUrl, {

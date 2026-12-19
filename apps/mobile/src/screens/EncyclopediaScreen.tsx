@@ -223,12 +223,12 @@ export function EncyclopediaScreen() {
                 Hybrid Tier 2 (Đối chiếu sâu khi Freeze)
               </Text>
               <Text style={{ color: palette.textMuted, fontSize: 13, marginTop: 4, lineHeight: 19 }}>
-                Tier 1 chạy 100% offline trên máy bằng BioCLIP ONNX int8. Tuỳ chọn nhập URL proxy Supabase (`.../functions/v1/scan-identify`) hoặc server BioCLIP+OpenCLIP nội bộ (`http://IP:8765`) để đối chiếu sâu khi bấm Khóa mẫu.
+                Tier 1 chạy 100% offline trên máy bằng BioCLIP ONNX int8 (tự lọc bỏ vật lạ ngoài từ điển). Tuỳ chọn: trên máy tính cùng Wi-Fi chạy `npm run vision:lan-server` rồi nhập `http://IP-máy-tính:8765` (hoặc URL proxy Supabase `.../functions/v1/scan-identify`) để đối chiếu sâu bằng 2 model (BioCLIP + OpenCLIP) khi bấm Khóa mẫu.
               </Text>
               <TextInput
                 value={urlDraft}
                 onChangeText={setUrlDraft}
-                placeholder="https://...supabase.co/functions/v1/scan-identify"
+                placeholder="http://192.168.1.10:8765 hoặc https://.../scan-identify"
                 placeholderTextColor={palette.textMuted}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -269,7 +269,7 @@ export function EncyclopediaScreen() {
                 Giới thiệu & Giấy phép
               </Text>
               <Text style={{ color: palette.textMuted, fontSize: 14, marginTop: 4, lineHeight: 20 }}>
-                App-sinhton v0.1.0 (Hybrid Real-Time APK) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license). Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
+                App-sinhton v0.1.2 (Hybrid Real-Time APK) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
               </Text>
             </View>
           </View>
