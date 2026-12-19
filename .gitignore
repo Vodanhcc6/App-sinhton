@@ -1,0 +1,22 @@
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+
+# Build / deps (Flutter, RN, native)
+node_modules/
+build/
+.dart_tool/
+.pub-cache/
+.gradle/
+Pods/
+DerivedData/
+*.log

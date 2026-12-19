@@ -1,0 +1,3 @@
+{
+  "install": "git --version && node --version && echo 'App-sinhton: chưa chốt framework; cập nhật lệnh cài đặt sau khi khởi tạo project'"
+}
