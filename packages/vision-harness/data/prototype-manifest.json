@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Manifest các ảnh mẫu tham chiếu (reference prototypes) dùng để tăng cường embedding thị giác. Mọi observationId và imageSha256 liệt kê tại đây BẮT BUỘC bị loại khỏi tập kiểm thử mù (held-out eval) để đảm bảo zero data leakage.",
+  "prototypes": []
+}

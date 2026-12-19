@@ -1,0 +1,16 @@
+{
+  "name": "@app-sinhton/vision-eval",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent blind real-image evaluation and adversarial safety benchmark harness for App-sinhton vision recognition",
+  "type": "module",
+  "dependencies": {
+    "@app-sinhton/core": "*",
+    "@app-sinhton/vision-harness": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "fetch": "tsx src/fetch-test-images.ts",
+    "benchmark": "tsx src/run-benchmark.ts"
+  }
+}

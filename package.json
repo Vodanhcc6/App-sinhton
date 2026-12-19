@@ -10,9 +10,13 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "echo \"lint placeholder: ESLint/Prettier will be configured in the implementation PR (see docs/specs/07-offline-harness-ux-and-ci.md)\"",
-    "test": "echo \"test placeholder: unit test runner will be configured in the implementation PR (see docs/specs/07-offline-harness-ux-and-ci.md)\""
+    "test": "tsx --test packages/core/src/__tests__/*.test.ts",
+    "seed:audit": "tsx packages/core/src/safety/run-seed-audit.ts",
+    "vision:benchmark": "tsx packages/vision-eval/src/run-benchmark.ts"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
     "typescript": "^5.6.3"
   }
 }
