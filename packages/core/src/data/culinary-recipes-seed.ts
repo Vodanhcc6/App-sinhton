@@ -17,7 +17,7 @@
  * (e.g. BOTH `bat_lua` and `da_lua`) simultaneously in `requiredGear`.
  */
 
-import type { Recipe } from '../index.js';
+import type { Recipe } from '../index';
 
 const REVIEW_TIMESTAMP = '2026-12-19T14:40:00Z';
 const REVIEWER_TEAM = 'app-sinhton-curation-team';

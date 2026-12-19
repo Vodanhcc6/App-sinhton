@@ -44,4 +44,12 @@ __pycache__/
 packages/vision-harness/.cache/
 *.bin
 *.safetensors
+*.onnx
 
+# Native Expo prebuild outputs & compiled mobile binaries
+apps/mobile/android/
+apps/mobile/ios/
+dist-apk/
+*.apk
+*.aab
+.cache/

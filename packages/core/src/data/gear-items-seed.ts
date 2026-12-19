@@ -4,7 +4,7 @@
  * IDs follow strict ASCII `snake_case` matching `CANONICAL_GEAR_IDS` in `packages/core/src/index.ts`.
  */
 
-import type { GearItem } from '../index.js';
+import type { GearItem } from '../index';
 
 export const GEAR_ITEMS_SEED: GearItem[] = [
   {

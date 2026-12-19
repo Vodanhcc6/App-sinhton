@@ -83,23 +83,27 @@ Công thức & cảnh báo độc tính **chỉ lấy từ cơ sở dữ liệu 
 
 ## 🚀 Lệnh monorepo
 ```bash
-npm install                # cài dependency toàn workspace
-npm run typecheck          # kiểm tra kiểu TypeScript cả 4 workspace (@app-sinhton/{core,mobile,vision-harness,vision-eval})
-npm test                   # chạy unit tests (@app-sinhton/core via tsx --test — 25/25 pass)
-npm run seed:audit         # kiểm tra an toàn, nguồn, schema & tỷ lệ 80/20 cho toàn bộ từ điển, 46 công thức, 392 phân bố & 7 cẩm nang
-npm run vision:benchmark   # chạy benchmark 4 miền thực tế mù hoàn toàn (cần cache ảnh & dual-vision daemon)
-npm run lint               # kiểm tra lint/format (placeholder chờ cấu hình ESLint)
+npm install                                      # cài dependency toàn workspace (bao gồm Expo 54 & ONNX Runtime)
+npm run typecheck                                # kiểm tra kiểu TypeScript cả 4 workspace (@app-sinhton/{core,mobile,vision-harness,vision-eval})
+npm test                                         # chạy unit tests (@app-sinhton/core via tsx --test — 30/30 pass)
+npm run seed:audit                               # kiểm tra an toàn, nguồn, schema & tỷ lệ 80/20 cho toàn bộ từ điển, 46 công thức, 392 phân bố & 7 cẩm nang
+npm run vision:benchmark                         # chạy benchmark 4 miền thực tế mù hoàn toàn (cần cache ảnh & dual-vision daemon)
+npm --workspace=@app-sinhton/mobile run build:apk # tải BioCLIP ONNX (85 MB) + expo prebuild + build file APK arm64-v8a
 ```
+
+### Cài thử Android APK (Hybrid Real-Time 2 Tầng)
+- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.0.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
 
 ## 🗺️ Lộ trình
 - [x] Tài liệu ý tưởng, review, đánh giá công nghệ
 - [x] Chốt tech stack (**React Native / Expo**) & lộ trình **Online Demo → Offline Model Harness**
 - [x] Chốt **TypeScript** & tách cấu trúc monorepo (`apps/mobile/`, `packages/core/`, `supabase/`, `docs/specs/`)
 - [x] Hoàn thiện đặc tả kiến trúc, schema Supabase 11 bảng + RLS & bộ spec mô-đun (`00`–`11`)
-- [x] Triển khai `@app-sinhton/core` (EXIF guard, GPS blur, 7 cổng an toàn, **SPEC-04 deterministic recipe engine**, seed validator) & Edge Function proxy `scan-identify` (hỗ trợ `gear_tool`, Mushroom.id v1, HF Inference Router, Gemini closed enum)
+- [x] Triển khai `@app-sinhton/core` (EXIF guard, GPS blur, 7 cổng an toàn, **SPEC-04 deterministic recipe engine**, **`RealtimeHudSmoother`**, seed validator) & Edge Function proxy `scan-identify`
 - [x] Xây dựng Dual-Backbone Vision (`BioCLIP` + `OpenCLIP ViT-B-32`), từ điển **72 mục** (`69 approved`, `3 draft`, `113` active tags, `392` phân bố vùng), **46 công thức** (`36 bushcraft` / `10 culinary`), **7 cẩm nang sinh tồn**, seed SQL idempotent `0001` & `0002` — PASS toàn bộ 5 cổng nghiệm thu
-- [ ] Khởi tạo runtime Expo UI hoàn chỉnh & migration SQL trên Supabase thực tế
-- [ ] Phase 2 Sau Demo: xuất model harness on-device (ONNX/Core ML, bổ sung prototype cho các mục `1/3`) & gói dữ liệu vùng offline (`version` + `sha256_checksum`)
+- [x] Xây dựng ứng dụng **Expo SDK 54 (5 tab)** tích hợp **Hybrid Real-Time BioCLIP ONNX int8 (`onnxruntime-react-native`)** & script đóng gói Android `arm64-v8a` `.apk`
+- [ ] Triển khai migration SQL & Edge Function lên dự án Supabase thực tế (online demo)
+- [ ] Cải thiện độ chính xác cho các mục `1/3` (bổ sung prototype ảnh tách biệt / fine-tune) & gói bản đồ tile offline (`version` + `sha256_checksum`)
 
 ## ⚠️ Lưu ý
 Ứng dụng hiện phục vụ **mục đích học thuật (đồ án môn học)**; nội dung chỉ mang tính tham khảo, không thay thế chuyên gia hoặc dịch vụ cứu hộ. Tuân thủ quy định bảo tồn khi thu hái ngoài tự nhiên.

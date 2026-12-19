@@ -16,7 +16,7 @@
  * No recipe requires mutually exclusive ignition gear (`bat_lua` and `da_lua`) simultaneously.
  */
 
-import type { Recipe, SourceCitation } from '../index.js';
+import type { Recipe, SourceCitation } from '../index';
 
 const REVIEW_TEAM = 'app-sinhton-curation-team';
 const REVIEW_TIMESTAMP = '2026-12-19T14:40:00Z';

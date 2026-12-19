@@ -7,7 +7,7 @@
  * canonical Material Tag IDs from `CANONICAL_MATERIAL_TAGS`.
  */
 
-import type { SurvivalKnowledgeGuide } from '../index.js';
+import type { SurvivalKnowledgeGuide } from '../index';
 
 const REVIEW_ACCESSED_AT = '2026-12-19';
 

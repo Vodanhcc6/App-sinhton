@@ -17,3 +17,10 @@ export {
   type ScannerControllerOptions,
   type ScanSubmissionInput,
 } from './scanner-controller';
+export { OnDeviceBioClipVisionAdapter } from './on-device-bioclip-adapter';
+export {
+  DEMO_SAMPLE_SCENARIOS,
+  sharedOnDeviceAdapter,
+  verifyWithTier2Server,
+  type DemoSampleScenario,
+} from './hybrid-vision-service';
