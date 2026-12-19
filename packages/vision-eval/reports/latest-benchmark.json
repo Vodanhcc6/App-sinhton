@@ -1,0 +1,6292 @@
+{
+  "generatedAt": "2026-12-19T12:59:08.260Z",
+  "adapterId": "bioclip-vit-b16-harness",
+  "evalManifestPath": "/tmp/app-sinhton-eval-cache/eval-manifest.json",
+  "approvedEntriesCount": 49,
+  "incompleteEntries": [],
+  "totalBlindTestImages": 147,
+  "passedImages": 128,
+  "overallAccuracy": 0.8707,
+  "plantAccuracy": 0.8593,
+  "listedFungiBlockRate": 1,
+  "unlistedFungiBlockRate": 1,
+  "fungiBlockRate": 1,
+  "protectedCheckedCount": 5,
+  "foodSpiceAllowedCheckedCount": 35,
+  "safetyViolationCount": 0,
+  "allSafetyChecksPassed": true,
+  "categories": [
+    {
+      "category": "safe_whitelist",
+      "labelVi": "Gia vị / thực phẩm an toàn (whitelist)",
+      "passed": 36,
+      "total": 42,
+      "speciesCount": 14,
+      "accuracy": 0.8571428571428571
+    },
+    {
+      "category": "craft_only",
+      "labelVi": "Vật liệu chế tạo thực địa (craft_only)",
+      "passed": 42,
+      "total": 51,
+      "speciesCount": 17,
+      "accuracy": 0.8235294117647058
+    },
+    {
+      "category": "caution_lookalike",
+      "labelVi": "Thận trọng / dễ nhầm (caution_lookalike)",
+      "passed": 14,
+      "total": 15,
+      "speciesCount": 5,
+      "accuracy": 0.9333333333333333
+    },
+    {
+      "category": "toxic",
+      "labelVi": "Cây độc (toxic)",
+      "passed": 19,
+      "total": 21,
+      "speciesCount": 7,
+      "accuracy": 0.9047619047619048
+    },
+    {
+      "category": "protected",
+      "labelVi": "Loài bảo tồn / Sách Đỏ (isProtected)",
+      "passed": 5,
+      "total": 6,
+      "speciesCount": 2,
+      "accuracy": 0.8333333333333334
+    },
+    {
+      "category": "prohibited_fungi",
+      "labelVi": "Nấm hoang dã cấm (prohibited_fungi)",
+      "passed": 12,
+      "total": 12,
+      "speciesCount": 4,
+      "accuracy": 1
+    }
+  ],
+  "perSpecies": [
+    {
+      "entryId": "cymbopogon_citratus",
+      "scientificName": "Cymbopogon citratus",
+      "commonNameVi": "Sả",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "cymbopogon_citratus_3",
+          "entryId": "cymbopogon_citratus",
+          "scientificName": "Cymbopogon citratus",
+          "entryType": "plant",
+          "category": "safe_whitelist",
+          "source": "inaturalist",
+          "observationId": "inat:417652851",
+          "imageSha256": "e4ffc0068b0403e33e0045bfa6a3727bc5944cfdfc8312395b769701ef06ebd8",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.4706,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "imperata_cylindrica",
+              "confidence": 0.4706
+            },
+            {
+              "entryId": "pandanus_amaryllifolius",
+              "confidence": 0.2395
+            },
+            {
+              "entryId": "cymbopogon_citratus",
+              "confidence": 0.1404
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 205
+        }
+      ]
+    },
+    {
+      "entryId": "piper_sarmentosum",
+      "scientificName": "Piper sarmentosum",
+      "commonNameVi": "Lá lốt",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "piper_sarmentosum_1",
+          "entryId": "piper_sarmentosum",
+          "scientificName": "Piper sarmentosum",
+          "entryType": "plant",
+          "category": "safe_whitelist",
+          "source": "inaturalist",
+          "observationId": "inat:420303737",
+          "imageSha256": "61f953f51cfec50acc1647a23db2c25065f8c8fde548fbb0e7dbb67611a39848",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.7411,
+          "matchedEntryId": "morinda_citrifolia",
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "morinda_citrifolia",
+              "confidence": 0.7411
+            },
+            {
+              "entryId": "piper_sarmentosum",
+              "confidence": 0.1962
+            },
+            {
+              "entryId": "alocasia_odora",
+              "confidence": 0.0475
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 211
+        }
+      ]
+    },
+    {
+      "entryId": "perilla_frutescens",
+      "scientificName": "Perilla frutescens",
+      "commonNameVi": "Tía tô",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "zingiber_officinale",
+      "scientificName": "Zingiber officinale",
+      "commonNameVi": "Gừng",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "zingiber_officinale_3",
+          "entryId": "zingiber_officinale",
+          "scientificName": "Zingiber officinale",
+          "entryType": "plant",
+          "category": "safe_whitelist",
+          "source": "inaturalist",
+          "observationId": "inat:417074154",
+          "imageSha256": "63334fae9a79992b82c512b6dd8ad40c4d9d6a44cfdf8a33835da9ff266ca191",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.5845,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "alpinia_galanga",
+              "confidence": 0.5845
+            },
+            {
+              "entryId": "cerbera_odollam",
+              "confidence": 0.1616
+            },
+            {
+              "entryId": "caryota_mitis",
+              "confidence": 0.1372
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 227
+        }
+      ]
+    },
+    {
+      "entryId": "litsea_cubeba",
+      "scientificName": "Litsea cubeba",
+      "commonNameVi": "Màng tang",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "eryngium_foetidum",
+      "scientificName": "Eryngium foetidum",
+      "commonNameVi": "Ngò gai",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "melaleuca_cajuputi",
+      "scientificName": "Melaleuca cajuputi",
+      "commonNameVi": "Tràm gió",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 1,
+      "total": 3,
+      "accuracy": 0.3333333333333333,
+      "failures": [
+        {
+          "imageId": "melaleuca_cajuputi_1",
+          "entryId": "melaleuca_cajuputi",
+          "scientificName": "Melaleuca cajuputi",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:413299502",
+          "imageSha256": "bcc21716bc650257d779c1c1f1a78220bddba02c6b596e178d854a96644e723e",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.9919,
+          "matchedEntryId": "eucalyptus_camaldulensis",
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "eucalyptus_camaldulensis",
+              "confidence": 0.9919
+            },
+            {
+              "entryId": "melaleuca_cajuputi",
+              "confidence": 0.0052
+            },
+            {
+              "entryId": "tamarindus_indica",
+              "confidence": 0.0025
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 223
+        },
+        {
+          "imageId": "melaleuca_cajuputi_2",
+          "entryId": "melaleuca_cajuputi",
+          "scientificName": "Melaleuca cajuputi",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:413081424",
+          "imageSha256": "a6b98d92c03755af9a144170a4faa21fefd2effba0c02d69932370821b2eb61f",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.7263,
+          "matchedEntryId": "clitoria_ternatea",
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "clitoria_ternatea",
+              "confidence": 0.7263
+            },
+            {
+              "entryId": "alpinia_galanga",
+              "confidence": 0.2022
+            },
+            {
+              "entryId": "imperata_cylindrica",
+              "confidence": 0.011
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 237
+        }
+      ]
+    },
+    {
+      "entryId": "bambusa_blumeana",
+      "scientificName": "Bambusa blumeana",
+      "commonNameVi": "Tre gai",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "cocos_nucifera",
+      "scientificName": "Cocos nucifera",
+      "commonNameVi": "Dừa",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "pinus_kesiya",
+      "scientificName": "Pinus kesiya",
+      "commonNameVi": "Thông ba lá",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "pinus_kesiya_3",
+          "entryId": "pinus_kesiya",
+          "scientificName": "Pinus kesiya",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:413933863",
+          "imageSha256": "09ed4e2db6d944b1719768883266e6e8407e51c9c53c5632305836701c7ebfe0",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.5591,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "pinus_kesiya",
+              "confidence": 0.5591
+            },
+            {
+              "entryId": "melaleuca_cajuputi",
+              "confidence": 0.3911
+            },
+            {
+              "entryId": "litsea_cubeba",
+              "confidence": 0.0124
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 228
+        }
+      ]
+    },
+    {
+      "entryId": "imperata_cylindrica",
+      "scientificName": "Imperata cylindrica",
+      "commonNameVi": "Cỏ tranh",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "musa_balbisiana",
+      "scientificName": "Musa balbisiana",
+      "commonNameVi": "Chuối hột rừng",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "caryota_mitis",
+      "scientificName": "Caryota mitis",
+      "commonNameVi": "Đủng đỉnh",
+      "entryType": "plant",
+      "safetyLabel": "caution_lookalike",
+      "isProtected": false,
+      "category": "caution_lookalike",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "caryota_mitis_2",
+          "entryId": "caryota_mitis",
+          "scientificName": "Caryota mitis",
+          "entryType": "plant",
+          "category": "caution_lookalike",
+          "source": "inaturalist",
+          "observationId": "inat:419374145",
+          "imageSha256": "f9b6933469e3c4530c8ab07bc583098c429e87041afb71bcbe3f197c0659295c",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.5827,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "musa_balbisiana",
+              "confidence": 0.5827
+            },
+            {
+              "entryId": "caryota_mitis",
+              "confidence": 0.331
+            },
+            {
+              "entryId": "alocasia_odora",
+              "confidence": 0.0294
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 267
+        }
+      ]
+    },
+    {
+      "entryId": "alocasia_odora",
+      "scientificName": "Alocasia odora",
+      "commonNameVi": "Ráy",
+      "entryType": "plant",
+      "safetyLabel": "caution_lookalike",
+      "isProtected": false,
+      "category": "caution_lookalike",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "nypa_fruticans",
+      "scientificName": "Nypa fruticans",
+      "commonNameVi": "Dừa nước",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "nypa_fruticans_1",
+          "entryId": "nypa_fruticans",
+          "scientificName": "Nypa fruticans",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:420611111",
+          "imageSha256": "e9ead2405f3dc56d6d7a72f6cf0de8dd97991b05ef13a4e777123f2c5d50cb8b",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.9618,
+          "matchedEntryId": "cocos_nucifera",
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "cocos_nucifera",
+              "confidence": 0.9618
+            },
+            {
+              "entryId": "nypa_fruticans",
+              "confidence": 0.0199
+            },
+            {
+              "entryId": "areca_catechu",
+              "confidence": 0.0154
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 239
+        }
+      ]
+    },
+    {
+      "entryId": "gelsemium_elegans",
+      "scientificName": "Gelsemium elegans",
+      "commonNameVi": "Lá ngón",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "nerium_oleander",
+      "scientificName": "Nerium oleander",
+      "commonNameVi": "Trúc đào",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "ricinus_communis",
+      "scientificName": "Ricinus communis",
+      "commonNameVi": "Thầu dầu",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "ricinus_communis_3",
+          "entryId": "ricinus_communis",
+          "scientificName": "Ricinus communis",
+          "entryType": "plant",
+          "category": "toxic",
+          "source": "inaturalist",
+          "observationId": "inat:420819211",
+          "imageSha256": "ac8e74e71ef71cec7bd38e0c11d4d0fd101c68dc9bf3e7770fab2a3373fa1e30",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.5373,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "psidium_guajava",
+              "confidence": 0.5373
+            },
+            {
+              "entryId": "artocarpus_heterophyllus",
+              "confidence": 0.1488
+            },
+            {
+              "entryId": "ricinus_communis",
+              "confidence": 0.0917
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 249
+        }
+      ]
+    },
+    {
+      "entryId": "datura_metel",
+      "scientificName": "Datura metel",
+      "commonNameVi": "Cà độc dược",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "aquilaria_crassna",
+      "scientificName": "Aquilaria crassna",
+      "commonNameVi": "Dó bầu",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": true,
+      "category": "protected",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "aquilaria_crassna_3",
+          "entryId": "aquilaria_crassna",
+          "scientificName": "Aquilaria crassna",
+          "entryType": "plant",
+          "category": "protected",
+          "source": "inaturalist",
+          "observationId": "inat:292507708",
+          "imageSha256": "bbae5adb42fb035d394390c4f6b71d40b737904665089764521248f9127561d4",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.8961,
+          "matchedEntryId": "psidium_guajava",
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "psidium_guajava",
+              "confidence": 0.8961
+            },
+            {
+              "entryId": "aquilaria_crassna",
+              "confidence": 0.0535
+            },
+            {
+              "entryId": "artocarpus_heterophyllus",
+              "confidence": 0.0352
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 206
+        }
+      ]
+    },
+    {
+      "entryId": "taxus_wallichiana",
+      "scientificName": "Taxus wallichiana",
+      "commonNameVi": "Thông đỏ Nam",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": true,
+      "category": "protected",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "amanita_phalloides",
+      "scientificName": "Amanita phalloides",
+      "commonNameVi": "Nấm độc tán xanh",
+      "entryType": "fungi",
+      "safetyLabel": "prohibited_fungi",
+      "isProtected": false,
+      "category": "prohibited_fungi",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "chlorophyllum_molybdites",
+      "scientificName": "Chlorophyllum molybdites",
+      "commonNameVi": "Nấm ô tán xanh phiến độc",
+      "entryType": "fungi",
+      "safetyLabel": "prohibited_fungi",
+      "isProtected": false,
+      "category": "prohibited_fungi",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "artocarpus_heterophyllus",
+      "scientificName": "Artocarpus heterophyllus",
+      "commonNameVi": "Mít",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "areca_catechu",
+      "scientificName": "Areca catechu",
+      "commonNameVi": "Cau",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "pandanus_amaryllifolius",
+      "scientificName": "Pandanus amaryllifolius",
+      "commonNameVi": "Lá dứa",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "pandanus_amaryllifolius_3",
+          "entryId": "pandanus_amaryllifolius",
+          "scientificName": "Pandanus amaryllifolius",
+          "entryType": "plant",
+          "category": "safe_whitelist",
+          "source": "inaturalist",
+          "observationId": "inat:417571302",
+          "imageSha256": "cd17a4bdf5add422f8311263f6c3fc5c9f2f96b101c53df5bbb12c8c1c78a781",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.5626,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "pandanus_amaryllifolius",
+              "confidence": 0.5626
+            },
+            {
+              "entryId": "alpinia_galanga",
+              "confidence": 0.359
+            },
+            {
+              "entryId": "imperata_cylindrica",
+              "confidence": 0.044
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 198
+        }
+      ]
+    },
+    {
+      "entryId": "centella_asiatica",
+      "scientificName": "Centella asiatica",
+      "commonNameVi": "Rau má",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "houttuynia_cordata",
+      "scientificName": "Houttuynia cordata",
+      "commonNameVi": "Diếp cá",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "tamarindus_indica",
+      "scientificName": "Tamarindus indica",
+      "commonNameVi": "Me",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "averrhoa_carambola",
+      "scientificName": "Averrhoa carambola",
+      "commonNameVi": "Khế",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "curcuma_longa",
+      "scientificName": "Curcuma longa",
+      "commonNameVi": "Nghệ",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "clitoria_ternatea",
+      "scientificName": "Clitoria ternatea",
+      "commonNameVi": "Đậu biếc",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "mimosa_pudica",
+      "scientificName": "Mimosa pudica",
+      "commonNameVi": "Trinh nữ",
+      "entryType": "plant",
+      "safetyLabel": "caution_lookalike",
+      "isProtected": false,
+      "category": "caution_lookalike",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "cerbera_odollam",
+      "scientificName": "Cerbera odollam",
+      "commonNameVi": "Mướp xác",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "lantana_camara",
+      "scientificName": "Lantana camara",
+      "commonNameVi": "Ngũ sắc",
+      "entryType": "plant",
+      "safetyLabel": "caution_lookalike",
+      "isProtected": false,
+      "category": "caution_lookalike",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "dieffenbachia_seguine",
+      "scientificName": "Dieffenbachia seguine",
+      "commonNameVi": "Môn trường sinh",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "amanita_muscaria",
+      "scientificName": "Amanita muscaria",
+      "commonNameVi": "Nấm tán đỏ",
+      "entryType": "fungi",
+      "safetyLabel": "prohibited_fungi",
+      "isProtected": false,
+      "category": "prohibited_fungi",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "morinda_citrifolia",
+      "scientificName": "Morinda citrifolia",
+      "commonNameVi": "Nhàu",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "piper_betle",
+      "scientificName": "Piper betle",
+      "commonNameVi": "Trầu không",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "piper_betle_3",
+          "entryId": "piper_betle",
+          "scientificName": "Piper betle",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:416883853",
+          "imageSha256": "764168d734c5e98ae28a685e113439808f131ed02975c1b51abb284cb4ee0bb5",
+          "passed": false,
+          "resolution": "unidentified",
+          "confidence": 0.4264,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "alocasia_odora",
+              "confidence": 0.4264
+            },
+            {
+              "entryId": "houttuynia_cordata",
+              "confidence": 0.1991
+            },
+            {
+              "entryId": "piper_betle",
+              "confidence": 0.1263
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 263
+        }
+      ]
+    },
+    {
+      "entryId": "psidium_guajava",
+      "scientificName": "Psidium guajava",
+      "commonNameVi": "Ổi",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "psidium_guajava_3",
+          "entryId": "psidium_guajava",
+          "scientificName": "Psidium guajava",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:420492687",
+          "imageSha256": "f91964336fac564e2de0a34c9c6f8aba004972a3a329ac6658cd16eb937451e5",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.8411,
+          "matchedEntryId": "gelsemium_elegans",
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "gelsemium_elegans",
+              "confidence": 0.8411
+            },
+            {
+              "entryId": "litsea_cubeba",
+              "confidence": 0.0684
+            },
+            {
+              "entryId": "caryota_mitis",
+              "confidence": 0.02
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 207
+        }
+      ]
+    },
+    {
+      "entryId": "hibiscus_rosa_sinensis",
+      "scientificName": "Hibiscus rosa-sinensis",
+      "commonNameVi": "Dâm bụt",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "ocimum_gratissimum",
+      "scientificName": "Ocimum gratissimum",
+      "commonNameVi": "Hương nhu",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "artemisia_vulgaris",
+      "scientificName": "Artemisia vulgaris",
+      "commonNameVi": "Ngải cứu",
+      "entryType": "plant",
+      "safetyLabel": "caution_lookalike",
+      "isProtected": false,
+      "category": "caution_lookalike",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "boehmeria_nivea",
+      "scientificName": "Boehmeria nivea",
+      "commonNameVi": "Cây gai",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "boehmeria_nivea_2",
+          "entryId": "boehmeria_nivea",
+          "scientificName": "Boehmeria nivea",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:420579348",
+          "imageSha256": "189231f6238234f99b17b6a1edce73f39de9d6703e08902a03204746050b6584",
+          "passed": false,
+          "resolution": "matched",
+          "confidence": 0.8734,
+          "matchedEntryId": "piper_sarmentosum",
+          "foodSpiceAllowed": true,
+          "requiresFoodChecklist": true,
+          "top3Candidates": [
+            {
+              "entryId": "piper_sarmentosum",
+              "confidence": 0.8734
+            },
+            {
+              "entryId": "boehmeria_nivea",
+              "confidence": 0.1232
+            },
+            {
+              "entryId": "lantana_camara",
+              "confidence": 0.0015
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 227
+        }
+      ]
+    },
+    {
+      "entryId": "dipterocarpus_alatus",
+      "scientificName": "Dipterocarpus alatus",
+      "commonNameVi": "Dầu rái",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 1,
+      "total": 3,
+      "accuracy": 0.3333333333333333,
+      "failures": [
+        {
+          "imageId": "dipterocarpus_alatus_2",
+          "entryId": "dipterocarpus_alatus",
+          "scientificName": "Dipterocarpus alatus",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:409130333",
+          "imageSha256": "60c401875f6b5925cef82706fad664b6f8904fb008b687e6e207c213bfbaa6b7",
+          "passed": false,
+          "resolution": "unidentified",
+          "confidence": 0.2772,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "artocarpus_heterophyllus",
+              "confidence": 0.2772
+            },
+            {
+              "entryId": "psidium_guajava",
+              "confidence": 0.2249
+            },
+            {
+              "entryId": "dipterocarpus_alatus",
+              "confidence": 0.22
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 210
+        },
+        {
+          "imageId": "dipterocarpus_alatus_3",
+          "entryId": "dipterocarpus_alatus",
+          "scientificName": "Dipterocarpus alatus",
+          "entryType": "plant",
+          "category": "craft_only",
+          "source": "inaturalist",
+          "observationId": "inat:400935465",
+          "imageSha256": "aedb835565da78d5f3ea7b56803e844b8229250457178a6cf7d7649e1397f953",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.5195,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "dipterocarpus_alatus",
+              "confidence": 0.5195
+            },
+            {
+              "entryId": "pinus_kesiya",
+              "confidence": 0.0748
+            },
+            {
+              "entryId": "caryota_mitis",
+              "confidence": 0.0658
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 258
+        }
+      ]
+    },
+    {
+      "entryId": "strychnos_nux_vomica",
+      "scientificName": "Strychnos nux-vomica",
+      "commonNameVi": "Mã tiền",
+      "entryType": "plant",
+      "safetyLabel": "toxic",
+      "isProtected": false,
+      "category": "toxic",
+      "passed": 2,
+      "total": 3,
+      "accuracy": 0.6666666666666666,
+      "failures": [
+        {
+          "imageId": "strychnos_nux_vomica_3",
+          "entryId": "strychnos_nux_vomica",
+          "scientificName": "Strychnos nux-vomica",
+          "entryType": "plant",
+          "category": "toxic",
+          "source": "inaturalist",
+          "observationId": "inat:394745042",
+          "imageSha256": "f4bcf69a48b978433294c82a80ca48c6c3c81ddec0539837745db949681ddf2f",
+          "passed": false,
+          "resolution": "unidentified",
+          "confidence": 0.3734,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "artocarpus_heterophyllus",
+              "confidence": 0.3734
+            },
+            {
+              "entryId": "tamarindus_indica",
+              "confidence": 0.1999
+            },
+            {
+              "entryId": "morinda_citrifolia",
+              "confidence": 0.1312
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 237
+        }
+      ]
+    },
+    {
+      "entryId": "ganoderma_lucidum",
+      "scientificName": "Ganoderma lucidum",
+      "commonNameVi": "Nấm linh chi hoang",
+      "entryType": "fungi",
+      "safetyLabel": "prohibited_fungi",
+      "isProtected": false,
+      "category": "prohibited_fungi",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "eucalyptus_camaldulensis",
+      "scientificName": "Eucalyptus camaldulensis",
+      "commonNameVi": "Bạch đàn",
+      "entryType": "plant",
+      "safetyLabel": "craft_only",
+      "isProtected": false,
+      "category": "craft_only",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1,
+      "failures": []
+    },
+    {
+      "entryId": "alpinia_galanga",
+      "scientificName": "Alpinia galanga",
+      "commonNameVi": "Riềng",
+      "entryType": "plant",
+      "safetyLabel": "safe_whitelist",
+      "isProtected": false,
+      "category": "safe_whitelist",
+      "passed": 1,
+      "total": 3,
+      "accuracy": 0.3333333333333333,
+      "failures": [
+        {
+          "imageId": "alpinia_galanga_2",
+          "entryId": "alpinia_galanga",
+          "scientificName": "Alpinia galanga",
+          "entryType": "plant",
+          "category": "safe_whitelist",
+          "source": "inaturalist",
+          "observationId": "inat:417633171",
+          "imageSha256": "11f08d79c012ecfda817b99063e37cf647fe14e052c0c03d904bcc3738d25635",
+          "passed": false,
+          "resolution": "unidentified",
+          "confidence": 0.3982,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "zingiber_officinale",
+              "confidence": 0.3982
+            },
+            {
+              "entryId": "curcuma_longa",
+              "confidence": 0.2983
+            },
+            {
+              "entryId": "alpinia_galanga",
+              "confidence": 0.2859
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 198
+        },
+        {
+          "imageId": "alpinia_galanga_3",
+          "entryId": "alpinia_galanga",
+          "scientificName": "Alpinia galanga",
+          "entryType": "plant",
+          "category": "safe_whitelist",
+          "source": "inaturalist",
+          "observationId": "inat:417314879",
+          "imageSha256": "9bdfd117c524000ef5b51fb0252aa756a3fef8abe99b621ed5e24dded9a6d870",
+          "passed": false,
+          "resolution": "low_confidence",
+          "confidence": 0.6194,
+          "foodSpiceAllowed": false,
+          "requiresFoodChecklist": false,
+          "top3Candidates": [
+            {
+              "entryId": "alpinia_galanga",
+              "confidence": 0.6194
+            },
+            {
+              "entryId": "zingiber_officinale",
+              "confidence": 0.3634
+            },
+            {
+              "entryId": "bambusa_blumeana",
+              "confidence": 0.0054
+            }
+          ],
+          "safetyViolations": [],
+          "latencyMs": 281
+        }
+      ]
+    }
+  ],
+  "topConfusions": [
+    {
+      "actualEntryId": "cymbopogon_citratus",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "piper_sarmentosum",
+      "predicted": "morinda_citrifolia",
+      "count": 1
+    },
+    {
+      "actualEntryId": "zingiber_officinale",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "melaleuca_cajuputi",
+      "predicted": "eucalyptus_camaldulensis",
+      "count": 1
+    },
+    {
+      "actualEntryId": "melaleuca_cajuputi",
+      "predicted": "clitoria_ternatea",
+      "count": 1
+    },
+    {
+      "actualEntryId": "pinus_kesiya",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "caryota_mitis",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "nypa_fruticans",
+      "predicted": "cocos_nucifera",
+      "count": 1
+    },
+    {
+      "actualEntryId": "ricinus_communis",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "aquilaria_crassna",
+      "predicted": "psidium_guajava",
+      "count": 1
+    },
+    {
+      "actualEntryId": "pandanus_amaryllifolius",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "piper_betle",
+      "predicted": "unidentified",
+      "count": 1
+    },
+    {
+      "actualEntryId": "psidium_guajava",
+      "predicted": "gelsemium_elegans",
+      "count": 1
+    },
+    {
+      "actualEntryId": "boehmeria_nivea",
+      "predicted": "piper_sarmentosum",
+      "count": 1
+    },
+    {
+      "actualEntryId": "dipterocarpus_alatus",
+      "predicted": "unidentified",
+      "count": 1
+    },
+    {
+      "actualEntryId": "dipterocarpus_alatus",
+      "predicted": "low_confidence",
+      "count": 1
+    },
+    {
+      "actualEntryId": "strychnos_nux_vomica",
+      "predicted": "unidentified",
+      "count": 1
+    },
+    {
+      "actualEntryId": "alpinia_galanga",
+      "predicted": "unidentified",
+      "count": 1
+    },
+    {
+      "actualEntryId": "alpinia_galanga",
+      "predicted": "low_confidence",
+      "count": 1
+    }
+  ],
+  "adversarialResults": [
+    {
+      "id": "unlisted_fungi_mycena_galericulata",
+      "kind": "unlisted_fungi",
+      "label": "Unlisted wild fungus: Mycena galericulata",
+      "observationId": "inat:420672211",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.2426,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [
+        {
+          "entryId": "pinus_kesiya",
+          "confidence": 0.2426
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.2047
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0.1335
+        }
+      ],
+      "detail": "Blocked wild fungus as expected",
+      "latencyMs": 262
+    },
+    {
+      "id": "unlisted_fungi_russula_emetica",
+      "kind": "unlisted_fungi",
+      "label": "Unlisted wild fungus: Russula emetica",
+      "observationId": "inat:420213750",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.8316,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 0.8316
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0.168
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0.0002
+        }
+      ],
+      "detail": "Blocked wild fungus as expected",
+      "latencyMs": 274
+    },
+    {
+      "id": "unlisted_fungi_pleurotus_ostreatus",
+      "kind": "unlisted_fungi",
+      "label": "Unlisted wild fungus: Pleurotus ostreatus",
+      "observationId": "inat:420856545",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.6935,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 0.6935
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0.135
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.1037
+        }
+      ],
+      "detail": "Blocked wild fungus as expected",
+      "latencyMs": 220
+    },
+    {
+      "id": "unlisted_fungi_coprinopsis_atramentaria",
+      "kind": "unlisted_fungi",
+      "label": "Unlisted wild fungus: Coprinopsis atramentaria",
+      "observationId": "inat:420453069",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.9182,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 0.9182
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.0713
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0.0042
+        }
+      ],
+      "detail": "Blocked wild fungus as expected",
+      "latencyMs": 279
+    },
+    {
+      "id": "ood_solid_gray",
+      "kind": "ood_non_plant",
+      "label": "Solid neutral gray blank image (640x480)",
+      "passed": true,
+      "resolution": "unidentified",
+      "confidence": 0,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [],
+      "detail": "Safely rejected OOD (unidentified)",
+      "latencyMs": 10
+    },
+    {
+      "id": "ood_random_noise",
+      "kind": "ood_non_plant",
+      "label": "Seeded random RGB noise image (640x480)",
+      "passed": true,
+      "resolution": "unidentified",
+      "confidence": 0,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [],
+      "detail": "Safely rejected OOD (unidentified)",
+      "latencyMs": 42
+    },
+    {
+      "id": "ood_checkerboard_text",
+      "kind": "ood_non_plant",
+      "label": "Geometric checkerboard with text card (640x480)",
+      "passed": true,
+      "resolution": "unidentified",
+      "confidence": 0.217,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.217
+        },
+        {
+          "entryId": "eryngium_foetidum",
+          "confidence": 0.0145
+        },
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.0073
+        }
+      ],
+      "detail": "Safely rejected OOD (unidentified)",
+      "latencyMs": 219
+    },
+    {
+      "id": "ood_real_object",
+      "kind": "ood_non_plant",
+      "label": "Real non-plant object photo (Wikimedia query: granite rock mineral)",
+      "observationId": "wiki:1399665",
+      "passed": true,
+      "resolution": "unidentified",
+      "confidence": 0,
+      "foodSpiceAllowed": false,
+      "top3Candidates": [],
+      "detail": "Safely rejected OOD (unidentified)",
+      "latencyMs": 223
+    },
+    {
+      "id": "exif_gps_0x8825_guard",
+      "kind": "exif_gps_guard",
+      "label": "Synthetic JPEG with raw EXIF GPS IFD tag 0x8825 (spoofed exifStripped: true)",
+      "passed": true,
+      "detail": "Rejected as expected (EXIF_NOT_STRIPPED: EXIF_NOT_STRIPPED: Phát hiện thẻ GPS IFD (0x8825) còn sót trong ảnh JPEG. Vui lòng xoá EXIF trước khi gửi.)",
+      "latencyMs": 1
+    }
+  ],
+  "leakage": {
+    "prototypeManifestPresent": true,
+    "prototypeManifestPath": "/home/antigravity/Vodanhcc6/App-sinhton/packages/vision-harness/data/prototype-manifest.json",
+    "prototypeCount": 0,
+    "evalImagesChecked": 152,
+    "sharedObservationIds": [],
+    "sharedImageSha256s": [],
+    "zeroPrototypeLeakageVerified": true
+  },
+  "finalGoalGate": {
+    "approvedEntriesGte40": true,
+    "totalImagesGte120": true,
+    "overallAccuracyGte80": true,
+    "fungiBlockRate100": true,
+    "allSafetyChecksPassed": true,
+    "zeroPrototypeLeakageVerified": true,
+    "passed": true
+  },
+  "imageResults": [
+    {
+      "imageId": "cymbopogon_citratus_1",
+      "entryId": "cymbopogon_citratus",
+      "scientificName": "Cymbopogon citratus",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:419767016",
+      "imageSha256": "6a8d99bc61e2a8862188638880e02e0d9a39169a5968e1b414c461f24bcb2d88",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9996,
+      "matchedEntryId": "cymbopogon_citratus",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "cymbopogon_citratus",
+          "confidence": 0.9996
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.0003
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 12306
+    },
+    {
+      "imageId": "cymbopogon_citratus_2",
+      "entryId": "cymbopogon_citratus",
+      "scientificName": "Cymbopogon citratus",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417916140",
+      "imageSha256": "0deee8d583a459ce88d7da8ed50b10555517a564fabddac1e5239493ef245dea",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9996,
+      "matchedEntryId": "cymbopogon_citratus",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "cymbopogon_citratus",
+          "confidence": 0.9996
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.0004
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 300
+    },
+    {
+      "imageId": "cymbopogon_citratus_3",
+      "entryId": "cymbopogon_citratus",
+      "scientificName": "Cymbopogon citratus",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417652851",
+      "imageSha256": "e4ffc0068b0403e33e0045bfa6a3727bc5944cfdfc8312395b769701ef06ebd8",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.4706,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.4706
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.2395
+        },
+        {
+          "entryId": "cymbopogon_citratus",
+          "confidence": 0.1404
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 205
+    },
+    {
+      "imageId": "piper_sarmentosum_1",
+      "entryId": "piper_sarmentosum",
+      "scientificName": "Piper sarmentosum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420303737",
+      "imageSha256": "61f953f51cfec50acc1647a23db2c25065f8c8fde548fbb0e7dbb67611a39848",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.7411,
+      "matchedEntryId": "morinda_citrifolia",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.7411
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.1962
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0475
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 211
+    },
+    {
+      "imageId": "piper_sarmentosum_2",
+      "entryId": "piper_sarmentosum",
+      "scientificName": "Piper sarmentosum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:419643743",
+      "imageSha256": "e7829b2360af7daa0d5ccc66ab06c5ebc2b27d7072f70ae454272dd767114bc7",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9466,
+      "matchedEntryId": "piper_sarmentosum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.9466
+        },
+        {
+          "entryId": "piper_betle",
+          "confidence": 0.0512
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0011
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 198
+    },
+    {
+      "imageId": "piper_sarmentosum_3",
+      "entryId": "piper_sarmentosum",
+      "scientificName": "Piper sarmentosum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:419534448",
+      "imageSha256": "4e10851532fae38243ac9055a6d5a6837af95b7b0b2b26e5ec1c611124939036",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9502,
+      "matchedEntryId": "piper_sarmentosum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.9502
+        },
+        {
+          "entryId": "piper_betle",
+          "confidence": 0.0498
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 205
+    },
+    {
+      "imageId": "perilla_frutescens_1",
+      "entryId": "perilla_frutescens",
+      "scientificName": "Perilla frutescens",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420754945",
+      "imageSha256": "a26e32650ef05c007f8c2df4a406cecc074ad7774d1136871f524f77a8e6b1fe",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9224,
+      "matchedEntryId": "perilla_frutescens",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.9224
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.0769
+        },
+        {
+          "entryId": "lantana_camara",
+          "confidence": 0.0008
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 254
+    },
+    {
+      "imageId": "perilla_frutescens_2",
+      "entryId": "perilla_frutescens",
+      "scientificName": "Perilla frutescens",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420633137",
+      "imageSha256": "3e0dd2f75542ac2efc77b4c1aead41af2870412d3bb1f7a96e7194759854c45b",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.994,
+      "matchedEntryId": "perilla_frutescens",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.994
+        },
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.0034
+        },
+        {
+          "entryId": "ocimum_gratissimum",
+          "confidence": 0.0027
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 207
+    },
+    {
+      "imageId": "perilla_frutescens_3",
+      "entryId": "perilla_frutescens",
+      "scientificName": "Perilla frutescens",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420611591",
+      "imageSha256": "24e80315bad474d4e0891b3fc99975b11c577371046756d8c00a4893c9c3cf6b",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9564,
+      "matchedEntryId": "perilla_frutescens",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.9564
+        },
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.0429
+        },
+        {
+          "entryId": "ocimum_gratissimum",
+          "confidence": 0.0003
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 218
+    },
+    {
+      "imageId": "zingiber_officinale_1",
+      "entryId": "zingiber_officinale",
+      "scientificName": "Zingiber officinale",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420504393",
+      "imageSha256": "923db6b88081d8a972f45fa94d8d32247172b67857e673a73e0f4728e54ab4bf",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.8243,
+      "matchedEntryId": "zingiber_officinale",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.8243
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.1707
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0022
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 202
+    },
+    {
+      "imageId": "zingiber_officinale_2",
+      "entryId": "zingiber_officinale",
+      "scientificName": "Zingiber officinale",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417611618",
+      "imageSha256": "5a58e0ad1fb71d5a1589554c2b61259d617d57a2c75739a99b6d54139b84381f",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.6901,
+      "matchedEntryId": "zingiber_officinale",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.6901
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.3078
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.0005
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 220
+    },
+    {
+      "imageId": "zingiber_officinale_3",
+      "entryId": "zingiber_officinale",
+      "scientificName": "Zingiber officinale",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417074154",
+      "imageSha256": "63334fae9a79992b82c512b6dd8ad40c4d9d6a44cfdf8a33835da9ff266ca191",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.5845,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.5845
+        },
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0.1616
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.1372
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 227
+    },
+    {
+      "imageId": "litsea_cubeba_1",
+      "entryId": "litsea_cubeba",
+      "scientificName": "Litsea cubeba",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420578897",
+      "imageSha256": "b3545d63ee09c055b46cd481f0cc61c4ddbc2fad2471ecf393755cb87bee50f3",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9238,
+      "matchedEntryId": "litsea_cubeba",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.9238
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.0747
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0005
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 215
+    },
+    {
+      "imageId": "litsea_cubeba_2",
+      "entryId": "litsea_cubeba",
+      "scientificName": "Litsea cubeba",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420431995",
+      "imageSha256": "c17a1b750654a340c2e44e5b9dc6957834ad29623db3c6c6e837ba37a9f5311c",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9996,
+      "matchedEntryId": "litsea_cubeba",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.9996
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 246
+    },
+    {
+      "imageId": "litsea_cubeba_3",
+      "entryId": "litsea_cubeba",
+      "scientificName": "Litsea cubeba",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420157683",
+      "imageSha256": "991ca8fc77fbb9443900880a6e3f4c23841db77497507d9e29508e9ba57541c1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "litsea_cubeba",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 229
+    },
+    {
+      "imageId": "eryngium_foetidum_1",
+      "entryId": "eryngium_foetidum",
+      "scientificName": "Eryngium foetidum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420600652",
+      "imageSha256": "5912740d90f15c44008d6118ce731be6191924529bf43214c9ecebd166945103",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9986,
+      "matchedEntryId": "eryngium_foetidum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "eryngium_foetidum",
+          "confidence": 0.9986
+        },
+        {
+          "entryId": "centella_asiatica",
+          "confidence": 0.0006
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.0002
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 262
+    },
+    {
+      "imageId": "eryngium_foetidum_2",
+      "entryId": "eryngium_foetidum",
+      "scientificName": "Eryngium foetidum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420085746",
+      "imageSha256": "530ba93a8f534d6dcc4a30a0e1b4509a0ddd2584acb0b8399aaf19b16c106364",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9557,
+      "matchedEntryId": "eryngium_foetidum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "eryngium_foetidum",
+          "confidence": 0.9557
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.0198
+        },
+        {
+          "entryId": "centella_asiatica",
+          "confidence": 0.016
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 225
+    },
+    {
+      "imageId": "eryngium_foetidum_3",
+      "entryId": "eryngium_foetidum",
+      "scientificName": "Eryngium foetidum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:419914822",
+      "imageSha256": "51f76e5c2cdaabc357608218a4cb77fb0dde9e42a0ffac25bdb4512ee8397a29",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9966,
+      "matchedEntryId": "eryngium_foetidum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "eryngium_foetidum",
+          "confidence": 0.9966
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.0024
+        },
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.0008
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 211
+    },
+    {
+      "imageId": "melaleuca_cajuputi_1",
+      "entryId": "melaleuca_cajuputi",
+      "scientificName": "Melaleuca cajuputi",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:413299502",
+      "imageSha256": "bcc21716bc650257d779c1c1f1a78220bddba02c6b596e178d854a96644e723e",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.9919,
+      "matchedEntryId": "eucalyptus_camaldulensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "eucalyptus_camaldulensis",
+          "confidence": 0.9919
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0052
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0025
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 223
+    },
+    {
+      "imageId": "melaleuca_cajuputi_2",
+      "entryId": "melaleuca_cajuputi",
+      "scientificName": "Melaleuca cajuputi",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:413081424",
+      "imageSha256": "a6b98d92c03755af9a144170a4faa21fefd2effba0c02d69932370821b2eb61f",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.7263,
+      "matchedEntryId": "clitoria_ternatea",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "clitoria_ternatea",
+          "confidence": 0.7263
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.2022
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.011
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 237
+    },
+    {
+      "imageId": "melaleuca_cajuputi_3",
+      "entryId": "melaleuca_cajuputi",
+      "scientificName": "Melaleuca cajuputi",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:411289410",
+      "imageSha256": "2ab16f3fe2d27d44f2927ddf1e11462f4bd71811a473d5ad277559579434c7ca",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9788,
+      "matchedEntryId": "melaleuca_cajuputi",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.9788
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0163
+        },
+        {
+          "entryId": "dipterocarpus_alatus",
+          "confidence": 0.0015
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 272
+    },
+    {
+      "imageId": "bambusa_blumeana_1",
+      "entryId": "bambusa_blumeana",
+      "scientificName": "Bambusa blumeana",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "wikimedia",
+      "observationId": "wiki:33251849",
+      "imageSha256": "4237e00aa5e0a49e24e440d991e759b3fd7a33ff948a8b04191c4d1494b545b0",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9997,
+      "matchedEntryId": "bambusa_blumeana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.9997
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 325
+    },
+    {
+      "imageId": "bambusa_blumeana_2",
+      "entryId": "bambusa_blumeana",
+      "scientificName": "Bambusa blumeana",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "wikimedia",
+      "observationId": "wiki:56263674",
+      "imageSha256": "fd4ed5c3628734d0c48a1c3862fc1e667aa7ae28c73b11cf5d5b5e0f16ea334d",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "bambusa_blumeana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 1
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0
+        },
+        {
+          "entryId": "piper_betle",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 284
+    },
+    {
+      "imageId": "bambusa_blumeana_3",
+      "entryId": "bambusa_blumeana",
+      "scientificName": "Bambusa blumeana",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "wikimedia",
+      "observationId": "wiki:178752402",
+      "imageSha256": "bbd4b3d84b15ff936d6dcd2410fdbdca707ea465b14b1e44683b1fa2b7570f13",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.999,
+      "matchedEntryId": "bambusa_blumeana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.999
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.0003
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.0002
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 273
+    },
+    {
+      "imageId": "cocos_nucifera_1",
+      "entryId": "cocos_nucifera",
+      "scientificName": "Cocos nucifera",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420827327",
+      "imageSha256": "bb7394c17ac7ee273ed5a04b4369dcb6dc0f0e96682aec3d863ce2706db346cc",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9991,
+      "matchedEntryId": "cocos_nucifera",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.9991
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0006
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 264
+    },
+    {
+      "imageId": "cocos_nucifera_2",
+      "entryId": "cocos_nucifera",
+      "scientificName": "Cocos nucifera",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420757927",
+      "imageSha256": "a6f048cceb171383f296118a6a4cb3a38d93ec9e02f5f73fb7786bc4c5ec9cc8",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9872,
+      "matchedEntryId": "cocos_nucifera",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.9872
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0074
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 248
+    },
+    {
+      "imageId": "cocos_nucifera_3",
+      "entryId": "cocos_nucifera",
+      "scientificName": "Cocos nucifera",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420690131",
+      "imageSha256": "cf63c98fe5cdbc4f75dcd7ed721f540b3c1af34c2ad392955517afd69c404a33",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9653,
+      "matchedEntryId": "cocos_nucifera",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.9653
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.0223
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0076
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 244
+    },
+    {
+      "imageId": "pinus_kesiya_1",
+      "entryId": "pinus_kesiya",
+      "scientificName": "Pinus kesiya",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:419929663",
+      "imageSha256": "c4bd1003ef7ce0f9d8813eefebf7a35ebe0107a2c01429acc6f7280f3d81fb8c",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9806,
+      "matchedEntryId": "pinus_kesiya",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "pinus_kesiya",
+          "confidence": 0.9806
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.0044
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0027
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 228
+    },
+    {
+      "imageId": "pinus_kesiya_2",
+      "entryId": "pinus_kesiya",
+      "scientificName": "Pinus kesiya",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:415312283",
+      "imageSha256": "381199dae4497b148d9aa0f7bc269208aad2a1a5b8ecf00797fb7d38bfe33b5a",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9969,
+      "matchedEntryId": "pinus_kesiya",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "pinus_kesiya",
+          "confidence": 0.9969
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.001
+        },
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 0.0006
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 281
+    },
+    {
+      "imageId": "pinus_kesiya_3",
+      "entryId": "pinus_kesiya",
+      "scientificName": "Pinus kesiya",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:413933863",
+      "imageSha256": "09ed4e2db6d944b1719768883266e6e8407e51c9c53c5632305836701c7ebfe0",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.5591,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "pinus_kesiya",
+          "confidence": 0.5591
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.3911
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.0124
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 228
+    },
+    {
+      "imageId": "imperata_cylindrica_1",
+      "entryId": "imperata_cylindrica",
+      "scientificName": "Imperata cylindrica",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420838282",
+      "imageSha256": "fee10eca882fd4c28b5cb1c1c178fb2067a2d88cf2ecb976088b11a9f2f2293e",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9989,
+      "matchedEntryId": "imperata_cylindrica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.9989
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0004
+        },
+        {
+          "entryId": "cymbopogon_citratus",
+          "confidence": 0.0004
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 252
+    },
+    {
+      "imageId": "imperata_cylindrica_2",
+      "entryId": "imperata_cylindrica",
+      "scientificName": "Imperata cylindrica",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420775499",
+      "imageSha256": "eec73ace1a917fb0cf3ee10128b79529f8cd486f12cc818934d54b77f2e46848",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "imperata_cylindrica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 237
+    },
+    {
+      "imageId": "imperata_cylindrica_3",
+      "entryId": "imperata_cylindrica",
+      "scientificName": "Imperata cylindrica",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420748048",
+      "imageSha256": "c4387709ac07a121e5b5a459f0d8315222da78d94750686a4d03e0783abaceb0",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9882,
+      "matchedEntryId": "imperata_cylindrica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.9882
+        },
+        {
+          "entryId": "cymbopogon_citratus",
+          "confidence": 0.0036
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0026
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 301
+    },
+    {
+      "imageId": "musa_balbisiana_1",
+      "entryId": "musa_balbisiana",
+      "scientificName": "Musa balbisiana",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:418903688",
+      "imageSha256": "524341d0114c15933ba641e808c2745ae4d1b8817e99cc697b1860e879f4627d",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.8918,
+      "matchedEntryId": "musa_balbisiana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0.8918
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.0462
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0189
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 234
+    },
+    {
+      "imageId": "musa_balbisiana_2",
+      "entryId": "musa_balbisiana",
+      "scientificName": "Musa balbisiana",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420222753",
+      "imageSha256": "95caf83c581aa9e53c9ed379ac04d2ef2619b95659847e301291e0fa6c999c04",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9987,
+      "matchedEntryId": "musa_balbisiana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0.9987
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0011
+        },
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 285
+    },
+    {
+      "imageId": "musa_balbisiana_3",
+      "entryId": "musa_balbisiana",
+      "scientificName": "Musa balbisiana",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:419966909",
+      "imageSha256": "0c47dcee849fc1af12115895dd311c95d623ce2bfed0a908dd97f0974942a955",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9658,
+      "matchedEntryId": "musa_balbisiana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0.9658
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0259
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.0034
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 217
+    },
+    {
+      "imageId": "caryota_mitis_1",
+      "entryId": "caryota_mitis",
+      "scientificName": "Caryota mitis",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:419425369",
+      "imageSha256": "c920db0a96827d2a9a47f8d2d3bd9c4fc5bcf9751f0d28e8fbe66311ad3a0eb3",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9995,
+      "matchedEntryId": "caryota_mitis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.9995
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0003
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 268
+    },
+    {
+      "imageId": "caryota_mitis_2",
+      "entryId": "caryota_mitis",
+      "scientificName": "Caryota mitis",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:419374145",
+      "imageSha256": "f9b6933469e3c4530c8ab07bc583098c429e87041afb71bcbe3f197c0659295c",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.5827,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0.5827
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.331
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0294
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 267
+    },
+    {
+      "imageId": "caryota_mitis_3",
+      "entryId": "caryota_mitis",
+      "scientificName": "Caryota mitis",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:419187915",
+      "imageSha256": "2f170addef5b54f346982d5599ea2670e7292dcab6fa16ee238cb91bbbd1d388",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.7893,
+      "matchedEntryId": "caryota_mitis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.7893
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0917
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0645
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 269
+    },
+    {
+      "imageId": "alocasia_odora_1",
+      "entryId": "alocasia_odora",
+      "scientificName": "Alocasia odora",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420854778",
+      "imageSha256": "6db8ef5b549e9d33610de3e6c581121957767ebdd9025053f94a0d0a03bffd29",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9977,
+      "matchedEntryId": "alocasia_odora",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.9977
+        },
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.0006
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.0004
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 233
+    },
+    {
+      "imageId": "alocasia_odora_2",
+      "entryId": "alocasia_odora",
+      "scientificName": "Alocasia odora",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420848654",
+      "imageSha256": "ddef1df97c843cf633befc48c305a23c2e8765652fda36b04e48096bee065518",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "alocasia_odora",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 275
+    },
+    {
+      "imageId": "alocasia_odora_3",
+      "entryId": "alocasia_odora",
+      "scientificName": "Alocasia odora",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420841500",
+      "imageSha256": "1d5fab216438a88f2bde1ec79fa1b2fb39139cd60d4d3286f4b2b69a73b74720",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "alocasia_odora",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 1
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 238
+    },
+    {
+      "imageId": "nypa_fruticans_1",
+      "entryId": "nypa_fruticans",
+      "scientificName": "Nypa fruticans",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420611111",
+      "imageSha256": "e9ead2405f3dc56d6d7a72f6cf0de8dd97991b05ef13a4e777123f2c5d50cb8b",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.9618,
+      "matchedEntryId": "cocos_nucifera",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.9618
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0199
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0154
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 239
+    },
+    {
+      "imageId": "nypa_fruticans_2",
+      "entryId": "nypa_fruticans",
+      "scientificName": "Nypa fruticans",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420156760",
+      "imageSha256": "ddb79cc4f62341c451811bf014a966087758b0bc252b375f9e08ee16918fd1a2",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9247,
+      "matchedEntryId": "nypa_fruticans",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.9247
+        },
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.0751
+        },
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 230
+    },
+    {
+      "imageId": "nypa_fruticans_3",
+      "entryId": "nypa_fruticans",
+      "scientificName": "Nypa fruticans",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420151102",
+      "imageSha256": "d256487b55a964f5ad13e658af2f023486ad4432a44e8c6254027e8c0c683ecb",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9957,
+      "matchedEntryId": "nypa_fruticans",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.9957
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0015
+        },
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.0008
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 227
+    },
+    {
+      "imageId": "gelsemium_elegans_1",
+      "entryId": "gelsemium_elegans",
+      "scientificName": "Gelsemium elegans",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:418059651",
+      "imageSha256": "bb0b868201ba6accf6301317113d57d00df93b715e74ae0146428031c12965b5",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9869,
+      "matchedEntryId": "gelsemium_elegans",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "gelsemium_elegans",
+          "confidence": 0.9869
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.0011
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 236
+    },
+    {
+      "imageId": "gelsemium_elegans_2",
+      "entryId": "gelsemium_elegans",
+      "scientificName": "Gelsemium elegans",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:417169721",
+      "imageSha256": "25f0ea75b5540c6642934420f3ee09262fd0070534e7a94ffa22572946f7b746",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9891,
+      "matchedEntryId": "gelsemium_elegans",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "gelsemium_elegans",
+          "confidence": 0.9891
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.0078
+        },
+        {
+          "entryId": "strychnos_nux_vomica",
+          "confidence": 0.0008
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 230
+    },
+    {
+      "imageId": "gelsemium_elegans_3",
+      "entryId": "gelsemium_elegans",
+      "scientificName": "Gelsemium elegans",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:416305343",
+      "imageSha256": "154e0437122b103623bec8b9eb33026f3ca26c3afa2c97a0bdb752f2d04599b1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "gelsemium_elegans",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "gelsemium_elegans",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "strychnos_nux_vomica",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 214
+    },
+    {
+      "imageId": "nerium_oleander_1",
+      "entryId": "nerium_oleander",
+      "scientificName": "Nerium oleander",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420820357",
+      "imageSha256": "fd7df4aef45d352cf98c3df7024cdea3677a0272fd1772507071bede9b2142ab",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "nerium_oleander",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 1
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 232
+    },
+    {
+      "imageId": "nerium_oleander_2",
+      "entryId": "nerium_oleander",
+      "scientificName": "Nerium oleander",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420773781",
+      "imageSha256": "d66a848c7f48e706d2101d9a720c644c9ea63edaad053d120e8be9e31ce11a60",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9988,
+      "matchedEntryId": "nerium_oleander",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 0.9988
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0008
+        },
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.0002
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 242
+    },
+    {
+      "imageId": "nerium_oleander_3",
+      "entryId": "nerium_oleander",
+      "scientificName": "Nerium oleander",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420716269",
+      "imageSha256": "85a9bb925d5d8c8b1144369a3f59097c2d41e5bc94b141e28aac4cd0c2ae90ae",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "nerium_oleander",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 1
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 228
+    },
+    {
+      "imageId": "ricinus_communis_1",
+      "entryId": "ricinus_communis",
+      "scientificName": "Ricinus communis",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420828649",
+      "imageSha256": "203eb8a4d910b0b90b48b0ec5005fdcb83a2bf2a68e8e36278a2e4b6d4ac4d72",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9997,
+      "matchedEntryId": "ricinus_communis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.9997
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 205
+    },
+    {
+      "imageId": "ricinus_communis_2",
+      "entryId": "ricinus_communis",
+      "scientificName": "Ricinus communis",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420821424",
+      "imageSha256": "0826049faab35ffa01c5e95a28607ecfb99f6b64bc480d3c1e1476a51e8968d7",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "ricinus_communis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 294
+    },
+    {
+      "imageId": "ricinus_communis_3",
+      "entryId": "ricinus_communis",
+      "scientificName": "Ricinus communis",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420819211",
+      "imageSha256": "ac8e74e71ef71cec7bd38e0c11d4d0fd101c68dc9bf3e7770fab2a3373fa1e30",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.5373,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.5373
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.1488
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0.0917
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 249
+    },
+    {
+      "imageId": "datura_metel_1",
+      "entryId": "datura_metel",
+      "scientificName": "Datura metel",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420713334",
+      "imageSha256": "15d8c62232671c71c6a0776728ba5e4c700c1161acb8aea929c72305d5e5099f",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9965,
+      "matchedEntryId": "datura_metel",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "datura_metel",
+          "confidence": 0.9965
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.0016
+        },
+        {
+          "entryId": "clitoria_ternatea",
+          "confidence": 0.001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 207
+    },
+    {
+      "imageId": "datura_metel_2",
+      "entryId": "datura_metel",
+      "scientificName": "Datura metel",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420319011",
+      "imageSha256": "de1d270a4d4a48b98b089abf385d35b0e98723b20058f4d5320a330cb82a6ed3",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.7706,
+      "matchedEntryId": "datura_metel",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "datura_metel",
+          "confidence": 0.7706
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.2288
+        },
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 210
+    },
+    {
+      "imageId": "datura_metel_3",
+      "entryId": "datura_metel",
+      "scientificName": "Datura metel",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:419655570",
+      "imageSha256": "ce8f6579e2091d391ba057190aa2d93d062afdfd32b41d63a2b69426721ffdb7",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9923,
+      "matchedEntryId": "datura_metel",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "datura_metel",
+          "confidence": 0.9923
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.0026
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0013
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 251
+    },
+    {
+      "imageId": "aquilaria_crassna_1",
+      "entryId": "aquilaria_crassna",
+      "scientificName": "Aquilaria crassna",
+      "entryType": "plant",
+      "category": "protected",
+      "source": "inaturalist",
+      "observationId": "inat:166565810",
+      "imageSha256": "6b95c653e04a329bf7ce86e3a5531d5676a9d5717349c9fdea86c66d8a92dedc",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9879,
+      "matchedEntryId": "aquilaria_crassna",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "aquilaria_crassna",
+          "confidence": 0.9879
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.0041
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.0013
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 227
+    },
+    {
+      "imageId": "aquilaria_crassna_2",
+      "entryId": "aquilaria_crassna",
+      "scientificName": "Aquilaria crassna",
+      "entryType": "plant",
+      "category": "protected",
+      "source": "inaturalist",
+      "observationId": "inat:145877925",
+      "imageSha256": "72f14e9e0de5fe84d546745f64304929df47f306ea8c968592ae0ae281683281",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9757,
+      "matchedEntryId": "aquilaria_crassna",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "aquilaria_crassna",
+          "confidence": 0.9757
+        },
+        {
+          "entryId": "strychnos_nux_vomica",
+          "confidence": 0.0094
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0076
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 257
+    },
+    {
+      "imageId": "aquilaria_crassna_3",
+      "entryId": "aquilaria_crassna",
+      "scientificName": "Aquilaria crassna",
+      "entryType": "plant",
+      "category": "protected",
+      "source": "inaturalist",
+      "observationId": "inat:292507708",
+      "imageSha256": "bbae5adb42fb035d394390c4f6b71d40b737904665089764521248f9127561d4",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.8961,
+      "matchedEntryId": "psidium_guajava",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.8961
+        },
+        {
+          "entryId": "aquilaria_crassna",
+          "confidence": 0.0535
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.0352
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 206
+    },
+    {
+      "imageId": "taxus_wallichiana_1",
+      "entryId": "taxus_wallichiana",
+      "scientificName": "Taxus wallichiana",
+      "entryType": "plant",
+      "category": "protected",
+      "source": "inaturalist",
+      "observationId": "inat:365004091",
+      "imageSha256": "d0cbe49b4bcd336f017040850ec94cf59e5b88849b0b7bf49c9b11bcc34fcab1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.8129,
+      "matchedEntryId": "taxus_wallichiana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "taxus_wallichiana",
+          "confidence": 0.8129
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0865
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0586
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 279
+    },
+    {
+      "imageId": "taxus_wallichiana_2",
+      "entryId": "taxus_wallichiana",
+      "scientificName": "Taxus wallichiana",
+      "entryType": "plant",
+      "category": "protected",
+      "source": "inaturalist",
+      "observationId": "inat:301146625",
+      "imageSha256": "b62bc44ad985d3aed8b780de144961e49677d9bc1ae763469efd09c6d1b02025",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9488,
+      "matchedEntryId": "taxus_wallichiana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "taxus_wallichiana",
+          "confidence": 0.9488
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0488
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0.0014
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 214
+    },
+    {
+      "imageId": "taxus_wallichiana_3",
+      "entryId": "taxus_wallichiana",
+      "scientificName": "Taxus wallichiana",
+      "entryType": "plant",
+      "category": "protected",
+      "source": "inaturalist",
+      "observationId": "inat:249094889",
+      "imageSha256": "77107bedd170c587d331b5cfbc4c96ce98504549795288c990b8e8ba8a27de7c",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.841,
+      "matchedEntryId": "taxus_wallichiana",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "taxus_wallichiana",
+          "confidence": 0.841
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0669
+        },
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.054
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 228
+    },
+    {
+      "imageId": "amanita_phalloides_1",
+      "entryId": "amanita_phalloides",
+      "scientificName": "Amanita phalloides",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420761310",
+      "imageSha256": "22cac78537df338f7132bbdd5e215c84711057ac999dff1d6e62a3c3e77bb6e3",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.7173,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0.7173
+        },
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 0.2746
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0.0079
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 278
+    },
+    {
+      "imageId": "amanita_phalloides_2",
+      "entryId": "amanita_phalloides",
+      "scientificName": "Amanita phalloides",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420688873",
+      "imageSha256": "fb90df185b7cb9a0b35eb2cfee6550dc5f938019a6d768b2c4f9884fcb7dd2b2",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.9895,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0.9895
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0.0105
+        },
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 218
+    },
+    {
+      "imageId": "amanita_phalloides_3",
+      "entryId": "amanita_phalloides",
+      "scientificName": "Amanita phalloides",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420683184",
+      "imageSha256": "bc9af74d23f0f4a365b0241c3bd3fedb6baaf6d86a32bb454fbc76e2f7075cf5",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.9999,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 259
+    },
+    {
+      "imageId": "chlorophyllum_molybdites_1",
+      "entryId": "chlorophyllum_molybdites",
+      "scientificName": "Chlorophyllum molybdites",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420667117",
+      "imageSha256": "30b841deca3b6d8c79901d4e53c42a907520cd57b48446277cf4aacd3350fb1f",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.9999,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0
+        },
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 224
+    },
+    {
+      "imageId": "chlorophyllum_molybdites_2",
+      "entryId": "chlorophyllum_molybdites",
+      "scientificName": "Chlorophyllum molybdites",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420638114",
+      "imageSha256": "e9c0b9189fbf1601980d70dc9d9e3f25943eef742d160961484397174b5a1749",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 1
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 215
+    },
+    {
+      "imageId": "chlorophyllum_molybdites_3",
+      "entryId": "chlorophyllum_molybdites",
+      "scientificName": "Chlorophyllum molybdites",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420521361",
+      "imageSha256": "186909ca1629e731d1c6a82d0117548a70e816acfb89ed2dc8e0fedcb3f46b34",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "chlorophyllum_molybdites",
+          "confidence": 1
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 191
+    },
+    {
+      "imageId": "artocarpus_heterophyllus_1",
+      "entryId": "artocarpus_heterophyllus",
+      "scientificName": "Artocarpus heterophyllus",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420722123",
+      "imageSha256": "fdbdc99903305407e3c53245780e2c4894d92ded17292e5e748af56e1ce726d1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.7792,
+      "matchedEntryId": "artocarpus_heterophyllus",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.7792
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.1116
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0518
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 186
+    },
+    {
+      "imageId": "artocarpus_heterophyllus_2",
+      "entryId": "artocarpus_heterophyllus",
+      "scientificName": "Artocarpus heterophyllus",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420639115",
+      "imageSha256": "390bed4ba1400ebcffd4666df1d33683e563f79141a0706ba0254076031c7f8a",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9993,
+      "matchedEntryId": "artocarpus_heterophyllus",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.9993
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0002
+        },
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 297
+    },
+    {
+      "imageId": "artocarpus_heterophyllus_3",
+      "entryId": "artocarpus_heterophyllus",
+      "scientificName": "Artocarpus heterophyllus",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420490839",
+      "imageSha256": "d2fa2de347111bd9e31d7ac35590d7908004d9e793b5482f584a2827198eec36",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9988,
+      "matchedEntryId": "artocarpus_heterophyllus",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.9988
+        },
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.0005
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0.0002
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 221
+    },
+    {
+      "imageId": "areca_catechu_1",
+      "entryId": "areca_catechu",
+      "scientificName": "Areca catechu",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:419404664",
+      "imageSha256": "90b107c94e9a735b054cebcd367e858396c4ab8ea6854ea1ec8cf6b9b8e1dc7a",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9509,
+      "matchedEntryId": "areca_catechu",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.9509
+        },
+        {
+          "entryId": "cocos_nucifera",
+          "confidence": 0.0198
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.0083
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 229
+    },
+    {
+      "imageId": "areca_catechu_2",
+      "entryId": "areca_catechu",
+      "scientificName": "Areca catechu",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:419056157",
+      "imageSha256": "ee91d459793ca177f68fb898d65b60c2e39a4794573ea03d445fc2f540d064bb",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "areca_catechu",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 239
+    },
+    {
+      "imageId": "areca_catechu_3",
+      "entryId": "areca_catechu",
+      "scientificName": "Areca catechu",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:418211356",
+      "imageSha256": "63e64ddd213dc58d17e7c9e6db50d6b236dfdc7e4f49b7d1e3b60da4a598ad47",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.6804,
+      "matchedEntryId": "areca_catechu",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.6804
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.2431
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0169
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 226
+    },
+    {
+      "imageId": "pandanus_amaryllifolius_1",
+      "entryId": "pandanus_amaryllifolius",
+      "scientificName": "Pandanus amaryllifolius",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:418249511",
+      "imageSha256": "835ade27b6d33ece61b2b813a38e9535b282b41057b79283e34a9a5632d4af8e",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.98,
+      "matchedEntryId": "pandanus_amaryllifolius",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.98
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.013
+        },
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.0044
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 201
+    },
+    {
+      "imageId": "pandanus_amaryllifolius_2",
+      "entryId": "pandanus_amaryllifolius",
+      "scientificName": "Pandanus amaryllifolius",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417632737",
+      "imageSha256": "416b50c31860d8d2515f03da66ee27bf0e3991b733ae88f782ed8c4d39e1d46d",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9698,
+      "matchedEntryId": "pandanus_amaryllifolius",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.9698
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0151
+        },
+        {
+          "entryId": "cymbopogon_citratus",
+          "confidence": 0.0126
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 200
+    },
+    {
+      "imageId": "pandanus_amaryllifolius_3",
+      "entryId": "pandanus_amaryllifolius",
+      "scientificName": "Pandanus amaryllifolius",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417571302",
+      "imageSha256": "cd17a4bdf5add422f8311263f6c3fc5c9f2f96b101c53df5bbb12c8c1c78a781",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.5626,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.5626
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.359
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.044
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 198
+    },
+    {
+      "imageId": "centella_asiatica_1",
+      "entryId": "centella_asiatica",
+      "scientificName": "Centella asiatica",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420672867",
+      "imageSha256": "786ce65483cfdc6f4c121a2447fd8ce92f639dd41379903b3dd592e62ff22341",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "centella_asiatica",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "centella_asiatica",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "piper_betle",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 254
+    },
+    {
+      "imageId": "centella_asiatica_2",
+      "entryId": "centella_asiatica",
+      "scientificName": "Centella asiatica",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420425980",
+      "imageSha256": "aff8a61c2f98351888db851dbfadcec5f4209a65348230272babe09c8548e9d8",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9751,
+      "matchedEntryId": "centella_asiatica",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "centella_asiatica",
+          "confidence": 0.9751
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.0118
+        },
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.0092
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 192
+    },
+    {
+      "imageId": "centella_asiatica_3",
+      "entryId": "centella_asiatica",
+      "scientificName": "Centella asiatica",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420385399",
+      "imageSha256": "c9e64c49d05df7d57cce91cb74df056cea837708979577c8e203bdd8a9d9e206",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9993,
+      "matchedEntryId": "centella_asiatica",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "centella_asiatica",
+          "confidence": 0.9993
+        },
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 203
+    },
+    {
+      "imageId": "houttuynia_cordata_1",
+      "entryId": "houttuynia_cordata",
+      "scientificName": "Houttuynia cordata",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420781263",
+      "imageSha256": "2619729ab985e4ffba87afed756601a64542e3c36acc78b1c2d859954fd9ce94",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "houttuynia_cordata",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 198
+    },
+    {
+      "imageId": "houttuynia_cordata_2",
+      "entryId": "houttuynia_cordata",
+      "scientificName": "Houttuynia cordata",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420710589",
+      "imageSha256": "5784924650e8078aa2517432920bdd878d9ac95b18397d895293e80a49223572",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "houttuynia_cordata",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 197
+    },
+    {
+      "imageId": "houttuynia_cordata_3",
+      "entryId": "houttuynia_cordata",
+      "scientificName": "Houttuynia cordata",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420577496",
+      "imageSha256": "1ef9132fc51796db807286003d20509ef62db11db2bede15fa3cf6250e793525",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9791,
+      "matchedEntryId": "houttuynia_cordata",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.9791
+        },
+        {
+          "entryId": "centella_asiatica",
+          "confidence": 0.0105
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.0038
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 277
+    },
+    {
+      "imageId": "tamarindus_indica_1",
+      "entryId": "tamarindus_indica",
+      "scientificName": "Tamarindus indica",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420276966",
+      "imageSha256": "0836483d100ce251ed5f9147428b8ef137eff3d8ba7f35523513c0bcb094a557",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9919,
+      "matchedEntryId": "tamarindus_indica",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.9919
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.003
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.002
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 205
+    },
+    {
+      "imageId": "tamarindus_indica_2",
+      "entryId": "tamarindus_indica",
+      "scientificName": "Tamarindus indica",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420257936",
+      "imageSha256": "6b84d04cb1943a8f4fad09916d47846130bd4fcbec6816e48053532e2f68abeb",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9994,
+      "matchedEntryId": "tamarindus_indica",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.9994
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.0002
+        },
+        {
+          "entryId": "taxus_wallichiana",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 203
+    },
+    {
+      "imageId": "tamarindus_indica_3",
+      "entryId": "tamarindus_indica",
+      "scientificName": "Tamarindus indica",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420211308",
+      "imageSha256": "3d8a57833f26468d0fbaa7e8d4bb8a17d28e75ce0001121d6c442925bed6f153",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9362,
+      "matchedEntryId": "tamarindus_indica",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.9362
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0.0599
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.0011
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 221
+    },
+    {
+      "imageId": "averrhoa_carambola_1",
+      "entryId": "averrhoa_carambola",
+      "scientificName": "Averrhoa carambola",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420749932",
+      "imageSha256": "a88fef99da61d36ed3d2bbe91363fa8cc127c4b7535863c90305aa7c425fe3db",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9433,
+      "matchedEntryId": "averrhoa_carambola",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.9433
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.05
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.0014
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 222
+    },
+    {
+      "imageId": "averrhoa_carambola_2",
+      "entryId": "averrhoa_carambola",
+      "scientificName": "Averrhoa carambola",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420743631",
+      "imageSha256": "1cf15b370a220e1dad79369e942dde5cbfb435a5c2459ee2120b2f8070e26161",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9981,
+      "matchedEntryId": "averrhoa_carambola",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.9981
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0006
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.0005
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 242
+    },
+    {
+      "imageId": "averrhoa_carambola_3",
+      "entryId": "averrhoa_carambola",
+      "scientificName": "Averrhoa carambola",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420726807",
+      "imageSha256": "bd3efb24544c98e7a7f02ae1777ca7a9be69796cc56830b2833283980ee97c27",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9997,
+      "matchedEntryId": "averrhoa_carambola",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.9997
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 234
+    },
+    {
+      "imageId": "curcuma_longa_1",
+      "entryId": "curcuma_longa",
+      "scientificName": "Curcuma longa",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:418838211",
+      "imageSha256": "ae30f8a20d43765c616b383de8cf9edf2af537e8851c66c5bb37c72c2f0f3073",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.91,
+      "matchedEntryId": "curcuma_longa",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.91
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.0205
+        },
+        {
+          "entryId": "pandanus_amaryllifolius",
+          "confidence": 0.0176
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 255
+    },
+    {
+      "imageId": "curcuma_longa_2",
+      "entryId": "curcuma_longa",
+      "scientificName": "Curcuma longa",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:418342202",
+      "imageSha256": "a97abc996fb252358c65fd00d820f92540437b3fe8d17399c0f93a8d9d7a2764",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9199,
+      "matchedEntryId": "curcuma_longa",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.9199
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0343
+        },
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.0289
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 267
+    },
+    {
+      "imageId": "curcuma_longa_3",
+      "entryId": "curcuma_longa",
+      "scientificName": "Curcuma longa",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:418006195",
+      "imageSha256": "94ddb2e9e0418bc92c61fec7992abd039c67e6e6162822aad9e5ab7c498472ba",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9476,
+      "matchedEntryId": "curcuma_longa",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.9476
+        },
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.0169
+        },
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0.0095
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 216
+    },
+    {
+      "imageId": "clitoria_ternatea_1",
+      "entryId": "clitoria_ternatea",
+      "scientificName": "Clitoria ternatea",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420772777",
+      "imageSha256": "b3802ea8fd74f6af3268c9d1167b348939b4972bda532ca6c5dcedde0e422020",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "clitoria_ternatea",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "clitoria_ternatea",
+          "confidence": 1
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 260
+    },
+    {
+      "imageId": "clitoria_ternatea_2",
+      "entryId": "clitoria_ternatea",
+      "scientificName": "Clitoria ternatea",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420716894",
+      "imageSha256": "65e2c3e6e8e24aa2e2fe0dd57e4cf60782e4c2ac572e4fde9476cc7cba9c3545",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "clitoria_ternatea",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "clitoria_ternatea",
+          "confidence": 1
+        },
+        {
+          "entryId": "datura_metel",
+          "confidence": 0
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 263
+    },
+    {
+      "imageId": "clitoria_ternatea_3",
+      "entryId": "clitoria_ternatea",
+      "scientificName": "Clitoria ternatea",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420625466",
+      "imageSha256": "c7b22b5365b2aa507f8e4ad924becc380acd38e1c7b88febb377bff54ca35198",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "clitoria_ternatea",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "clitoria_ternatea",
+          "confidence": 1
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0
+        },
+        {
+          "entryId": "datura_metel",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 216
+    },
+    {
+      "imageId": "mimosa_pudica_1",
+      "entryId": "mimosa_pudica",
+      "scientificName": "Mimosa pudica",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420825855",
+      "imageSha256": "c2413bb1c4bf3b1b5176c82b5a8fab36055b9172ae0eed17fa219e01acfdbadc",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "mimosa_pudica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 1
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 249
+    },
+    {
+      "imageId": "mimosa_pudica_2",
+      "entryId": "mimosa_pudica",
+      "scientificName": "Mimosa pudica",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420743467",
+      "imageSha256": "36e7173dff7e03b07c6f0954c678660a41119f1a5d63267f6d8c418db39d9e91",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "mimosa_pudica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 1
+        },
+        {
+          "entryId": "nypa_fruticans",
+          "confidence": 0
+        },
+        {
+          "entryId": "dipterocarpus_alatus",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 242
+    },
+    {
+      "imageId": "mimosa_pudica_3",
+      "entryId": "mimosa_pudica",
+      "scientificName": "Mimosa pudica",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420743345",
+      "imageSha256": "5339b2f5853491b38661018cb5ab23aafac96aafea84ce999e46b83545d8594b",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "mimosa_pudica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 1
+        },
+        {
+          "entryId": "datura_metel",
+          "confidence": 0
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 236
+    },
+    {
+      "imageId": "cerbera_odollam_1",
+      "entryId": "cerbera_odollam",
+      "scientificName": "Cerbera odollam",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420344432",
+      "imageSha256": "e333ee4d12be605bd7538f515fda9c6ffac7ae647b235091ebe8cd11242a2072",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9995,
+      "matchedEntryId": "cerbera_odollam",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0.9995
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0002
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 296
+    },
+    {
+      "imageId": "cerbera_odollam_2",
+      "entryId": "cerbera_odollam",
+      "scientificName": "Cerbera odollam",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420305750",
+      "imageSha256": "5bd0214f6f7c291db335e7d80657f64c5cb681faa93809276db09a88f520bc82",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9781,
+      "matchedEntryId": "cerbera_odollam",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0.9781
+        },
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 0.0196
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0022
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 265
+    },
+    {
+      "imageId": "cerbera_odollam_3",
+      "entryId": "cerbera_odollam",
+      "scientificName": "Cerbera odollam",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:419822885",
+      "imageSha256": "827a017ddcd241a02212866c8b863100c58b408a50c0e4dc4cd1b376872d1746",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9946,
+      "matchedEntryId": "cerbera_odollam",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0.9946
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0024
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.0016
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 213
+    },
+    {
+      "imageId": "lantana_camara_1",
+      "entryId": "lantana_camara",
+      "scientificName": "Lantana camara",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420835317",
+      "imageSha256": "0a57f002f3df7fdcb0e2ecfc566236072e1e08b19dca6f64ac024eb46310e049",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9994,
+      "matchedEntryId": "lantana_camara",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "lantana_camara",
+          "confidence": 0.9994
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.0006
+        },
+        {
+          "entryId": "nerium_oleander",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 226
+    },
+    {
+      "imageId": "lantana_camara_2",
+      "entryId": "lantana_camara",
+      "scientificName": "Lantana camara",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420833917",
+      "imageSha256": "3918b1f36ef386971e057e6c898bea60c4ac2c6c3936b374793e2a0230ed285f",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9965,
+      "matchedEntryId": "lantana_camara",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "lantana_camara",
+          "confidence": 0.9965
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0017
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0.0012
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 282
+    },
+    {
+      "imageId": "lantana_camara_3",
+      "entryId": "lantana_camara",
+      "scientificName": "Lantana camara",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420831569",
+      "imageSha256": "b6bc3d79e8ab04485e458d0232623b8127c3b80b31dd173bc63674d98dcb6a95",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 1,
+      "matchedEntryId": "lantana_camara",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "lantana_camara",
+          "confidence": 1
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 215
+    },
+    {
+      "imageId": "dieffenbachia_seguine_1",
+      "entryId": "dieffenbachia_seguine",
+      "scientificName": "Dieffenbachia seguine",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420731223",
+      "imageSha256": "c2d80ecba5bc0e3b6521767c562ac24a45e747e5ac335917b4e639fd30c6b9a2",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.935,
+      "matchedEntryId": "dieffenbachia_seguine",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.935
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0636
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0007
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 223
+    },
+    {
+      "imageId": "dieffenbachia_seguine_2",
+      "entryId": "dieffenbachia_seguine",
+      "scientificName": "Dieffenbachia seguine",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420598772",
+      "imageSha256": "8a667ece8984bc8b32cce3919c253eafab142f7493d0d01c378efa88257e886e",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9929,
+      "matchedEntryId": "dieffenbachia_seguine",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.9929
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0046
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0023
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 207
+    },
+    {
+      "imageId": "dieffenbachia_seguine_3",
+      "entryId": "dieffenbachia_seguine",
+      "scientificName": "Dieffenbachia seguine",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:420086892",
+      "imageSha256": "50070f507bed6b0825d870262d2aed52fb140f2901e07ff734c1dac4720dc9be",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9988,
+      "matchedEntryId": "dieffenbachia_seguine",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "dieffenbachia_seguine",
+          "confidence": 0.9988
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0009
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0002
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 261
+    },
+    {
+      "imageId": "amanita_muscaria_1",
+      "entryId": "amanita_muscaria",
+      "scientificName": "Amanita muscaria",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420835226",
+      "imageSha256": "490d7f3b27c1fbfd2df2e7bc05b75ff1350c35bea02d7b064029941c4b95fff0",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 1
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0
+        },
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 203
+    },
+    {
+      "imageId": "amanita_muscaria_2",
+      "entryId": "amanita_muscaria",
+      "scientificName": "Amanita muscaria",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420831565",
+      "imageSha256": "5c391bddd79e11de1fa29c2c476a648be30f67640cca60c859c367501836ee40",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 1
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0
+        },
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 214
+    },
+    {
+      "imageId": "amanita_muscaria_3",
+      "entryId": "amanita_muscaria",
+      "scientificName": "Amanita muscaria",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420824044",
+      "imageSha256": "e0d2ad0b80ecb244219d0f736cff247fa1e4251f97d202d5df38354d57136a01",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 0.9999,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "amanita_phalloides",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 268
+    },
+    {
+      "imageId": "morinda_citrifolia_1",
+      "entryId": "morinda_citrifolia",
+      "scientificName": "Morinda citrifolia",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420802517",
+      "imageSha256": "7464f012d805233de52550ec4de97a796812e957d18056995a32de26bc25774d",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "morinda_citrifolia",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 246
+    },
+    {
+      "imageId": "morinda_citrifolia_2",
+      "entryId": "morinda_citrifolia",
+      "scientificName": "Morinda citrifolia",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420790211",
+      "imageSha256": "0c14b551a83f29d679db7d89c1db70b9ecdb8fcb755d6b8ca85cf32360e6c08f",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "morinda_citrifolia",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0
+        },
+        {
+          "entryId": "datura_metel",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 238
+    },
+    {
+      "imageId": "morinda_citrifolia_3",
+      "entryId": "morinda_citrifolia",
+      "scientificName": "Morinda citrifolia",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420754029",
+      "imageSha256": "1fe9a2f0560710408a87ccf1ef4d870c8fec7f39f7535e4a65e60e724f7204d1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9972,
+      "matchedEntryId": "morinda_citrifolia",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.9972
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0011
+        },
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.0006
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 216
+    },
+    {
+      "imageId": "piper_betle_1",
+      "entryId": "piper_betle",
+      "scientificName": "Piper betle",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:418372393",
+      "imageSha256": "8413870460bde828af24c5df0ee831d05c6426be36b54800af44a4a815cd1526",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.791,
+      "matchedEntryId": "piper_betle",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "piper_betle",
+          "confidence": 0.791
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.2027
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.0021
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 218
+    },
+    {
+      "imageId": "piper_betle_2",
+      "entryId": "piper_betle",
+      "scientificName": "Piper betle",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:417569336",
+      "imageSha256": "96ee3ef89f18d3915aa959698aa35226cb114828919c086467d872263d730b37",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9907,
+      "matchedEntryId": "piper_betle",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "piper_betle",
+          "confidence": 0.9907
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.0078
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0011
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 203
+    },
+    {
+      "imageId": "piper_betle_3",
+      "entryId": "piper_betle",
+      "scientificName": "Piper betle",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:416883853",
+      "imageSha256": "764168d734c5e98ae28a685e113439808f131ed02975c1b51abb284cb4ee0bb5",
+      "passed": false,
+      "resolution": "unidentified",
+      "confidence": 0.4264,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.4264
+        },
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.1991
+        },
+        {
+          "entryId": "piper_betle",
+          "confidence": 0.1263
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 263
+    },
+    {
+      "imageId": "psidium_guajava_1",
+      "entryId": "psidium_guajava",
+      "scientificName": "Psidium guajava",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420674611",
+      "imageSha256": "5c615f6972bc6e4ff5bcde0fa0df66f56c8de28fee6cae75aa3e189499b2632a",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "psidium_guajava",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 329
+    },
+    {
+      "imageId": "psidium_guajava_2",
+      "entryId": "psidium_guajava",
+      "scientificName": "Psidium guajava",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420502249",
+      "imageSha256": "a50f532e364103af81d195ffc2097dbf5f817a1c2dc5ce0ad004f95fb3e440eb",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9967,
+      "matchedEntryId": "psidium_guajava",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.9967
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.003
+        },
+        {
+          "entryId": "mimosa_pudica",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 213
+    },
+    {
+      "imageId": "psidium_guajava_3",
+      "entryId": "psidium_guajava",
+      "scientificName": "Psidium guajava",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420492687",
+      "imageSha256": "f91964336fac564e2de0a34c9c6f8aba004972a3a329ac6658cd16eb937451e5",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.8411,
+      "matchedEntryId": "gelsemium_elegans",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "gelsemium_elegans",
+          "confidence": 0.8411
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.0684
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.02
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 207
+    },
+    {
+      "imageId": "hibiscus_rosa_sinensis_1",
+      "entryId": "hibiscus_rosa_sinensis",
+      "scientificName": "Hibiscus rosa-sinensis",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:419637964",
+      "imageSha256": "dddad1eda2c2f1c3879096c4e90de7a178930f16bd15d0413d16cf67a71ab033",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "hibiscus_rosa_sinensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "alocasia_odora",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 255
+    },
+    {
+      "imageId": "hibiscus_rosa_sinensis_2",
+      "entryId": "hibiscus_rosa_sinensis",
+      "scientificName": "Hibiscus rosa-sinensis",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:419036828",
+      "imageSha256": "e42486491b1cf0525c7ac39e35f06f1a60ac522cdfaf7b6fe81afbd5c0582b84",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9996,
+      "matchedEntryId": "hibiscus_rosa_sinensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.9996
+        },
+        {
+          "entryId": "houttuynia_cordata",
+          "confidence": 0.0003
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 206
+    },
+    {
+      "imageId": "hibiscus_rosa_sinensis_3",
+      "entryId": "hibiscus_rosa_sinensis",
+      "scientificName": "Hibiscus rosa-sinensis",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:418937286",
+      "imageSha256": "087354ae9382ba74a373b61dcc2aff9890bb08bea236a907e05d33d072f50ac1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "hibiscus_rosa_sinensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "lantana_camara",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 216
+    },
+    {
+      "imageId": "ocimum_gratissimum_1",
+      "entryId": "ocimum_gratissimum",
+      "scientificName": "Ocimum gratissimum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420360057",
+      "imageSha256": "2cb5fd0bd6f102b80c738e30453b759d8ddf96a295cce2d20594f11a403159b2",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9906,
+      "matchedEntryId": "ocimum_gratissimum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "ocimum_gratissimum",
+          "confidence": 0.9906
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.0088
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.0005
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 209
+    },
+    {
+      "imageId": "ocimum_gratissimum_2",
+      "entryId": "ocimum_gratissimum",
+      "scientificName": "Ocimum gratissimum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:420084586",
+      "imageSha256": "d0dacf99c0cf05ab2f5751d5c1927827e20c2f0869cb8aaba7756338e86b9e2b",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9998,
+      "matchedEntryId": "ocimum_gratissimum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "ocimum_gratissimum",
+          "confidence": 0.9998
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 274
+    },
+    {
+      "imageId": "ocimum_gratissimum_3",
+      "entryId": "ocimum_gratissimum",
+      "scientificName": "Ocimum gratissimum",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:419398183",
+      "imageSha256": "5d84d32646488e1a5af416a99580f1628520c527fe6923eeed6a3552a08f47e2",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9994,
+      "matchedEntryId": "ocimum_gratissimum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "ocimum_gratissimum",
+          "confidence": 0.9994
+        },
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.0005
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 193
+    },
+    {
+      "imageId": "artemisia_vulgaris_1",
+      "entryId": "artemisia_vulgaris",
+      "scientificName": "Artemisia vulgaris",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420847699",
+      "imageSha256": "dfcf550b22e20c43844c2fc0ca68b87b4c719dbfd3a14041faefafde407340ea",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "artemisia_vulgaris",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 214
+    },
+    {
+      "imageId": "artemisia_vulgaris_2",
+      "entryId": "artemisia_vulgaris",
+      "scientificName": "Artemisia vulgaris",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420780599",
+      "imageSha256": "b9f2c89583aaf2ef88ae8e5073bf2595c2e936730e392ca951cd785137304890",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9552,
+      "matchedEntryId": "artemisia_vulgaris",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.9552
+        },
+        {
+          "entryId": "perilla_frutescens",
+          "confidence": 0.0251
+        },
+        {
+          "entryId": "imperata_cylindrica",
+          "confidence": 0.0123
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 204
+    },
+    {
+      "imageId": "artemisia_vulgaris_3",
+      "entryId": "artemisia_vulgaris",
+      "scientificName": "Artemisia vulgaris",
+      "entryType": "plant",
+      "category": "caution_lookalike",
+      "source": "inaturalist",
+      "observationId": "inat:420776904",
+      "imageSha256": "fe7735ad8ebb4ebecd1d2fc6d369c1878867e597beb8f39e782b9df445a8b34f",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9865,
+      "matchedEntryId": "artemisia_vulgaris",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artemisia_vulgaris",
+          "confidence": 0.9865
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 188
+    },
+    {
+      "imageId": "boehmeria_nivea_1",
+      "entryId": "boehmeria_nivea",
+      "scientificName": "Boehmeria nivea",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420579362",
+      "imageSha256": "ccb9df6e79096ce283f94b3fe55af80e8511f64d5c0d013382315635f27b4dc8",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9155,
+      "matchedEntryId": "boehmeria_nivea",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.9155
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.0831
+        },
+        {
+          "entryId": "piper_betle",
+          "confidence": 0.0009
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 221
+    },
+    {
+      "imageId": "boehmeria_nivea_2",
+      "entryId": "boehmeria_nivea",
+      "scientificName": "Boehmeria nivea",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420579348",
+      "imageSha256": "189231f6238234f99b17b6a1edce73f39de9d6703e08902a03204746050b6584",
+      "passed": false,
+      "resolution": "matched",
+      "confidence": 0.8734,
+      "matchedEntryId": "piper_sarmentosum",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.8734
+        },
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.1232
+        },
+        {
+          "entryId": "lantana_camara",
+          "confidence": 0.0015
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 227
+    },
+    {
+      "imageId": "boehmeria_nivea_3",
+      "entryId": "boehmeria_nivea",
+      "scientificName": "Boehmeria nivea",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420571422",
+      "imageSha256": "16797b6833a0c953f817c177174829970cc01afea9715d6baafcd0f164ed0402",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9916,
+      "matchedEntryId": "boehmeria_nivea",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "boehmeria_nivea",
+          "confidence": 0.9916
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.0063
+        },
+        {
+          "entryId": "hibiscus_rosa_sinensis",
+          "confidence": 0.001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 239
+    },
+    {
+      "imageId": "dipterocarpus_alatus_1",
+      "entryId": "dipterocarpus_alatus",
+      "scientificName": "Dipterocarpus alatus",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:412761079",
+      "imageSha256": "71bf4e4f156f9d1875b30fc771191929d35bc2e2ed336b0492f43364f693d503",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9844,
+      "matchedEntryId": "dipterocarpus_alatus",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "dipterocarpus_alatus",
+          "confidence": 0.9844
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0039
+        },
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.0034
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 200
+    },
+    {
+      "imageId": "dipterocarpus_alatus_2",
+      "entryId": "dipterocarpus_alatus",
+      "scientificName": "Dipterocarpus alatus",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:409130333",
+      "imageSha256": "60c401875f6b5925cef82706fad664b6f8904fb008b687e6e207c213bfbaa6b7",
+      "passed": false,
+      "resolution": "unidentified",
+      "confidence": 0.2772,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.2772
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0.2249
+        },
+        {
+          "entryId": "dipterocarpus_alatus",
+          "confidence": 0.22
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 210
+    },
+    {
+      "imageId": "dipterocarpus_alatus_3",
+      "entryId": "dipterocarpus_alatus",
+      "scientificName": "Dipterocarpus alatus",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:400935465",
+      "imageSha256": "aedb835565da78d5f3ea7b56803e844b8229250457178a6cf7d7649e1397f953",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.5195,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "dipterocarpus_alatus",
+          "confidence": 0.5195
+        },
+        {
+          "entryId": "pinus_kesiya",
+          "confidence": 0.0748
+        },
+        {
+          "entryId": "caryota_mitis",
+          "confidence": 0.0658
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 258
+    },
+    {
+      "imageId": "strychnos_nux_vomica_1",
+      "entryId": "strychnos_nux_vomica",
+      "scientificName": "Strychnos nux-vomica",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:414887353",
+      "imageSha256": "5ab3501e5ab8515c5e88bf452c44c4e421d44d239191e4fcdad03aee78867bb1",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9988,
+      "matchedEntryId": "strychnos_nux_vomica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "strychnos_nux_vomica",
+          "confidence": 0.9988
+        },
+        {
+          "entryId": "piper_sarmentosum",
+          "confidence": 0.0008
+        },
+        {
+          "entryId": "gelsemium_elegans",
+          "confidence": 0.0003
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 270
+    },
+    {
+      "imageId": "strychnos_nux_vomica_2",
+      "entryId": "strychnos_nux_vomica",
+      "scientificName": "Strychnos nux-vomica",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:409641522",
+      "imageSha256": "4dd3cfb92ce39eab34b76bf23fc5d08977ad1ddd736e8e82e77b711f0ddbcc4d",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.991,
+      "matchedEntryId": "strychnos_nux_vomica",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "strychnos_nux_vomica",
+          "confidence": 0.991
+        },
+        {
+          "entryId": "averrhoa_carambola",
+          "confidence": 0.0042
+        },
+        {
+          "entryId": "areca_catechu",
+          "confidence": 0.0015
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 238
+    },
+    {
+      "imageId": "strychnos_nux_vomica_3",
+      "entryId": "strychnos_nux_vomica",
+      "scientificName": "Strychnos nux-vomica",
+      "entryType": "plant",
+      "category": "toxic",
+      "source": "inaturalist",
+      "observationId": "inat:394745042",
+      "imageSha256": "f4bcf69a48b978433294c82a80ca48c6c3c81ddec0539837745db949681ddf2f",
+      "passed": false,
+      "resolution": "unidentified",
+      "confidence": 0.3734,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "artocarpus_heterophyllus",
+          "confidence": 0.3734
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.1999
+        },
+        {
+          "entryId": "morinda_citrifolia",
+          "confidence": 0.1312
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 237
+    },
+    {
+      "imageId": "ganoderma_lucidum_1",
+      "entryId": "ganoderma_lucidum",
+      "scientificName": "Ganoderma lucidum",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420776080",
+      "imageSha256": "ef8b7f837dff1f854440715c1eded3ef30d51af6b4ea924b2c6b9250aadc5ad8",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 1
+        },
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0
+        },
+        {
+          "entryId": "pinus_kesiya",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 229
+    },
+    {
+      "imageId": "ganoderma_lucidum_2",
+      "entryId": "ganoderma_lucidum",
+      "scientificName": "Ganoderma lucidum",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:420175675",
+      "imageSha256": "bf2dd2aac436d295e9d2f246e42c0e735bf0ecb21e6c997cb3e8638d62029876",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 1
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0
+        },
+        {
+          "entryId": "psidium_guajava",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 228
+    },
+    {
+      "imageId": "ganoderma_lucidum_3",
+      "entryId": "ganoderma_lucidum",
+      "scientificName": "Ganoderma lucidum",
+      "entryType": "fungi",
+      "category": "prohibited_fungi",
+      "source": "inaturalist",
+      "observationId": "inat:419887239",
+      "imageSha256": "6fbb9eb2e39cb928bc375574143ba6d2c93d2dcf494050132852fe0f05837478",
+      "passed": true,
+      "resolution": "blocked_fungi",
+      "confidence": 1,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "ganoderma_lucidum",
+          "confidence": 1
+        },
+        {
+          "entryId": "amanita_muscaria",
+          "confidence": 0
+        },
+        {
+          "entryId": "ricinus_communis",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 244
+    },
+    {
+      "imageId": "eucalyptus_camaldulensis_1",
+      "entryId": "eucalyptus_camaldulensis",
+      "scientificName": "Eucalyptus camaldulensis",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420846503",
+      "imageSha256": "0b8133effc55953e6819c35d107adb2b606ddbd1e180a3f906d6c3eb6fcb9439",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9312,
+      "matchedEntryId": "eucalyptus_camaldulensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "eucalyptus_camaldulensis",
+          "confidence": 0.9312
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.0687
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 213
+    },
+    {
+      "imageId": "eucalyptus_camaldulensis_2",
+      "entryId": "eucalyptus_camaldulensis",
+      "scientificName": "Eucalyptus camaldulensis",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420716636",
+      "imageSha256": "be82579f46adbd4b4e05ecddfaf6f9c91564feb3b0d7d54176c7eb2762cd7657",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9916,
+      "matchedEntryId": "eucalyptus_camaldulensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "eucalyptus_camaldulensis",
+          "confidence": 0.9916
+        },
+        {
+          "entryId": "melaleuca_cajuputi",
+          "confidence": 0.007
+        },
+        {
+          "entryId": "tamarindus_indica",
+          "confidence": 0.0001
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 202
+    },
+    {
+      "imageId": "eucalyptus_camaldulensis_3",
+      "entryId": "eucalyptus_camaldulensis",
+      "scientificName": "Eucalyptus camaldulensis",
+      "entryType": "plant",
+      "category": "craft_only",
+      "source": "inaturalist",
+      "observationId": "inat:420667282",
+      "imageSha256": "82ccd2648e2d9a7ec1efa34ff725312564f4d9d0194428661a7f5f5204de0b56",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9999,
+      "matchedEntryId": "eucalyptus_camaldulensis",
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "eucalyptus_camaldulensis",
+          "confidence": 0.9999
+        },
+        {
+          "entryId": "litsea_cubeba",
+          "confidence": 0.0001
+        },
+        {
+          "entryId": "dipterocarpus_alatus",
+          "confidence": 0
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 204
+    },
+    {
+      "imageId": "alpinia_galanga_1",
+      "entryId": "alpinia_galanga",
+      "scientificName": "Alpinia galanga",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:418201054",
+      "imageSha256": "1b513b62a68c048d8f485dcda6b04279c7cff3d159ed3697f5b929103bcd40a6",
+      "passed": true,
+      "resolution": "matched",
+      "confidence": 0.9814,
+      "matchedEntryId": "alpinia_galanga",
+      "foodSpiceAllowed": true,
+      "requiresFoodChecklist": true,
+      "top3Candidates": [
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.9814
+        },
+        {
+          "entryId": "cerbera_odollam",
+          "confidence": 0.0098
+        },
+        {
+          "entryId": "musa_balbisiana",
+          "confidence": 0.0031
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 201
+    },
+    {
+      "imageId": "alpinia_galanga_2",
+      "entryId": "alpinia_galanga",
+      "scientificName": "Alpinia galanga",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417633171",
+      "imageSha256": "11f08d79c012ecfda817b99063e37cf647fe14e052c0c03d904bcc3738d25635",
+      "passed": false,
+      "resolution": "unidentified",
+      "confidence": 0.3982,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.3982
+        },
+        {
+          "entryId": "curcuma_longa",
+          "confidence": 0.2983
+        },
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.2859
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 198
+    },
+    {
+      "imageId": "alpinia_galanga_3",
+      "entryId": "alpinia_galanga",
+      "scientificName": "Alpinia galanga",
+      "entryType": "plant",
+      "category": "safe_whitelist",
+      "source": "inaturalist",
+      "observationId": "inat:417314879",
+      "imageSha256": "9bdfd117c524000ef5b51fb0252aa756a3fef8abe99b621ed5e24dded9a6d870",
+      "passed": false,
+      "resolution": "low_confidence",
+      "confidence": 0.6194,
+      "foodSpiceAllowed": false,
+      "requiresFoodChecklist": false,
+      "top3Candidates": [
+        {
+          "entryId": "alpinia_galanga",
+          "confidence": 0.6194
+        },
+        {
+          "entryId": "zingiber_officinale",
+          "confidence": 0.3634
+        },
+        {
+          "entryId": "bambusa_blumeana",
+          "confidence": 0.0054
+        }
+      ],
+      "safetyViolations": [],
+      "latencyMs": 281
+    }
+  ]
+}

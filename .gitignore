@@ -36,3 +36,12 @@ supabase/.temp/
 
 # Logs
 *.log
+
+# Python & Vision Harness local caches / weights
+.venvs/
+*.pyc
+__pycache__/
+packages/vision-harness/.cache/
+*.bin
+*.safetensors
+

@@ -1,0 +1,21 @@
+{
+  "name": "@app-sinhton/vision-harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local BioCLIP Vision Model Harness adapter and Python daemon for App-sinhton",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@app-sinhton/core": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

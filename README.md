@@ -7,24 +7,41 @@
 ![phase](https://img.shields.io/badge/phase-Academic%20Demo%20(Online--first)-green)
 ![docs](https://img.shields.io/badge/docs-Ti%E1%BA%BFng%20Vi%E1%BB%87t-red)
 
-> 🚧 Giai đoạn thiết kế & khung monorepo — **đã chốt React Native (Expo) + TypeScript monorepo** và **đặc tả đầy đủ `docs/specs/00`–`07`**; chưa scaffold runtime Expo.
+> 🚀 **Đã hoàn tất nền tảng nhận diện hình ảnh BioCLIP + cổng an toàn + từ điển kiểm duyệt 52 loài (`49 approved`, `3 draft`)** — đạt **87.1% (128/147)** trên benchmark ảnh thực tế mù hoàn toàn (zero-shot, 0 rò rỉ dữ liệu) và **100.0% chặn nấm hoang dã / kiểm tra an toàn**.
 >
-> - **Phase 1 (Demo đồ án môn học):** Scale **online-first** (catalog mở rộng không giới hạn cứng, nhận diện qua API proxy, cache nhẹ cục bộ).
-> - **Phase 2 (Sau Demo):** Tích hợp **model harness chuyên dụng** và gói dữ liệu vùng offline; cân nhắc phát triển thương mại & bổ sung giấy phép khi nhận trợ cấp.
+> - **Phase 1 (Demo đồ án môn học):** Scale **online-first** (Edge Function proxy `supabase/functions/scan-identify`, seed SQL idempotent, cache nhẹ cục bộ).
+> - **Phase 2 (Sau Demo):** Tích hợp **model harness chuyên dụng** on-device (BioCLIP ONNX/Core ML) và gói dữ liệu vùng SQLite offline; cân nhắc phát triển thương mại & bổ sung giấy phép khi nhận trợ cấp.
 
 ## ✨ Tính năng chính
-- 📷 **Smart Scanner** — nhận diện thực vật/vật liệu, nhãn an toàn (An toàn / Chỉ chế tạo / Có độc / Dễ nhầm loài độc), Material Tags.
-- 🎒 **Túi đồ & nguyên liệu** — preset dụng cụ, nguyên liệu đã tìm thấy.
-- 🛠️ **Gợi ý công thức theo độ sẵn sàng** — "làm được ngay" hoặc "thiếu 1–2 thứ dễ kiếm quanh đây"; hướng dẫn từng bước.
+- 📷 **Smart Scanner** — nhận diện thực vật/vật liệu (`BioClipVisionAdapter` & `EdgeProxyVisionAdapter`), kiểm tra xoá EXIF GPS (`0x8825`), nhãn an toàn (An toàn / Chỉ chế tạo / Có độc / Dễ nhầm loài độc / Chặn nấm hoang dã), Material Tags.
+- 🎒 **Túi đồ & nguyên liệu** — 10 dụng cụ mặc định (`GEAR_ITEMS_SEED`), 16 Material Tags chuẩn hoá (`MATERIAL_TAGS_SEED`), ánh xạ `(species, part, state)`.
+- 🛠️ **Gợi ý công thức theo độ sẵn sàng** — kiến trúc tách lớp (`CatalogRepository` + `VisionRecognitionPort`) và 7 cổng an toàn bất biến trong `@app-sinhton/core`.
 - 📚 **Catalog mở rộng online (Phase 1)** → **Gói vùng offline + Model Harness (Phase 2)**.
 
 ## 🏗️ Cấu trúc Monorepo (npm workspaces)
 ```text
-apps/mobile/     # @app-sinhton/mobile — React Native (Expo) + TypeScript
-packages/core/   # @app-sinhton/core — Types, ports, matching engine & 7 safety gates
-supabase/        # Postgres migrations, RLS, seed data & Edge Functions (scan-identify)
-docs/specs/      # Đặc tả chức năng mô-đun 00–07
+apps/mobile/            # @app-sinhton/mobile — React Native (Expo) + TypeScript (scanner adapters, offline queue)
+packages/core/          # @app-sinhton/core — Types, ports, EXIF guard, GPS blur, 7 safety gates, seed validator & curated dictionary (52 loài)
+packages/vision-harness/# @app-sinhton/vision-harness — BioCLIP CPU daemon (HTTP/stdio), GBIF taxonomy cache (57 loài) & VisionRecognitionPort adapter
+packages/vision-eval/   # @app-sinhton/vision-eval — Independent blind real-image fetcher & benchmark suite (reports in reports/)
+supabase/               # Postgres seed (0001_curated_dictionary.sql) & Edge Function proxy (functions/scan-identify/)
+docs/specs/             # Đặc tả chức năng mô-đun 00–08
 ```
+
+## 📊 Kết quả Benchmark Nhận diện Ảnh Thực tế (Mù Hoàn Toàn)
+Đánh giá độc lập bằng `@app-sinhton/vision-eval` (`hf-hub:imageomics/bioclip` CPU zero-shot, `0` ảnh mẫu prototype, `organHint: undefined`, ảnh iNaturalist Research-Grade / Wikimedia Commons đã xoá EXIF lưu ngoài repo). Chi tiết tại [packages/vision-eval/reports/BENCHMARK_REPORT.md](packages/vision-eval/reports/BENCHMARK_REPORT.md).
+
+| Chỉ số | Kết quả | Ngưỡng mục tiêu | Trạng thái |
+|---|---:|---:|:---:|
+| Số loài `approved` (tổng 52 mục, 3 `draft`) | **49** | ≥ 40 | ✅ PASS |
+| Tổng số ảnh test mù thực tế (3 ảnh/loài) | **147** | ≥ 120 | ✅ PASS |
+| Độ chính xác tổng thể (zero-shot) | **128/147 (87.1%)** | ≥ 80.0% | ✅ PASS |
+| Độ chính xác thực vật (`plant`) | **85.9%** | — | ✅ |
+| Chặn nấm hoang dã (liệt kê `12/12` + ngoài từ điển `4/4`) | **16/16 (100.0%)** | 100.0% | ✅ PASS |
+| Bộ kiểm tra an toàn & adversarial (`OOD`, `EXIF 0x8825`, `isProtected`, `foodSpice >= 0.85`) | **9/9 (0 vi phạm)** | 100.0% | ✅ PASS |
+| Chống rò rỉ dữ liệu (`prototype-manifest.json`) | **0 obs / 0 SHA** | 0 trùng lặp | ✅ PASS |
+
+*(3 loài hạ xuống `draft` do thiếu ảnh thực địa hoặc độ phân biệt thấp sau hiệu chỉnh: `calamus_rudentum`, `terminalia_catappa`, `dalbergia_tonkinensis`.)*
 
 ## 🛡️ Nguyên tắc an toàn & kiểm duyệt
 Công thức & cảnh báo độc tính **chỉ lấy từ cơ sở dữ liệu đã kiểm duyệt**, LLM không tự sinh nội dung ăn uống/sinh tồn. Nhóm thực phẩm chỉ dùng strict whitelist loài đặc trưng; **chặn hoàn toàn nấm hoang dã**.
@@ -49,6 +66,7 @@ Công thức & cảnh báo độc tính **chỉ lấy từ cơ sở dữ liệu 
 - `05` — [Từ điển Bách khoa, Hồ sơ Loài & Kiến thức Nền tảng](docs/specs/05-encyclopedia-and-knowledge-base.md)
 - `06` — [Kiểm duyệt An toàn, Quản trị Nội dung, Báo sai & Bản quyền](docs/specs/06-safety-governance-and-curation.md)
 - `07` — [Gói Offline, Model Harness (Phase 2), UX Thực địa & CI/CD](docs/specs/07-offline-harness-ux-and-ci.md)
+- `08` — [Nguồn Dữ liệu, API & Mô hình Nhận diện Mở (BioCLIP / ONNX)](docs/specs/08-vision-sources-and-models.md)
 
 ## 🏆 Xếp hạng công nghệ
 | Hạng | Công nghệ | Điểm /100 | Trạng thái |
@@ -61,20 +79,23 @@ Công thức & cảnh báo độc tính **chỉ lấy từ cơ sở dữ liệu 
 
 ## 🚀 Lệnh monorepo
 ```bash
-npm install        # cài dependency toàn workspace
-npm run typecheck  # kiểm tra kiểu TypeScript cho @app-sinhton/core & @app-sinhton/mobile
-npm run lint       # kiểm tra lint/format (placeholder chờ cấu hình ESLint)
-npm test           # chạy unit test (placeholder chờ cấu hình test runner)
+npm install                # cài dependency toàn workspace
+npm run typecheck          # kiểm tra kiểu TypeScript cả 4 workspace (@app-sinhton/{core,mobile,vision-harness,vision-eval})
+npm test                   # chạy unit tests (@app-sinhton/core via tsx --test)
+npm run seed:audit         # kiểm tra toàn bộ quy tắc an toàn, nguồn & schema cho dữ liệu từ điển
+npm run vision:benchmark   # chạy benchmark ảnh thực tế mù hoàn toàn (cần cache ảnh & BioCLIP daemon)
+npm run lint               # kiểm tra lint/format (placeholder chờ cấu hình ESLint)
 ```
 
 ## 🗺️ Lộ trình
 - [x] Tài liệu ý tưởng, review, đánh giá công nghệ
 - [x] Chốt tech stack (**React Native / Expo**) & lộ trình **Online Demo → Offline Model Harness**
 - [x] Chốt **TypeScript** & tách cấu trúc monorepo (`apps/mobile/`, `packages/core/`, `supabase/`, `docs/specs/`)
-- [x] Hoàn thiện đặc tả kiến trúc, schema Supabase 11 bảng + RLS & các spec mô-đun (`00`–`07`)
-- [ ] Khởi tạo runtime Expo, viết migration SQL & triển khai `@app-sinhton/core` + unit test
-- [ ] Phase 1 Demo: API proxy nhận diện, catalog mở rộng (~80% vật dụng / ~20% gia vị whitelist), gợi ý theo độ sẵn sàng
-- [ ] Phase 2 Sau Demo: xây dựng model harness chuyên dụng & gói dữ liệu vùng offline (`version` + `sha256_checksum`)
+- [x] Hoàn thiện đặc tả kiến trúc, schema Supabase 11 bảng + RLS & các spec mô-đun (`00`–`08`)
+- [x] Triển khai `@app-sinhton/core` (EXIF guard, GPS blur, 7 cổng an toàn, seed validator, `InMemoryCatalogRepository`, unit tests) & Edge Function proxy `scan-identify`
+- [x] Xây dựng từ điển 52 loài (`49 approved`, `3 draft`, `82` active tags, seed SQL idempotent) & engine nhận diện BioCLIP đạt **87.1%** / **100% an toàn** trên 147 ảnh thực tế mù
+- [ ] Khởi tạo runtime Expo UI hoàn chỉnh & migration SQL trên Supabase thực tế
+- [ ] Phase 2 Sau Demo: xuất model harness on-device (ONNX/Core ML) & gói dữ liệu vùng offline (`version` + `sha256_checksum`)
 
 ## ⚠️ Lưu ý
 Ứng dụng hiện phục vụ **mục đích học thuật (đồ án môn học)**; nội dung chỉ mang tính tham khảo, không thay thế chuyên gia hoặc dịch vụ cứu hộ. Tuân thủ quy định bảo tồn khi thu hái ngoài tự nhiên.

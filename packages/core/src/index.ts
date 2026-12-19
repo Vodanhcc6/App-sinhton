@@ -493,3 +493,50 @@ export interface VisionRecognitionPort {
   identify(request: ScanRequest): Promise<ScanResponse>;
   isAvailable(): Promise<boolean>;
 }
+
+// -----------------------------------------------------------------------------
+// Pure Domain Implementations (Phase 1 & Phase 2 Shared)
+// -----------------------------------------------------------------------------
+
+export {
+  blurCoordinatesToGrid,
+  MIN_PRIVACY_GRID_SIZE_DEGREES,
+} from './geo/blur-coordinates';
+
+export {
+  assertExifStripped,
+  decodeBase64ToBytes,
+  detectJpegExifGps,
+  ExifNotStrippedError,
+  type ExifGpsDetectionResult,
+} from './vision/exif-guard';
+
+export {
+  ACADEMIC_SCAN_DISCLAIMER_VI,
+  evaluateScanSafetyGates,
+  isCatalogEntryApprovedForEndUser,
+  type RawScanCandidate,
+  type ScanSafetyGateInput,
+} from './safety/scan-safety-gates';
+
+export {
+  validateCatalogDataset,
+  type SeedAuditInput,
+  type SeedAuditResult,
+  type SeedAuditViolation,
+} from './safety/seed-validator';
+
+export {
+  InMemoryCatalogRepository,
+  type InMemoryCatalogData,
+} from './catalog/in-memory-catalog-repository';
+
+export {
+  CURATED_CATALOG_ENTRIES,
+  CURATED_ENTRY_PART_STATE_TAGS,
+  GEAR_ITEMS_SEED,
+  MATERIAL_TAG_I18N_SEED,
+  MATERIAL_TAGS_SEED,
+} from './data/index';
+
+
