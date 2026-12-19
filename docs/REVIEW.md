@@ -43,6 +43,7 @@ Nhận xét về [CONTEXT.md](CONTEXT.md) — điểm tốt, khoảng trống v�
 5. **Phạm vi dữ liệu:** Không áp giới hạn cứng 50 loài / 40 công thức — mở rộng catalog online liên tục (giữ nguyên chặn nấm hoang dã và strict whitelist gia vị).
 
 ## 🔜 Bước chuẩn bị tiếp theo trước khi code
-1. Xác nhận ngôn ngữ khởi tạo project Expo: **JavaScript** hay **TypeScript**.
-2. Xác nhận cấu trúc thư mục repo: đặt Expo ở **root** hay tách monorepo (`apps/mobile/` + `supabase/`).
-3. Thiết kế schema DB (Supabase Postgres) cho `species`, `species_parts`, `material_tags`, `recipes`, `gear_items`, kèm `status`, `review_level`, `license_tag`.
+1. [x] Xác nhận ngôn ngữ khởi tạo: **TypeScript (strict)**.
+2. [x] Xác nhận cấu trúc thư mục repo: **npm workspaces monorepo** (`apps/mobile/`, `packages/core/`, `supabase/`, `docs/specs/`).
+3. [x] Thiết kế schema DB (Supabase Postgres, 11 bảng chuẩn + `CHECK` + RLS) và đặc tả khớp tag/an toàn tại [docs/specs/00-monorepo-and-core-schema.md](specs/00-monorepo-and-core-schema.md) cùng `01`–`07`.
+4. [ ] Triển khai migration SQL, runtime Expo, gói `@app-sinhton/core` + unit test, `seed-audit` và Edge Function `scan-identify`.

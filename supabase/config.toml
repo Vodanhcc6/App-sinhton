@@ -1,0 +1,22 @@
+# App-sinhton — Minimal local Supabase configuration (Phase 1 online-first demo)
+project_id = "app-sinhton"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 500
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[functions.scan-identify]
+# Phase 1 academic demo allows anonymous/session access guarded by server-side rate limiting.
+# Switch to verify_jwt = true when mandatory Supabase Auth is enabled.
+verify_jwt = false
