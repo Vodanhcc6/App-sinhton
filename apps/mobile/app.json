@@ -2,7 +2,7 @@
   "expo": {
     "name": "App-sinhton",
     "slug": "app-sinhton",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "scheme": "appsinhton",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "com.vodanhcc6.appsinhton",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#07110C"

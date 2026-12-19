@@ -1,7 +1,13 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { withAppBuildGradle, withDangerousMod, createRunOncePlugin } = require('@expo/config-plugins');
+const {
+  withAppBuildGradle,
+  withMainApplication,
+  withProjectBuildGradle,
+  withDangerousMod,
+  createRunOncePlugin,
+} = require('@expo/config-plugins');
 
 const MODEL_FILENAME = 'bioclip_vision_q8.onnx';
 const DEFAULT_CACHE_PATH = path.join(os.homedir(), '.cache', 'app-sinhton-models', MODEL_FILENAME);
@@ -10,7 +16,10 @@ const DEFAULT_CACHE_PATH = path.join(os.homedir(), '.cache', 'app-sinhton-models
  * Expo config plugin for Hybrid Tier-1 on-device BioCLIP ONNX inference:
  * 1. Prevents Android AAPT from compressing `.onnx` files (`noCompress += ["onnx"]`).
  * 2. Adds pickFirst for libc++_shared.so to avoid duplicate STL conflicts.
- * 3. Copies the cached quantized BioCLIP ONNX model into `android/app/src/main/assets/models/`.
+ * 3. Registers `OnnxruntimePackage()` in `MainApplication.kt` when `onnxruntime-react-native`
+ *    ships `unimodule.json` (which hides it from Expo autolinking, microsoft/onnxruntime#29004).
+ * 4. Enables 16 KB ELF page alignment flags for `libonnxruntimejsi.so` (Android 15/16).
+ * 5. Copies the cached quantized BioCLIP ONNX model into `android/app/src/main/assets/models/`.
  */
 function withHybridOnnxAndroid(config) {
   config = withAppBuildGradle(config, (cfg) => {
@@ -52,6 +61,55 @@ function withHybridOnnxAndroid(config) {
     }
 
     cfg.modResults.contents = contents;
+    return cfg;
+  });
+
+  config = withMainApplication(config, (cfg) => {
+    let hasUnimoduleJson = false;
+    try {
+      const ortPkgPath = require.resolve('onnxruntime-react-native/package.json', {
+        paths: [cfg.modRequest.projectRoot],
+      });
+      hasUnimoduleJson = fs.existsSync(path.join(path.dirname(ortPkgPath), 'unimodule.json'));
+    } catch {
+      hasUnimoduleJson = false;
+    }
+
+    if (hasUnimoduleJson) {
+      let contents = cfg.modResults.contents;
+      if (!contents.includes('ai.onnxruntime.reactnative.OnnxruntimePackage')) {
+        contents = contents.replace(
+          'import com.facebook.react.PackageList',
+          'import com.facebook.react.PackageList\nimport ai.onnxruntime.reactnative.OnnxruntimePackage',
+        );
+      }
+      if (!contents.includes('OnnxruntimePackage()')) {
+        contents = contents.replace(
+          'PackageList(this).packages.apply {',
+          'PackageList(this).packages.apply {\n              add(OnnxruntimePackage())',
+        );
+      }
+      cfg.modResults.contents = contents;
+    }
+
+    return cfg;
+  });
+
+  config = withProjectBuildGradle(config, (cfg) => {
+    let contents = cfg.modResults.contents;
+    if (!contents.includes('onnxruntime-16kb-page-align')) {
+      contents += `
+// onnxruntime-16kb-page-align
+subprojects { subproject ->
+  if (subproject.name == 'onnxruntime-react-native') {
+    subproject.afterEvaluate {
+      subproject.android.defaultConfig.externalNativeBuild.cmake.arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384"
+    }
+  }
+}
+`;
+      cfg.modResults.contents = contents;
+    }
     return cfg;
   });
 

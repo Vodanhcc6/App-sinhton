@@ -89,6 +89,9 @@ function AppShell() {
             <Text style={{ color: palette.cautionText, fontSize: 14, fontWeight: '700', marginTop: 8 }}>
               Trong tình huống nguy hiểm tại Việt Nam, hãy gọi {EMERGENCY_NUMBER}.
             </Text>
+            <Text style={{ color: palette.textMuted, fontSize: 12, marginTop: 6 }}>
+              Phiên bản thử nghiệm v0.1.1 (Offline BioCLIP ONNX)
+            </Text>
             <Pressable
               onPress={acceptDisclaimer}
               style={[styles.acceptBtn, { backgroundColor: palette.accent }]}
@@ -104,13 +107,49 @@ function AppShell() {
   );
 }
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error) {
+      return (
+        <View style={styles.errorBoundaryWrap}>
+          <Text style={styles.errorBoundaryTitle}>Đã xảy ra lỗi giao diện</Text>
+          <Text style={styles.errorBoundaryBody}>
+            {this.state.error.message || 'Không rõ nguyên nhân lỗi.'}
+          </Text>
+          <Pressable
+            onPress={() => this.setState({ error: null })}
+            style={styles.errorBoundaryBtn}
+          >
+            <Text style={styles.errorBoundaryBtnText}>Thử mở lại</Text>
+          </Pressable>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <AppStoreProvider>
-        <AppShell />
-      </AppStoreProvider>
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <AppStoreProvider>
+          <AppShell />
+        </AppStoreProvider>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
 
@@ -146,5 +185,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 16,
+  },
+  errorBoundaryWrap: {
+    flex: 1,
+    backgroundColor: '#07110C',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  errorBoundaryTitle: {
+    color: '#FF6B6B',
+    fontSize: 22,
+    fontWeight: '900',
+    marginBottom: 10,
+  },
+  errorBoundaryBody: {
+    color: '#F2F7F4',
+    fontSize: 15,
+    lineHeight: 22,
+    marginBottom: 20,
+  },
+  errorBoundaryBtn: {
+    minHeight: TOUCH_TARGET_MIN + 4,
+    borderRadius: 12,
+    backgroundColor: '#37D67A',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorBoundaryBtnText: {
+    color: '#07110C',
+    fontSize: 16,
+    fontWeight: '800',
   },
 });

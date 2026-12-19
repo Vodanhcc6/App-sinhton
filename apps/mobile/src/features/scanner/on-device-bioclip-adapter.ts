@@ -9,7 +9,8 @@
 
 import * as FileSystem from 'expo-file-system/legacy';
 import { decode as decodeJpeg } from 'jpeg-js';
-import { InferenceSession, Tensor } from 'onnxruntime-react-native';
+import { NativeModules } from 'react-native';
+import type { InferenceSession, Tensor } from 'onnxruntime-react-native';
 import {
   CURATED_CATALOG_ENTRIES,
   decodeBase64ToBytes,
@@ -21,6 +22,23 @@ import {
   type ScanResponse,
   type VisionRecognitionPort,
 } from '@app-sinhton/core';
+
+type OrtModule = typeof import('onnxruntime-react-native');
+
+let cachedOrtModule: OrtModule | null = null;
+
+function getOrtModule(): OrtModule {
+  if (cachedOrtModule) return cachedOrtModule;
+  const nativeOrt = (NativeModules as Record<string, unknown>).Onnxruntime;
+  if (!nativeOrt) {
+    throw new Error(
+      'Native module Onnxruntime chưa được đăng ký trong bản build APK này.',
+    );
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  cachedOrtModule = require('onnxruntime-react-native') as OrtModule;
+  return cachedOrtModule;
+}
 
 const MODEL_FILENAME = 'bioclip_vision_q8.onnx';
 const MODEL_FALLBACK_URL =
@@ -316,7 +334,9 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
         }
 
         this.statusListener?.('Đang nạp ONNX Runtime (CPU NEON)...');
-        this.session = await InferenceSession.create(localModelPath, {
+        const ort = getOrtModule();
+        const posixModelPath = localModelPath.replace(/^file:\/\//, '');
+        this.session = await ort.InferenceSession.create(posixModelPath, {
           executionProviders: ['cpu'],
           intraOpNumThreads: 4,
         });
@@ -364,8 +384,9 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       });
     }
 
+    const ort = getOrtModule();
     const inputData = preprocessRgbaToNchw(decoded.data, decoded.width, decoded.height);
-    const inputTensor = new Tensor('float32', inputData, [
+    const inputTensor = new ort.Tensor('float32', inputData, [
       1,
       3,
       BUNDLE.imageSize,

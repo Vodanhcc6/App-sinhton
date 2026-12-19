@@ -92,7 +92,7 @@ npm --workspace=@app-sinhton/mobile run build:apk # tải BioCLIP ONNX (85 MB) +
 ```
 
 ### Cài thử Android APK (Hybrid Real-Time 2 Tầng)
-- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.0.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
+- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.1.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
 
 ## 🗺️ Lộ trình
 - [x] Tài liệu ý tưởng, review, đánh giá công nghệ
