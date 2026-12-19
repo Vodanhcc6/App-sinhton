@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """
-BioCLIP local vision inference daemon for App-sinhton.
+Dual-backbone multi-domain vision inference daemon for App-sinhton.
 
-Loads `hf-hub:imageomics/bioclip` (MIT) once on CPU and serves:
+Loads BOTH open-license (MIT) backbones once on CPU (< 2 GiB RAM combined):
+  1. BioCLIP (`hf-hub:imageomics/bioclip`, ViT-B/16) — primary for biological species
+     (`plant` / `fungi`) and open-world wild fungi sentinel detection.
+  2. OpenCLIP (`ViT-B-32`, `laion2b_s34b_b79k`) — primary for `natural_material`
+     (`organHint='whole_material'`) and outdoor gear (`organHint='gear_tool'`),
+     plus gentle fusion support for biological species.
+
+Serves:
   - HTTP mode:  --serve <port>   (binds strictly to 127.0.0.1)
       GET  /health
-      POST /reload
-      POST /classify
+      POST /reload   (accepts entries + optional gearItems + calibration)
+      POST /classify (accepts imageBase64 + optional organHint)
   - Stdio mode: --stdio          (persistent JSONL stdin/stdout worker)
 
-Safety invariant: this daemon outputs ONLY raw taxonomic/material similarity
-scores, an open-world fungi sentinel flag, and non-plant distractor scores.
-All hard blocks and thresholds are enforced in @app-sinhton/core
-`evaluateScanSafetyGates`.
+Safety invariant: this daemon outputs ONLY raw similarity scores, sentinel flags,
+and closed-set domain candidates. All hard safety blocks, confidence thresholds,
+and Rule 1–7 checks are enforced in @app-sinhton/core `evaluateScanSafetyGates`.
 """
 
 from __future__ import annotations
@@ -34,7 +40,10 @@ import open_clip
 import torch
 from PIL import Image, ImageOps, ImageStat
 
-MODEL_ID = os.environ.get("BIOCLIP_MODEL_ID", "hf-hub:imageomics/bioclip")
+BIOCLIP_MODEL_ID = os.environ.get("BIOCLIP_MODEL_ID", "hf-hub:imageomics/bioclip")
+OPENCLIP_ARCH = os.environ.get("OPENCLIP_ARCH", "ViT-B-32")
+OPENCLIP_PRETRAINED = os.environ.get("OPENCLIP_PRETRAINED", "laion2b_s34b_b79k")
+
 DEFAULT_TAXONOMY_CACHE = (
     Path(__file__).resolve().parent.parent / "data" / "gbif-taxonomy-cache.json"
 )
@@ -42,9 +51,24 @@ DEFAULT_PROTOTYPE_MANIFEST = (
     Path(__file__).resolve().parent.parent / "data" / "prototype-manifest.json"
 )
 
-# Tunable inference calibration constants (re-calibrated across benchmark waves)
-CALIBRATION = {
-    "species_temperature": 0.0125,
+CANONICAL_GEAR_IDS: list[str] = [
+    "dao_gam",
+    "bat_lua",
+    "da_lua",
+    "ca_inox",
+    "day_du",
+    "binh_nuoc",
+    "vai_loc_tho",
+    "tam_bat_nho",
+    "cua_gap",
+    "den_pin",
+]
+
+# Tunable inference calibration constants (re-calibrated across blind benchmark waves)
+CALIBRATION: dict[str, float] = {
+    # Biological species (plant / fungi)
+    "species_temperature": 0.0095,
+    "bio_openclip_weight": 0.0,
     "prototype_weight": 0.35,
     "fungi_abs_floor": 0.215,
     "fungi_mean_floor": 0.185,
@@ -52,15 +76,28 @@ CALIBRATION = {
     "fungi_top_k_mean": 3,
     "ood_plant_cosine_floor": 0.192,
     "ood_distractor_margin": 0.012,
+    # Common image OOD guards
     "ood_flat_std_floor": 2.0,
     "ood_noise_adj_diff_ceil": 46.0,
     "ood_noise_std_ratio_ceil": 0.32,
     "ood_noise_rgb_corr_ceil": 0.92,
-    "material_temperature": 0.016,
-    "material_cosine_floor": 0.185,
+    # Natural material domain (organHint == 'whole_material')
+    "material_openclip_weight": 0.85,
+    "material_temperature": 0.014,
+    "material_cosine_floor": 0.19,
+    "material_distractor_margin": 0.025,
+    "material_fungi_abs_floor": 0.235,
+    "material_fungi_mean_floor": 0.205,
+    "material_oc_fungi_floor": 0.255,
+    # Gear / tool domain (organHint == 'gear_tool')
+    "gear_temperature": 0.016,
+    "gear_cosine_floor": 0.19,
+    "gear_distractor_margin": 0.025,
+    "gear_fungi_abs_floor": 0.245,
+    "gear_fungi_mean_floor": 0.215,
 }
 
-# Open-world wild fungi sentinel bank (blocks even UNLISTED mushroom species)
+# Open-world wild fungi sentinel bank (BioCLIP — blocks even UNLISTED mushrooms)
 FUNGI_SENTINEL_PROMPTS: list[str] = [
     "a photo of Fungi Basidiomycota Agaricales mushroom.",
     "a photo of wild mushroom growing on forest floor.",
@@ -88,7 +125,7 @@ FUNGI_SENTINEL_PROMPTS: list[str] = [
     "a photo of red or yellow wild toadstool fungus.",
 ]
 
-# Open-world non-plant distractor bank to suppress OOD false positives
+# Open-world non-plant distractor bank to suppress OOD false positives (BioCLIP species mode)
 NON_PLANT_DISTRACTOR_PROMPTS: list[str] = [
     "a solid flat gray blank image with no objects.",
     "a solid flat gray background.",
@@ -129,7 +166,31 @@ NON_PLANT_DISTRACTOR_PROMPTS: list[str] = [
     "a white blank screen or solid color background.",
 ]
 
-# Closed-enum material prompts (SPEC-01 §3.5.B) used when organHint == 'whole_material'
+# General-domain distractors for OpenCLIP material & gear OOD rejection
+GENERAL_DOMAIN_DISTRACTORS: list[str] = [
+    "a solid flat gray blank image with no objects.",
+    "a blank white screen or empty background.",
+    "random colorful RGB static digital noise pixels.",
+    "a black and white checkerboard pattern.",
+    "a screenshot of text on a document page.",
+    "a close-up photo of a human face or portrait.",
+    "a car, truck, or motorcycle on a city road.",
+    "an electronic smartphone, laptop, or television screen.",
+    "a dog, cat, or pet animal indoors.",
+    "a cooked meal served on a restaurant plate.",
+    "clear blue sky with clouds and no foreground object.",
+    "abstract geometric lines graphic illustration.",
+]
+
+# OpenCLIP fungi prompts for secondary check in material/gear domains
+OPENCLIP_FUNGI_PROMPTS: list[str] = [
+    "a photo of a wild mushroom with cap and gills.",
+    "a photo of a poisonous forest toadstool fungus.",
+    "a photo of bracket polypore mushrooms growing on a tree trunk.",
+    "a close-up photo of mushrooms on forest soil.",
+]
+
+# Closed-enum material prompts (SPEC-01 §3.5.B fallback if no natural_material entries loaded)
 MATERIAL_CATEGORY_PROMPTS: dict[str, list[str]] = {
     "dry_tinder_fiber": [
         "a photo of dry fibrous plant tinder and shredded dry bark.",
@@ -184,6 +245,152 @@ MATERIAL_CATEGORY_PROMPTS: dict[str, list[str]] = {
     ],
 }
 
+# Mapping canonical natural_material catalog entry IDs -> closed-enum MaterialCategorySlug
+NATURAL_MATERIAL_SLUG_MAP: dict[str, str] = {
+    "da_lua_thach_anh": "hard_sparking_stone",
+    "than_cui_rung": "charcoal_ash",
+    "cat_soi_suoi": "sand_gravel_filter",
+    "dat_set_tu_nhien": "raw_clay_soil",
+    "nhua_thong_kho": "plant_resin_sap",
+    "xo_kho_bui_nhui": "dry_tinder_fiber",
+    "cui_kho_nho": "dry_wood_kindling",
+    "ong_tre_kho": "bamboo_culm",
+}
+
+# Rich multi-prompt bank for the 8 curated natural_material entries
+NATURAL_MATERIAL_PROMPTS: dict[str, list[str]] = {
+    "da_lua_thach_anh": [
+        "a photo of flint or chert mineral rock with smooth glassy conchoidal fracture.",
+        "a hard banded brown, gray, or dark black flint nodule stone.",
+        "a geological specimen of quartz chert sparking mineral rock.",
+        "sharp fractured siliceous flint stone rock pieces.",
+        "raw flint stone mineral rock.",
+    ],
+    "than_cui_rung": [
+        "a photo of matte dry porous black wood charcoal lumps for grilling.",
+        "pile of charred black carbon barbecue hardwood charcoal chunks.",
+        "close-up of brittle black burnt wood charcoal pieces.",
+        "black wood charcoal fuel texture.",
+        "cooled blackened burnt timber charcoal embers.",
+    ],
+    "cat_soi_suoi": [
+        "a photo of smooth rounded river pebbles and stream gravel.",
+        "clean riverbed gravel stones mixed with wet sand.",
+        "close-up of many small rounded gray and brown gravel pebbles.",
+        "natural creek shingle gravel bed rocks.",
+        "water-worn smooth small river stones and pebbles.",
+    ],
+    "dat_set_tu_nhien": [
+        "a photo of natural wet raw potter clay soil.",
+        "lump of sticky gray, brown, or terracotta modeling clay mud.",
+        "exposed natural earth clay bank deposit.",
+        "close-up of dense smooth malleable raw clay dirt.",
+        "raw wet natural terracotta clay chunk.",
+    ],
+    "nhua_thong_kho": [
+        "a photo of sticky golden amber pine tree resin sap on tree bark.",
+        "translucent yellow-amber solidified resin droplets oozing from conifer trunk.",
+        "close-up of glossy amber pine pitch sap resin lumps.",
+        "dried sticky tree gum resin tears on pine tree.",
+        "crystallized translucent orange-yellow conifer resin.",
+    ],
+    "xo_kho_bui_nhui": [
+        "a photo of loose brown coconut coir husk fibers.",
+        "fluffy tangled shredded brown coconut hair fiber tinder nest.",
+        "raw golden-brown fibrous coir strands for starting fire.",
+        "close-up of dry wispy hairy brown plant fiber bundle.",
+        "dried coconut coir husk fiber pile.",
+    ],
+    "cui_kho_nho": [
+        "a photo of stacked split dry wooden firewood logs.",
+        "bundle of chopped dry wooden kindling sticks and branches with bark.",
+        "seasoned hardwood firewood logs piled outdoors.",
+        "dry split timber kindling wood pieces for a campfire.",
+        "cut wooden sticks and twigs kindling stack.",
+    ],
+    "ong_tre_kho": [
+        "a photo of cut hollow bamboo culms stacked together.",
+        "cross-section of hollow round dried bamboo poles.",
+        "harvested dried bamboo canes and tubes.",
+        "bundle of cut brown or tan bamboo stalks with nodes.",
+        "hollow cylindrical bamboo stem segments.",
+    ],
+}
+
+# Rich multi-prompt bank for the 10 canonical outdoor gear items (`CANONICAL_GEAR_IDS`)
+GEAR_ITEM_PROMPTS: dict[str, list[str]] = {
+    "dao_gam": [
+        "a photo of a fixed-blade hunting survival bushcraft knife.",
+        "a sharp steel sheath knife with handle.",
+        "a camping dagger or belt knife beside a leather sheath.",
+        "a Scandinavian Mora fixed outdoor woodcraft knife.",
+        "an outdoor blade knife resting on wood.",
+    ],
+    "bat_lua": [
+        "a photo of a disposable plastic pocket cigarette lighter.",
+        "a gas butane lighter with spark wheel and flame guard.",
+        "a metal flip-top Zippo pocket lighter.",
+        "a handheld plastic flame cigarette lighter.",
+        "colorful pocket gas lighters.",
+    ],
+    "da_lua": [
+        "a photo of a ferrocerium firesteel rod sparking over tinder.",
+        "a survival ferro rod fire starter with steel striker scraper and cord lanyard.",
+        "a traditional flint and steel fire starter kit throwing sparks.",
+        "a magnesium block firesteel camping fire starter.",
+        "sparks flying from a struck ferrocerium fire starter rod.",
+    ],
+    "ca_inox": [
+        "a photo of a stainless steel camping mug cup.",
+        "a brushed metal single-wall steel cup with wire handles.",
+        "a metallic stainless steel drinking cup or camp pot.",
+        "a shiny metal tin camping mug.",
+        "an outdoor steel billy cup for boiling water.",
+    ],
+    "day_du": [
+        "a photo of coiled parachute cord paracord rope.",
+        "a braided nylon 550 paracord bundle spool.",
+        "woven colorful survival paracord rope hank.",
+        "close-up of coiled kernmantle nylon utility cord.",
+        "a rolled bundle of thin strong camping rope.",
+    ],
+    "binh_nuoc": [
+        "a photo of a reusable water bottle or military canteen.",
+        "a camping hiking water flask canteen with screw cap.",
+        "an outdoor aluminum or plastic drinking bottle.",
+        "a field canteen water bottle for trekking.",
+        "a sports hydration bottle.",
+    ],
+    "vai_loc_tho": [
+        "a photo of thin translucent white cotton cheesecloth straining gauze.",
+        "loosely woven open-mesh white muslin cooking cloth.",
+        "folded thin porous white gauze cheesecloth fabric.",
+        "delicate semi-transparent white cotton filter cloth.",
+        "white culinary cheesecloth mesh texture close-up.",
+    ],
+    "tam_bat_nho": [
+        "a photo of a blue or green waterproof polyethylene tarp sheet outdoors.",
+        "a large plastic camping tarpaulin rain shelter with metal grommet rings.",
+        "a waterproof woven poly tarpaulin sheet spread over ground or tied to trees.",
+        "a nylon rainfly camping tarp tent cover.",
+        "heavy-duty waterproof plastic shelter tarp folded outdoors.",
+    ],
+    "cua_gap": [
+        "a photo of a folding pruning hand saw for camping.",
+        "a pocket folding wood saw with curved serrated metal blade.",
+        "a Bahco Laplander style folding bushcraft saw.",
+        "a hinged serrated garden pruning hand saw.",
+        "an open folding camping wood saw.",
+    ],
+    "den_pin": [
+        "a photo of a flashlight electric torch with round glass lens and reflector bulb.",
+        "a portable handheld LED torch flashlight shining light.",
+        "a metal or plastic cylinder torchlight lamp with power switch.",
+        "a vintage or modern handheld electric flashlight.",
+        "a camping headlamp LED light with elastic head strap.",
+    ],
+}
+
 
 def normalize_sci_name(name: str | None) -> str:
     if not name:
@@ -207,6 +414,22 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
     ],
     "Calamus rudentum": [
         "a photo of Calamus rattan climbing spiny palm.",
+    ],
+    "Calamus rotang": [
+        "a photo of common rattan palm.",
+        "a photo of Calamus rotang spiny climbing rattan palm pinnate fronds.",
+    ],
+    "Cinnamomum cassia": [
+        "a photo of Chinese cassia cinnamon tree.",
+        "a photo of Cinnamomum aromaticum glossy three-veined cinnamon leaves and aromatic bark.",
+    ],
+    "Cinnamomum aromaticum": [
+        "a photo of Chinese cassia cinnamon tree.",
+        "a photo of Cinnamomum aromaticum glossy three-veined cinnamon leaves and aromatic bark.",
+    ],
+    "Zanthoxylum rhetsa": [
+        "a photo of Indian prickly ash, mulilam spice tree.",
+        "a photo of Zanthoxylum rhetsa pinnate leaves, woody spines, and small peppercorn fruit clusters.",
     ],
     "Terminalia catappa": [
         "a photo of Indian almond, sea almond, tropical almond tree.",
@@ -275,7 +498,6 @@ def build_species_prompts(
     sci_genus = sci.split()[0].lower() if sci else ""
     if lineage_parts:
         lineage_str = " ".join(lineage_parts)
-        # Canonical BioCLIP TreeOfLife-10M taxonomic lineage format (weighted higher)
         prompts.append(f"a photo of {lineage_str}.")
         prompts.append(f"a photo of {lineage_str}.")
         prompts.append(lineage_str)
@@ -293,8 +515,6 @@ def build_species_prompts(
     )
     if extras:
         prompts.extend(extras)
-    # Keep only same-genus synonyms to prevent cross-genus embedding drift
-    # (e.g., GBIF synonym "Cocos nypa" pulling Nypa fruticans toward Cocos nucifera)
     for syn in synonyms:
         syn_genus = syn.split()[0].lower() if syn else ""
         if syn and syn.lower() != sci.lower() and syn_genus == sci_genus:
@@ -307,48 +527,123 @@ def build_species_prompts(
     return prompts
 
 
-class BioClipEngine:
-    def __init__(self, model_id: str = MODEL_ID) -> None:
+def build_natural_material_prompts(entry: dict[str, Any]) -> list[str]:
+    entry_id = str(entry.get("id", "")).strip()
+    if entry_id in NATURAL_MATERIAL_PROMPTS:
+        return list(NATURAL_MATERIAL_PROMPTS[entry_id])
+    name_vi = str(entry.get("commonNameVi") or entry_id)
+    slug = NATURAL_MATERIAL_SLUG_MAP.get(entry_id)
+    if slug and slug in MATERIAL_CATEGORY_PROMPTS:
+        return list(MATERIAL_CATEGORY_PROMPTS[slug]) + [f"a photo of {name_vi}."]
+    return [f"a photo of natural raw material {name_vi}."]
+
+
+def _mean_normalize(embs: torch.Tensor) -> torch.Tensor:
+    vec = embs.mean(dim=0)
+    return vec / vec.norm().clamp_min(1e-8)
+
+
+class DualVisionEngine:
+    def __init__(
+        self,
+        bioclip_model_id: str = BIOCLIP_MODEL_ID,
+        openclip_arch: str = OPENCLIP_ARCH,
+        openclip_pretrained: str = OPENCLIP_PRETRAINED,
+    ) -> None:
         torch.set_grad_enabled(False)
-        self.model_id = model_id
+        self.bioclip_model_id = bioclip_model_id
+        self.openclip_id = f"{openclip_arch}/{openclip_pretrained}"
         self.lock = threading.Lock()
         t0 = time.time()
-        self.model, _, self.preprocess = open_clip.create_model_and_transforms(model_id)
-        self.tokenizer = open_clip.get_tokenizer(model_id)
-        self.model.eval()
+
+        # Backbone 1: BioCLIP (specialized biological taxonomy + wild fungi sentinel)
+        self.bio_model, _, self.bio_preprocess = open_clip.create_model_and_transforms(
+            bioclip_model_id
+        )
+        self.bio_tokenizer = open_clip.get_tokenizer(bioclip_model_id)
+        self.bio_model.eval()
+
+        # Backbone 2: OpenCLIP ViT-B-32 (general domain: natural materials + outdoor gear)
+        self.oc_model, _, self.oc_preprocess = open_clip.create_model_and_transforms(
+            openclip_arch, pretrained=openclip_pretrained
+        )
+        self.oc_tokenizer = open_clip.get_tokenizer(openclip_arch)
+        self.oc_model.eval()
+
         self.load_seconds = round(time.time() - t0, 2)
 
-        self.fungi_features = self._encode_texts(FUNGI_SENTINEL_PROMPTS)
-        self.distractor_features = self._encode_texts(NON_PLANT_DISTRACTOR_PROMPTS)
+        # Static sentinel & distractor banks
+        self.fungi_features = self._encode_texts_bio(FUNGI_SENTINEL_PROMPTS)
+        self.distractor_features = self._encode_texts_bio(NON_PLANT_DISTRACTOR_PROMPTS)
+        self.oc_distractor_features = self._encode_texts_oc(GENERAL_DOMAIN_DISTRACTORS)
+        self.oc_fungi_features = self._encode_texts_oc(OPENCLIP_FUNGI_PROMPTS)
 
+        # Fallback closed-enum material category banks (both backbones)
         self.material_slugs: list[str] = list(MATERIAL_CATEGORY_PROMPTS.keys())
-        mat_vecs: list[torch.Tensor] = []
-        for slug in self.material_slugs:
-            embs = self._encode_texts(MATERIAL_CATEGORY_PROMPTS[slug])
-            mean_vec = embs.mean(dim=0)
-            mean_vec = mean_vec / mean_vec.norm().clamp_min(1e-8)
-            mat_vecs.append(mean_vec)
-        self.material_features = torch.stack(mat_vecs, dim=0)
+        self.material_cat_bio = torch.stack(
+            [_mean_normalize(self._encode_texts_bio(MATERIAL_CATEGORY_PROMPTS[s])) for s in self.material_slugs],
+            dim=0,
+        )
+        self.material_cat_oc = torch.stack(
+            [_mean_normalize(self._encode_texts_oc(MATERIAL_CATEGORY_PROMPTS[s])) for s in self.material_slugs],
+            dim=0,
+        )
 
-        # Dynamic species index (swapped cleanly on /reload)
-        self.entries: list[dict[str, Any]] = []
-        self.species_features: torch.Tensor | None = None
+        # Dynamic indices (swapped cleanly on /reload)
+        self.bio_entries: list[dict[str, Any]] = []
+        self.bio_species_features: torch.Tensor | None = None
+        self.oc_species_features: torch.Tensor | None = None
+
+        self.material_entries: list[dict[str, Any]] = []
+        self.mat_entry_bio_features: torch.Tensor | None = None
+        self.mat_entry_oc_features: torch.Tensor | None = None
+
+        self.gear_ids: list[str] = list(CANONICAL_GEAR_IDS)
+        self.gear_oc_features: torch.Tensor | None = None
+        self._build_gear_index(self.gear_ids)
+
         self.entries_digest: str = ""
+        self.total_approved_loaded: int = 0
         self.prototypes_loaded: int = 0
 
-    def _encode_texts(self, texts: list[str]) -> torch.Tensor:
-        tokens = self.tokenizer(texts)
+    def _encode_texts_bio(self, texts: list[str]) -> torch.Tensor:
+        tokens = self.bio_tokenizer(texts)
         with torch.no_grad():
-            feats = self.model.encode_text(tokens)
+            feats = self.bio_model.encode_text(tokens)
             feats = feats / feats.norm(dim=-1, keepdim=True).clamp_min(1e-8)
         return feats.float()
 
-    def _encode_image(self, image: Image.Image) -> torch.Tensor:
-        tensor = self.preprocess(image).unsqueeze(0)
+    def _encode_image_bio(self, image: Image.Image) -> torch.Tensor:
+        tensor = self.bio_preprocess(image).unsqueeze(0)
         with torch.no_grad():
-            feat = self.model.encode_image(tensor)
+            feat = self.bio_model.encode_image(tensor)
             feat = feat / feat.norm(dim=-1, keepdim=True).clamp_min(1e-8)
         return feat.float().squeeze(0)
+
+    def _encode_texts_oc(self, texts: list[str]) -> torch.Tensor:
+        tokens = self.oc_tokenizer(texts)
+        with torch.no_grad():
+            feats = self.oc_model.encode_text(tokens)
+            feats = feats / feats.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+        return feats.float()
+
+    def _encode_image_oc(self, image: Image.Image) -> torch.Tensor:
+        tensor = self.oc_preprocess(image).unsqueeze(0)
+        with torch.no_grad():
+            feat = self.oc_model.encode_image(tensor)
+            feat = feat / feat.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+        return feat.float().squeeze(0)
+
+    def _build_gear_index(self, gear_ids: list[str]) -> None:
+        valid_ids = [g for g in gear_ids if g in GEAR_ITEM_PROMPTS]
+        if not valid_ids:
+            valid_ids = list(CANONICAL_GEAR_IDS)
+        vecs = [
+            _mean_normalize(self._encode_texts_oc(GEAR_ITEM_PROMPTS[gid]))
+            for gid in valid_ids
+        ]
+        self.gear_ids = valid_ids
+        self.gear_oc_features = torch.stack(vecs, dim=0)
 
     def _load_taxonomy_cache(self, path_str: str | None) -> dict[str, Any]:
         target = Path(path_str) if path_str else DEFAULT_TAXONOMY_CACHE
@@ -359,8 +654,8 @@ class BioClipEngine:
                 data = json.load(f)
             if isinstance(data, dict):
                 return data
-        except Exception as exc:  # pragma: no cover - defensive
-            print(f"[bioclip] Failed to read taxonomy cache {target}: {exc}", file=sys.stderr)
+        except Exception as exc:
+            print(f"[dual-vision] Failed to read taxonomy cache {target}: {exc}", file=sys.stderr)
         return {}
 
     def _load_prototypes(self, path_str: str | None) -> dict[str, list[torch.Tensor]]:
@@ -370,8 +665,8 @@ class BioClipEngine:
         try:
             with target.open("r", encoding="utf-8") as f:
                 raw = json.load(f)
-        except Exception as exc:  # pragma: no cover - defensive
-            print(f"[bioclip] Failed to read prototype manifest {target}: {exc}", file=sys.stderr)
+        except Exception as exc:
+            print(f"[dual-vision] Failed to read prototype manifest {target}: {exc}", file=sys.stderr)
             return {}
 
         items = raw.get("prototypes", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
@@ -386,15 +681,16 @@ class BioClipEngine:
             try:
                 with Image.open(img_path) as im:
                     rgb = ImageOps.exif_transpose(im).convert("RGB")
-                    vec = self._encode_image(rgb)
+                    vec = self._encode_image_bio(rgb)
                 grouped.setdefault(entry_id, []).append(vec)
             except Exception as exc:
-                print(f"[bioclip] Failed to encode prototype {img_path}: {exc}", file=sys.stderr)
+                print(f"[dual-vision] Failed to encode prototype {img_path}: {exc}", file=sys.stderr)
         return grouped
 
     def reload(
         self,
         entries: list[dict[str, Any]],
+        gear_items: list[dict[str, Any]] | None = None,
         taxonomy_cache_path: str | None = None,
         prototype_manifest_path: str | None = None,
         calibration_override: dict[str, float] | None = None,
@@ -413,45 +709,66 @@ class BioClipEngine:
                 and not e.get("isQuarantined", False)
             ]
             tax_cache = self._load_taxonomy_cache(taxonomy_cache_path)
-            # Case-insensitive lookup helper
             tax_lower = {
                 normalize_sci_name(k).lower(): v
                 for k, v in tax_cache.items()
                 if isinstance(k, str) and isinstance(v, dict)
             }
             proto_map = self._load_prototypes(prototype_manifest_path)
-
-            vecs: list[torch.Tensor] = []
-            loaded_entries: list[dict[str, Any]] = []
-            total_protos = 0
             proto_w = float(CALIBRATION["prototype_weight"])
+
+            bio_entries: list[dict[str, Any]] = []
+            bio_vecs: list[torch.Tensor] = []
+            oc_bio_vecs: list[torch.Tensor] = []
+
+            mat_entries: list[dict[str, Any]] = []
+            mat_bio_vecs: list[torch.Tensor] = []
+            mat_oc_vecs: list[torch.Tensor] = []
+            total_protos = 0
 
             for entry in approved:
                 entry_id = str(entry.get("id", "")).strip()
                 if not entry_id:
                     continue
+                entry_type = str(entry.get("entryType", "plant"))
+
+                if entry_type == "natural_material":
+                    prompts = build_natural_material_prompts(entry)
+                    mat_bio_vecs.append(_mean_normalize(self._encode_texts_bio(prompts)))
+                    mat_oc_vecs.append(_mean_normalize(self._encode_texts_oc(prompts)))
+                    mat_entries.append(
+                        {
+                            "id": entry_id,
+                            "entryType": "natural_material",
+                            "safetyLabel": entry.get("safetyLabel", "craft_only"),
+                            "isProtected": bool(entry.get("isProtected", False)),
+                            "edibleWhitelist": False,
+                            "materialCategorySlug": NATURAL_MATERIAL_SLUG_MAP.get(entry_id, "unknown_material"),
+                        }
+                    )
+                    continue
+
+                # Biological species ONLY (plant | fungi) — never pollute with natural_material
                 sci_norm = normalize_sci_name(entry.get("scientificName"))
                 tax = tax_cache.get(sci_norm) or tax_lower.get(sci_norm.lower())
                 prompts = build_species_prompts(entry, tax)
-                text_embs = self._encode_texts(prompts)
-                text_mean = text_embs.mean(dim=0)
-                text_mean = text_mean / text_mean.norm().clamp_min(1e-8)
+                text_mean = _mean_normalize(self._encode_texts_bio(prompts))
 
                 protos = proto_map.get(entry_id, [])
                 if protos:
-                    proto_mean = torch.stack(protos, dim=0).mean(dim=0)
-                    proto_mean = proto_mean / proto_mean.norm().clamp_min(1e-8)
+                    proto_mean = _mean_normalize(torch.stack(protos, dim=0))
                     combined = (1.0 - proto_w) * text_mean + proto_w * proto_mean
                     combined = combined / combined.norm().clamp_min(1e-8)
                     total_protos += len(protos)
                 else:
                     combined = text_mean
 
-                vecs.append(combined)
-                loaded_entries.append(
+                bio_vecs.append(combined)
+                oc_bio_vecs.append(_mean_normalize(self._encode_texts_oc(prompts)))
+                bio_entries.append(
                     {
                         "id": entry_id,
-                        "entryType": entry.get("entryType", "plant"),
+                        "entryType": entry_type,
                         "safetyLabel": entry.get("safetyLabel", "craft_only"),
                         "scientificName": sci_norm,
                         "isProtected": bool(entry.get("isProtected", False)),
@@ -459,28 +776,53 @@ class BioClipEngine:
                     }
                 )
 
-            self.entries = loaded_entries
-            self.species_features = torch.stack(vecs, dim=0) if vecs else None
+            self.bio_entries = bio_entries
+            self.bio_species_features = torch.stack(bio_vecs, dim=0) if bio_vecs else None
+            self.oc_species_features = torch.stack(oc_bio_vecs, dim=0) if oc_bio_vecs else None
+
+            self.material_entries = mat_entries
+            self.mat_entry_bio_features = torch.stack(mat_bio_vecs, dim=0) if mat_bio_vecs else None
+            self.mat_entry_oc_features = torch.stack(mat_oc_vecs, dim=0) if mat_oc_vecs else None
+
+            if isinstance(gear_items, list) and len(gear_items) > 0:
+                requested_gear = [
+                    str(g.get("id", "")).strip()
+                    for g in gear_items
+                    if isinstance(g, dict) and g.get("id")
+                ]
+                self._build_gear_index(requested_gear)
+
+            self.total_approved_loaded = len(bio_entries) + len(mat_entries)
             self.prototypes_loaded = total_protos
             digest_src = json.dumps(
-                [e["id"] for e in loaded_entries], separators=(",", ":")
-            ) + f"|p={total_protos}"
+                {
+                    "bio": [e["id"] for e in bio_entries],
+                    "mat": [e["id"] for e in mat_entries],
+                    "gear": self.gear_ids,
+                    "p": total_protos,
+                },
+                separators=(",", ":"),
+            )
             self.entries_digest = hashlib.sha256(digest_src.encode("utf-8")).hexdigest()[:16]
-
             return self.health_dict()
 
     def health_dict(self) -> dict[str, Any]:
         return {
             "ok": True,
-            "modelId": self.model_id,
+            "modelId": self.bioclip_model_id,
+            "openClipModelId": self.openclip_id,
+            "backbones": [self.bioclip_model_id, self.openclip_id],
             "loadSeconds": self.load_seconds,
-            "loadedEntries": len(self.entries),
+            "loadedEntries": self.total_approved_loaded,
+            "loadedBioEntries": len(self.bio_entries),
+            "loadedMaterialEntries": len(self.material_entries),
+            "loadedGearItems": len(self.gear_ids),
             "entriesDigest": self.entries_digest,
             "fungiPrompts": len(FUNGI_SENTINEL_PROMPTS),
             "distractorPrompts": len(NON_PLANT_DISTRACTOR_PROMPTS),
             "materialCategories": len(self.material_slugs),
             "prototypesLoaded": self.prototypes_loaded,
-            "ready": len(self.entries) > 0,
+            "ready": len(self.bio_entries) > 0,
             "calibration": dict(CALIBRATION),
         }
 
@@ -497,7 +839,6 @@ class BioClipEngine:
         w, h = img.size
         if w < 16 or h < 16:
             return (False, 0.0, 1.0, 1.0)
-        # 1) Native-resolution center crop neighbor diff (no nearest-neighbor aliasing)
         cx, cy = max(0, (w - 128) // 2), max(0, (h - 128) // 2)
         crop = img.crop((cx, cy, min(w, cx + 128), min(h, cy + 128)))
         cw, ch = crop.size
@@ -524,14 +865,11 @@ class BioClipEngine:
         adj_dy = (total_dy / count) if count > 0 else 0.0
         adj_diff = 0.5 * (adj_dx + adj_dy)
 
-        # 2) Central Limit Theorem variance collapse under 8x BOX downsample
         std_orig = max(ImageStat.Stat(img).stddev)
         small = img.resize((max(1, w // 8), max(1, h // 8)), Image.Resampling.BOX)
         std_small = max(ImageStat.Stat(small).stddev)
         std_ratio = std_small / max(std_orig, 1e-6)
 
-        # 3) RGB inter-channel correlation (JPEG 4:2:0 adds luma correlation ~0.75-0.85 to RGB noise,
-        # whereas oriented high-contrast foliage stripes stay near ~0.99 or anisotropic)
         def _abs_corr(xs: list[float], ys: list[float]) -> float:
             n = len(xs)
             if n < 2:
@@ -554,6 +892,12 @@ class BioClipEngine:
         )
         return (is_noise, adj_diff, std_ratio, max_corr)
 
+    def _eval_bio_fungi_sentinel(self, bio_img_feat: torch.Tensor) -> tuple[float, float]:
+        fungi_sims = torch.mv(self.fungi_features, bio_img_feat)
+        k = min(int(CALIBRATION["fungi_top_k_mean"]), fungi_sims.shape[0])
+        fungi_topk = torch.topk(fungi_sims, k=k).values
+        return float(fungi_topk[0].item()), float(fungi_topk.mean().item())
+
     def classify(
         self, image_base64: str, organ_hint: str | None = None
     ) -> dict[str, Any]:
@@ -572,6 +916,7 @@ class BioClipEngine:
                     return {
                         "ok": True,
                         "mode": "whole_material",
+                        "provider": "openclip_vision",
                         "detectedFungi": False,
                         "isOodNonPlant": True,
                         "bestFungiScore": 0.0,
@@ -583,9 +928,26 @@ class BioClipEngine:
                         "candidates": [],
                         "inferenceMs": round((time.time() - t0) * 1000, 1),
                     }
+                if organ_hint == "gear_tool":
+                    return {
+                        "ok": True,
+                        "mode": "gear_tool",
+                        "provider": "openclip_vision",
+                        "detectedFungi": False,
+                        "isOodNonPlant": True,
+                        "bestFungiScore": 0.0,
+                        "bestFungiMean": 0.0,
+                        "bestDistractorScore": 1.0,
+                        "matchedGearId": None,
+                        "gearConfidence": 0.0,
+                        "rawCosine": 0.0,
+                        "candidates": [],
+                        "inferenceMs": round((time.time() - t0) * 1000, 1),
+                    }
                 return {
                     "ok": True,
                     "mode": "species",
+                    "provider": "local_model_harness",
                     "detectedFungi": False,
                     "isOodNonPlant": True,
                     "bestFungiScore": 0.0,
@@ -601,28 +963,196 @@ class BioClipEngine:
                     "inferenceMs": round((time.time() - t0) * 1000, 1),
                 }
 
-            img_feat = self._encode_image(img)
+            bio_img_feat = self._encode_image_bio(img)
+            best_fungi_max, best_fungi_mean = self._eval_bio_fungi_sentinel(bio_img_feat)
 
-            # 1. Open-world fungi sentinel evaluation (ALWAYS runs in both modes!)
-            fungi_sims = torch.mv(self.fungi_features, img_feat)
-            k = min(int(CALIBRATION["fungi_top_k_mean"]), fungi_sims.shape[0])
-            fungi_topk = torch.topk(fungi_sims, k=k).values
-            best_fungi_max = float(fungi_topk[0].item())
-            best_fungi_mean = float(fungi_topk.mean().item())
+            # -----------------------------------------------------------------
+            # Domain 3: Outdoor Gear / Tool flow (OpenCLIP ViT-B-32 primary)
+            # -----------------------------------------------------------------
+            if organ_hint == "gear_tool":
+                oc_img_feat = self._encode_image_oc(img)
+                assert self.gear_oc_features is not None
+                gear_sims = torch.mv(self.gear_oc_features, oc_img_feat)
+                oc_dist_sims = torch.mv(self.oc_distractor_features, oc_img_feat)
+                oc_fungi_sims = torch.mv(self.oc_fungi_features, oc_img_feat)
+                best_oc_dist = float(oc_dist_sims.max().item())
+                best_oc_fungi = float(oc_fungi_sims.max().item())
+                best_gear_cos = float(gear_sims.max().item())
 
-            distractor_sims = torch.mv(self.distractor_features, img_feat)
-            best_distractor_cos = float(distractor_sims.max().item())
+                # Guard against wild mushrooms fed into gear tab (high threshold prevents false positives on leather/wood gear)
+                detected_fungi = (
+                    best_fungi_max >= float(CALIBRATION["gear_fungi_abs_floor"])
+                    and best_fungi_mean >= float(CALIBRATION["gear_fungi_mean_floor"])
+                    and best_oc_fungi >= best_gear_cos - 0.01
+                )
 
-            # 2. Natural material closed-enum branch
+                temp = float(CALIBRATION["gear_temperature"])
+                joint_sims = torch.cat([gear_sims, oc_dist_sims], dim=0)
+                joint_probs = torch.softmax(joint_sims / temp, dim=0)
+                n_gear = gear_sims.shape[0]
+                gear_probs = joint_probs[:n_gear]
+
+                top_k = min(5, n_gear)
+                top_vals, top_idxs = torch.topk(gear_probs, k=top_k)
+                top_idx = int(top_idxs[0].item())
+                top_gear_id = self.gear_ids[top_idx]
+                top_prob = float(top_vals[0].item())
+                top_cos = float(gear_sims[top_idx].item())
+
+                is_ood = (
+                    top_cos < float(CALIBRATION["gear_cosine_floor"])
+                    or (best_oc_dist - top_cos) > float(CALIBRATION["gear_distractor_margin"])
+                )
+
+                if is_ood and not detected_fungi:
+                    return {
+                        "ok": True,
+                        "mode": "gear_tool",
+                        "provider": "openclip_vision",
+                        "detectedFungi": False,
+                        "isOodNonPlant": True,
+                        "bestFungiScore": round(best_fungi_max, 5),
+                        "bestFungiMean": round(best_fungi_mean, 5),
+                        "bestDistractorScore": round(best_oc_dist, 5),
+                        "matchedGearId": None,
+                        "gearConfidence": 0.0,
+                        "rawCosine": round(top_cos, 5),
+                        "candidates": [],
+                        "inferenceMs": round((time.time() - t0) * 1000, 1),
+                    }
+
+                candidates = [
+                    {
+                        "matchedGearId": self.gear_ids[int(top_idxs[r].item())],
+                        "confidence": round(max(0.0, min(1.0, float(top_vals[r].item()))), 5),
+                        "rawCosine": round(float(gear_sims[int(top_idxs[r].item())].item()), 5),
+                        "provider": "openclip_vision",
+                    }
+                    for r in range(top_k)
+                ]
+
+                return {
+                    "ok": True,
+                    "mode": "gear_tool",
+                    "provider": "openclip_vision",
+                    "detectedFungi": detected_fungi,
+                    "isOodNonPlant": False,
+                    "bestFungiScore": round(best_fungi_max, 5),
+                    "bestFungiMean": round(best_fungi_mean, 5),
+                    "bestOcFungiScore": round(best_oc_fungi, 5),
+                    "bestDistractorScore": round(best_oc_dist, 5),
+                    "matchedGearId": top_gear_id if not detected_fungi else None,
+                    "gearConfidence": round(max(0.0, min(1.0, top_prob)), 5),
+                    "rawCosine": round(top_cos, 5),
+                    "candidates": candidates,
+                    "inferenceMs": round((time.time() - t0) * 1000, 1),
+                }
+
+            # -----------------------------------------------------------------
+            # Domain 2: Natural Material flow (OpenCLIP primary + BioCLIP secondary)
+            # -----------------------------------------------------------------
             if organ_hint == "whole_material":
-                mat_sims = torch.mv(self.material_features, img_feat)
+                oc_img_feat = self._encode_image_oc(img)
+                oc_dist_sims = torch.mv(self.oc_distractor_features, oc_img_feat)
+                oc_fungi_sims = torch.mv(self.oc_fungi_features, oc_img_feat)
+                best_oc_dist = float(oc_dist_sims.max().item())
+                best_oc_fungi = float(oc_fungi_sims.max().item())
+                oc_w = float(CALIBRATION["material_openclip_weight"])
                 temp = float(CALIBRATION["material_temperature"])
+
+                if self.material_entries and self.mat_entry_oc_features is not None and self.mat_entry_bio_features is not None:
+                    mat_oc_sims = torch.mv(self.mat_entry_oc_features, oc_img_feat)
+                    mat_bio_sims = torch.mv(self.mat_entry_bio_features, bio_img_feat)
+                    fused_sims = oc_w * mat_oc_sims + (1.0 - oc_w) * mat_bio_sims
+
+                    joint_sims = torch.cat([fused_sims, oc_dist_sims * oc_w + float(torch.mv(self.distractor_features, bio_img_feat).max().item()) * (1.0 - oc_w)], dim=0)
+                    joint_probs = torch.softmax(joint_sims / temp, dim=0)
+                    n_mat = fused_sims.shape[0]
+                    mat_probs = joint_probs[:n_mat]
+
+                    top_k = min(5, n_mat)
+                    top_vals, top_idxs = torch.topk(mat_probs, k=top_k)
+                    top_idx = int(top_idxs[0].item())
+                    top_entry = self.material_entries[top_idx]
+                    top_cos = float(fused_sims[top_idx].item())
+                    top_oc_cos = float(mat_oc_sims[top_idx].item())
+                    top_prob = float(top_vals[0].item())
+                    top_slug = top_entry["materialCategorySlug"]
+
+                    detected_fungi = (
+                        best_fungi_max >= float(CALIBRATION["material_fungi_abs_floor"])
+                        and best_fungi_mean >= float(CALIBRATION["material_fungi_mean_floor"])
+                        and best_oc_fungi >= float(CALIBRATION["material_oc_fungi_floor"])
+                        and best_oc_fungi >= top_oc_cos + 0.015
+                    )
+                    is_ood = (
+                        top_oc_cos < float(CALIBRATION["material_cosine_floor"])
+                        or (best_oc_dist - top_oc_cos) > float(CALIBRATION["material_distractor_margin"])
+                    )
+
+                    if is_ood and not detected_fungi:
+                        return {
+                            "ok": True,
+                            "mode": "whole_material",
+                            "provider": "openclip_vision",
+                            "detectedFungi": False,
+                            "isOodNonPlant": True,
+                            "bestFungiScore": round(best_fungi_max, 5),
+                            "bestFungiMean": round(best_fungi_mean, 5),
+                            "bestDistractorScore": round(best_oc_dist, 5),
+                            "materialCategorySlug": "unknown_material",
+                            "materialConfidence": 0.0,
+                            "rawCosine": round(top_oc_cos, 5),
+                            "candidates": [],
+                            "inferenceMs": round((time.time() - t0) * 1000, 1),
+                        }
+
+                    candidates = []
+                    for r in range(top_k):
+                        idx = int(top_idxs[r].item())
+                        ent = self.material_entries[idx]
+                        candidates.append(
+                            {
+                                "entryId": ent["id"],
+                                "materialCategorySlug": ent["materialCategorySlug"],
+                                "confidence": round(max(0.0, min(1.0, float(top_vals[r].item()))), 5),
+                                "rawCosine": round(float(fused_sims[idx].item()), 5),
+                                "ocCosine": round(float(mat_oc_sims[idx].item()), 5),
+                                "bioCosine": round(float(mat_bio_sims[idx].item()), 5),
+                                "entryType": "natural_material",
+                                "safetyLabel": ent["safetyLabel"],
+                                "isProtected": ent["isProtected"],
+                                "edibleWhitelist": False,
+                                "provider": "openclip_vision",
+                            }
+                        )
+
+                    return {
+                        "ok": True,
+                        "mode": "whole_material",
+                        "provider": "openclip_vision",
+                        "detectedFungi": detected_fungi,
+                        "isOodNonPlant": False,
+                        "bestFungiScore": round(best_fungi_max, 5),
+                        "bestFungiMean": round(best_fungi_mean, 5),
+                        "bestOcFungiScore": round(best_oc_fungi, 5),
+                        "bestDistractorScore": round(best_oc_dist, 5),
+                        "materialCategorySlug": "suspected_fungi" if detected_fungi else top_slug,
+                        "materialConfidence": round(max(0.0, min(1.0, top_prob)), 5),
+                        "rawCosine": round(top_oc_cos, 5),
+                        "candidates": candidates,
+                        "inferenceMs": round((time.time() - t0) * 1000, 1),
+                    }
+
+                # Fallback closed-enum material classification when no natural_material entries are loaded
+                cat_oc_sims = torch.mv(self.material_cat_oc, oc_img_feat)
+                cat_bio_sims = torch.mv(self.material_cat_bio, bio_img_feat)
+                mat_sims = oc_w * cat_oc_sims + (1.0 - oc_w) * cat_bio_sims
                 probs = torch.softmax(mat_sims / temp, dim=0)
                 top_idx = int(torch.argmax(probs).item())
                 top_slug = self.material_slugs[top_idx]
                 top_prob = float(probs[top_idx].item())
                 top_cos = float(mat_sims[top_idx].item())
-
                 detected_fungi = (
                     top_slug == "suspected_fungi"
                     and best_fungi_mean >= float(CALIBRATION["fungi_mean_floor"])
@@ -638,10 +1168,11 @@ class BioClipEngine:
                 return {
                     "ok": True,
                     "mode": "whole_material",
+                    "provider": "openclip_vision",
                     "detectedFungi": detected_fungi,
                     "bestFungiScore": round(best_fungi_max, 5),
                     "bestFungiMean": round(best_fungi_mean, 5),
-                    "bestDistractorScore": round(best_distractor_cos, 5),
+                    "bestDistractorScore": round(best_oc_dist, 5),
                     "materialCategorySlug": top_slug,
                     "materialConfidence": round(top_prob, 5),
                     "rawCosine": round(top_cos, 5),
@@ -649,39 +1180,49 @@ class BioClipEngine:
                     "inferenceMs": round((time.time() - t0) * 1000, 1),
                 }
 
-            # 3. Botanical / Fungi species branch
-            if self.species_features is None or len(self.entries) == 0:
+            # -----------------------------------------------------------------
+            # Domain 1: Biological Species (plant / fungi ONLY — BioCLIP primary)
+            # -----------------------------------------------------------------
+            if self.bio_species_features is None or len(self.bio_entries) == 0:
                 return {
                     "ok": False,
-                    "error": "No approved entries loaded. Call /reload first.",
+                    "error": "No approved biological entries loaded. Call /reload first.",
                 }
 
-            species_sims = torch.mv(self.species_features, img_feat)
+            bio_sims = torch.mv(self.bio_species_features, bio_img_feat)
+            oc_w_bio = float(CALIBRATION["bio_openclip_weight"])
+            if oc_w_bio > 0.0 and self.oc_species_features is not None:
+                oc_img_feat = self._encode_image_oc(img)
+                oc_sims = torch.mv(self.oc_species_features, oc_img_feat)
+                species_sims = (1.0 - oc_w_bio) * bio_sims + oc_w_bio * oc_sims
+            else:
+                species_sims = bio_sims
 
-            # Separate plant vs fungi cosine peaks for sentinel comparison
+            distractor_sims = torch.mv(self.distractor_features, bio_img_feat)
+            best_distractor_cos = float(distractor_sims.max().item())
+
             plant_indices = [
-                i for i, e in enumerate(self.entries) if e["entryType"] != "fungi"
+                i for i, e in enumerate(self.bio_entries) if e["entryType"] != "fungi"
             ]
             fungi_indices = [
-                i for i, e in enumerate(self.entries) if e["entryType"] == "fungi"
+                i for i, e in enumerate(self.bio_entries) if e["entryType"] == "fungi"
             ]
 
             best_plant_cos = (
-                float(species_sims[plant_indices].max().item()) if plant_indices else -1.0
+                float(bio_sims[plant_indices].max().item()) if plant_indices else -1.0
             )
             best_listed_fungi_cos = (
-                float(species_sims[fungi_indices].max().item()) if fungi_indices else -1.0
+                float(bio_sims[fungi_indices].max().item()) if fungi_indices else -1.0
             )
-            # Only treat fungi sentinel as active when top-k mean corroborates the peak
             sentinel_corroborated = best_fungi_mean >= float(CALIBRATION["fungi_mean_floor"])
             effective_fungi_cos = (
                 max(best_fungi_max, best_listed_fungi_cos)
                 if sentinel_corroborated
-                else best_listed_fungi_cos if best_listed_fungi_cos >= float(CALIBRATION["fungi_abs_floor"]) and best_fungi_mean >= 0.195
+                else best_listed_fungi_cos
+                if best_listed_fungi_cos >= float(CALIBRATION["fungi_abs_floor"]) and best_fungi_mean >= 0.195
                 else -1.0
             )
 
-            # Joint softmax over all species + non-plant distractors
             temp = float(CALIBRATION["species_temperature"])
             joint_sims = torch.cat([species_sims, distractor_sims], dim=0)
             joint_probs = torch.softmax(joint_sims / temp, dim=0)
@@ -694,15 +1235,18 @@ class BioClipEngine:
             top_vals, top_idxs = torch.topk(species_probs, k=top_k)
 
             raw_top_idx = int(top_idxs[0].item())
-            raw_top_entry = self.entries[raw_top_idx]
-            raw_top_cos = float(species_sims[raw_top_idx].item())
+            raw_top_entry = self.bio_entries[raw_top_idx]
+            raw_top_cos = float(bio_sims[raw_top_idx].item())
 
-            # Detect OOD non-plant images BEFORE fungi block to prevent noise/blank false positives
             fungi_supported = (
                 sentinel_corroborated
                 and max(best_fungi_max, best_listed_fungi_cos) >= float(CALIBRATION["fungi_abs_floor"])
             )
-            best_domain_cos = best_plant_cos if not fungi_supported else max(best_plant_cos, best_fungi_max, best_listed_fungi_cos)
+            best_domain_cos = (
+                best_plant_cos
+                if not fungi_supported
+                else max(best_plant_cos, best_fungi_max, best_listed_fungi_cos)
+            )
             is_ood_non_plant = (
                 (
                     best_plant_cos < float(CALIBRATION["ood_plant_cosine_floor"])
@@ -720,6 +1264,7 @@ class BioClipEngine:
                 return {
                     "ok": True,
                     "mode": "species",
+                    "provider": "local_model_harness",
                     "detectedFungi": False,
                     "isOodNonPlant": True,
                     "bestFungiScore": round(max(best_fungi_max, best_listed_fungi_cos), 5),
@@ -734,7 +1279,6 @@ class BioClipEngine:
                     "inferenceMs": round((time.time() - t0) * 1000, 1),
                 }
 
-            # Open-world fungi sentinel (fires for both listed AND unlisted mushrooms)
             fungi_beat_plant = (
                 fungi_supported
                 and (
@@ -750,7 +1294,7 @@ class BioClipEngine:
             candidates: list[dict[str, Any]] = []
             for rank in range(top_k):
                 idx = int(top_idxs[rank].item())
-                entry = self.entries[idx]
+                entry = self.bio_entries[idx]
                 prob = float(top_vals[rank].item())
                 cos_val = float(species_sims[idx].item())
                 candidates.append(
@@ -762,12 +1306,14 @@ class BioClipEngine:
                         "safetyLabel": entry["safetyLabel"],
                         "isProtected": entry["isProtected"],
                         "edibleWhitelist": entry["edibleWhitelist"],
+                        "provider": "local_model_harness",
                     }
                 )
 
             return {
                 "ok": True,
                 "mode": "species",
+                "provider": "local_model_harness",
                 "detectedFungi": detected_fungi,
                 "isOodNonPlant": False,
                 "bestFungiScore": round(max(best_fungi_max, best_listed_fungi_cos), 5),
@@ -783,7 +1329,7 @@ class BioClipEngine:
             }
 
 
-def make_http_handler(engine: BioClipEngine):
+def make_http_handler(engine: DualVisionEngine):
     class Handler(BaseHTTPRequestHandler):
         def _send_json(self, status: int, payload: dict[str, Any]) -> None:
             body = json.dumps(payload).encode("utf-8")
@@ -794,7 +1340,6 @@ def make_http_handler(engine: BioClipEngine):
             self.wfile.write(body)
 
         def log_message(self, format: str, *args: Any) -> None:
-            # Suppress noisy per-request logs
             return
 
         def do_GET(self) -> None:
@@ -825,6 +1370,7 @@ def make_http_handler(engine: BioClipEngine):
                     return
                 result = engine.reload(
                     entries=entries,
+                    gear_items=payload.get("gearItems"),
                     taxonomy_cache_path=payload.get("taxonomyCachePath"),
                     prototype_manifest_path=payload.get("prototypeManifestPath"),
                     calibration_override=payload.get("calibration"),
@@ -852,7 +1398,7 @@ def make_http_handler(engine: BioClipEngine):
     return Handler
 
 
-def run_stdio(engine: BioClipEngine) -> None:
+def run_stdio(engine: DualVisionEngine) -> None:
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -863,9 +1409,9 @@ def run_stdio(engine: BioClipEngine) -> None:
             if cmd == "health":
                 resp = engine.health_dict()
             elif cmd == "reload":
-                entries = req.get("entries") or []
                 resp = engine.reload(
-                    entries=entries,
+                    entries=req.get("entries") or [],
+                    gear_items=req.get("gearItems"),
                     taxonomy_cache_path=req.get("taxonomyCachePath"),
                     prototype_manifest_path=req.get("prototypeManifestPath"),
                     calibration_override=req.get("calibration"),
@@ -884,20 +1430,33 @@ def run_stdio(engine: BioClipEngine) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="App-sinhton BioCLIP daemon")
+    parser = argparse.ArgumentParser(description="App-sinhton dual-backbone vision daemon")
     parser.add_argument("--serve", type=int, help="Bind HTTP server to 127.0.0.1:<port>")
     parser.add_argument("--stdio", action="store_true", help="Run persistent JSONL stdio worker")
     parser.add_argument("--entries", type=str, help="Optional initial JSON file of catalog entries")
+    parser.add_argument("--gear", type=str, help="Optional initial JSON file of gear items")
     parser.add_argument("--taxonomy", type=str, help="Optional path to gbif-taxonomy-cache.json")
     parser.add_argument("--prototypes", type=str, help="Optional path to prototype-manifest.json")
     args = parser.parse_args()
 
-    engine = BioClipEngine()
+    engine = DualVisionEngine()
+    initial_gear = None
+    if args.gear and Path(args.gear).exists():
+        with open(args.gear, "r", encoding="utf-8") as f:
+            raw_gear = json.load(f)
+        if isinstance(raw_gear, list):
+            initial_gear = raw_gear
+
     if args.entries and Path(args.entries).exists():
         with open(args.entries, "r", encoding="utf-8") as f:
             initial_entries = json.load(f)
         if isinstance(initial_entries, list):
-            engine.reload(initial_entries, args.taxonomy, args.prototypes)
+            engine.reload(
+                entries=initial_entries,
+                gear_items=initial_gear,
+                taxonomy_cache_path=args.taxonomy,
+                prototype_manifest_path=args.prototypes,
+            )
 
     if args.stdio:
         run_stdio(engine)
@@ -905,7 +1464,11 @@ def main() -> None:
 
     port = args.serve or 8765
     server = ThreadingHTTPServer(("127.0.0.1", port), make_http_handler(engine))
-    print(f"[bioclip] Listening on http://127.0.0.1:{port} (load={engine.load_seconds}s)", flush=True)
+    print(
+        f"[dual-vision] Listening on http://127.0.0.1:{port} "
+        f"(backbones={engine.bioclip_model_id}+{engine.openclip_id}, load={engine.load_seconds}s)",
+        flush=True,
+    )
     server.serve_forever()
 
 

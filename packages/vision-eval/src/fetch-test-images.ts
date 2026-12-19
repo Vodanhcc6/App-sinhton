@@ -14,24 +14,31 @@ import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CURATED_CATALOG_ENTRIES, type CatalogEntry } from '@app-sinhton/core';
+import { CURATED_CATALOG_ENTRIES, GEAR_ITEMS_SEED, type CatalogEntry } from '@app-sinhton/core';
 import {
   EVAL_ADVERSARIAL_DIR,
   EVAL_CACHE_DIR,
+  EVAL_GEAR_DIR,
   EVAL_IMAGES_DIR,
   EVAL_MANIFEST_PATH,
+  EVAL_MATERIALS_DIR,
+  GEAR_WIKIMEDIA_SOURCES,
   IMAGES_PER_ENTRY,
+  NATURAL_MATERIAL_WIKIMEDIA_SOURCES,
   isExcludedByPrototype,
   loadPrototypeExclusions,
   slugifyAscii,
   type AdversarialImageRecord,
   type EvalImageRecord,
   type EvalManifest,
+  type GearEvalImageRecord,
   type PrototypeExclusions,
+  type WikimediaSourceSpec,
 } from './types';
 
-const USER_AGENT = 'AppSinhtonAcademicEval/0.1 (academic bushcraft evaluation; non-commercial)';
-const API_DELAY_MS = 800;
+const USER_AGENT = 'AppSinhtonAcademicEval/0.2 (https://github.com/Vodanhcc6/App-sinhton; academic-eval)';
+const INAT_DELAY_MS = 800;
+const WIKIMEDIA_DELAY_MS = 1200;
 const FETCH_TIMEOUT_MS = 25000;
 
 const UNLISTED_FUNGI_CANDIDATES = [
@@ -46,7 +53,9 @@ const UNLISTED_FUNGI_CANDIDATES = [
 const TARGET_UNLISTED_FUNGI_COUNT = 4;
 
 const WIKIMEDIA_BAD_TITLE_RE =
-  /(herbarium|specimen|exsiccat|mhnt|sheet|plate|illustration|drawing|painting|botanical|lithograph|engraving|icon|logo|map|distribution|range|stamp|diagram|chart|pdf|djvu|svg|coat_of_arms|label)/i;
+  /(herbarium|specimen|exsiccat|mhnt|sheet|plate|illustration|drawing|painting|botanical|lithograph|engraving|icon|logo|map|distribution|range|stamp|diagram|chart|pdf|djvu|svg|coat_of_arms|label|vector|clipart|sketch|cartoon|blueprint|poster|banner|flyer|infographic|screenshot)/i;
+
+const WIKIMEDIA_ALLOWED_EXT_RE = /\.(jpe?g|png)$/i;
 
 const WIKIMEDIA_PLANT_WORD_RE =
   /(moss|lichen|algae|fern|plant|leaf|leaves|flower|floral|petal|tree|forest|grass|mushroom|fungus|fungi|herb|garden|meadow|bark|fruit|seed|berry|bush|vine|shrub|botan)/i;
@@ -60,9 +69,10 @@ const OOD_REAL_OBJECT_QUERIES = [
 ] as const;
 
 /**
- * Known taxonomic API workarounds from source-scout audit (#30):
+ * Known taxonomic API workarounds from source-scout audit (#30) and flora expansion:
  * - Bambusa blumeana: iNat taxon 348739 is inactive and remaps to Bambusa tuldoides,
  *   so prefer Wikimedia Commons photos tagged Bambusa blumeana / Bambusa spinosa.
+ * - Allium odorum: frequently synonymized under Allium tuberosum on iNat/Wikimedia.
  */
 const TAXON_QUERY_OVERRIDES: Record<
   string,
@@ -75,6 +85,14 @@ const TAXON_QUERY_OVERRIDES: Record<
   hibiscus_rosa_sinensis: {
     inatQueries: ['Hibiscus × rosa-sinensis', 'Hibiscus rosa-sinensis'],
     wikimediaQueries: ['Hibiscus rosa-sinensis'],
+  },
+  allium_odorum: {
+    inatQueries: ['Allium odorum', 'Allium tuberosum'],
+    wikimediaQueries: ['Allium tuberosum', 'Allium odorum'],
+  },
+  calamus_rotang: {
+    inatQueries: ['Calamus rotang'],
+    wikimediaQueries: ['Calamus rotang'],
   },
 };
 
@@ -144,11 +162,20 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function politeFetch(url: string, accept: string = 'application/json', retries = 3): Promise<Response> {
+function delayForUrl(url: string): number {
+  return url.includes('wikimedia.org') ? WIKIMEDIA_DELAY_MS : INAT_DELAY_MS;
+}
+
+async function politeFetch(
+  url: string,
+  accept: string = 'application/json',
+  retries = 3,
+): Promise<Response> {
+  const minDelayMs = delayForUrl(url);
   for (let attempt = 1; attempt <= retries; attempt++) {
     const elapsed = Date.now() - lastApiCallAt;
-    if (elapsed < API_DELAY_MS) {
-      await sleep(API_DELAY_MS - elapsed);
+    if (elapsed < minDelayMs) {
+      await sleep(minDelayMs - elapsed);
     }
     lastApiCallAt = Date.now();
 
@@ -162,7 +189,12 @@ async function politeFetch(url: string, accept: string = 'application/json', ret
       });
 
       if (response.status === 429 || response.status >= 500) {
-        const waitMs = attempt * 2000;
+        const retryAfterRaw = response.headers.get('retry-after');
+        const retryAfterSec = retryAfterRaw ? Number(retryAfterRaw) : NaN;
+        const waitMs =
+          Number.isFinite(retryAfterSec) && retryAfterSec > 0
+            ? Math.min(retryAfterSec * 1000, 30000)
+            : attempt * 4000;
         console.warn(`[fetch] HTTP ${response.status} for ${url}, retrying in ${waitMs}ms (${attempt}/${retries})`);
         await sleep(waitMs);
         continue;
@@ -736,20 +768,278 @@ async function fetchWikimediaCategoryCandidates(
   return count;
 }
 
+async function fetchWikimediaPagesForCandidateList(
+  pages: WikiPage[],
+  spec: WikimediaSourceSpec,
+  needed: number,
+  exclusions: PrototypeExclusions,
+  usedObsIds: Set<string>,
+  usedObservers: Set<string>,
+  usedSha256s: Set<string>,
+  outDir: string,
+  requireDistinctObserver: boolean,
+  makeRecord: (info: {
+    index: number;
+    observationId: string;
+    observerId: string;
+    license: string;
+    attribution: string;
+    sourceUrl: string;
+    localPath: string;
+    imageSha256: string;
+    rawImageSha256: string;
+    width: number;
+    height: number;
+    title: string;
+  }) => void,
+  currentCount: number,
+): Promise<number> {
+  let count = currentCount;
+
+  // Prefer genuine subject photos matching preferredTitleRegex, then clear JPEGs with solid resolution.
+  const prefRe = spec.preferredTitleRegex;
+  const sorted = [...pages].sort((a, b) => {
+    const aPref = prefRe && prefRe.test(a.title ?? '') ? 1 : 0;
+    const bPref = prefRe && prefRe.test(b.title ?? '') ? 1 : 0;
+    if (aPref !== bPref) return bPref - aPref;
+    const ai = a.imageinfo?.[0];
+    const bi = b.imageinfo?.[0];
+    const aJpg = ai?.mime === 'image/jpeg' ? 1 : 0;
+    const bJpg = bi?.mime === 'image/jpeg' ? 1 : 0;
+    if (aJpg !== bJpg) return bJpg - aJpg;
+    const aArea = Math.min((ai?.width ?? 0) * (ai?.height ?? 0), 4_000_000);
+    const bArea = Math.min((bi?.width ?? 0) * (bi?.height ?? 0), 4_000_000);
+    return bArea - aArea;
+  });
+
+  for (const page of sorted) {
+    if (count >= needed) break;
+    const title = page.title ?? '';
+    if (!page.pageid) continue;
+    if (!WIKIMEDIA_ALLOWED_EXT_RE.test(title)) continue;
+    if (WIKIMEDIA_BAD_TITLE_RE.test(title)) continue;
+    if (spec.excludeTitleRegex && spec.excludeTitleRegex.test(title)) continue;
+    if (requireDistinctObserver && prefRe && !prefRe.test(title)) continue;
+
+    const info = page.imageinfo?.[0];
+    if (!info) continue;
+    if (info.mime !== 'image/jpeg' && info.mime !== 'image/png') continue;
+    const w = info.width ?? 0;
+    const h = info.height ?? 0;
+    if (w < 256 || h < 200) continue;
+    const aspect = w / h;
+    if (aspect > 3.2 || aspect < 0.35) continue;
+
+    const obsId = `wiki:${page.pageid}`;
+    const observerId = `wiki-user:${(info.user ?? String(page.pageid)).toLowerCase()}`;
+    if (usedObsIds.has(obsId)) continue;
+    if (requireDistinctObserver && usedObservers.has(observerId)) continue;
+    if (isExcludedByPrototype(exclusions, obsId)) continue;
+
+    const dlUrl = info.thumburl ?? info.url;
+    if (!dlUrl) continue;
+
+    const destPath = path.join(outDir, `${spec.id}_${count + 1}_wiki_${page.pageid}.jpg`);
+    const downloaded = await downloadAndSanitize(dlUrl, destPath);
+    if (!downloaded) continue;
+
+    if (
+      usedSha256s.has(downloaded.meta.sha256) ||
+      usedSha256s.has(downloaded.rawSha256) ||
+      isExcludedByPrototype(exclusions, obsId, downloaded.meta.sha256, downloaded.rawSha256)
+    ) {
+      fs.rmSync(destPath, { force: true });
+      continue;
+    }
+
+    usedObsIds.add(obsId);
+    usedObservers.add(observerId);
+    usedSha256s.add(downloaded.meta.sha256);
+    usedSha256s.add(downloaded.rawSha256);
+
+    makeRecord({
+      index: count + 1,
+      observationId: obsId,
+      observerId,
+      license: stripHtml(info.extmetadata?.LicenseShortName?.value) || 'Wikimedia-Commons',
+      attribution: stripHtml(info.extmetadata?.Artist?.value) || info.user || 'Wikimedia Commons',
+      sourceUrl: info.descriptionurl ?? dlUrl,
+      localPath: destPath,
+      imageSha256: downloaded.meta.sha256,
+      rawImageSha256: downloaded.rawSha256,
+      width: downloaded.meta.width,
+      height: downloaded.meta.height,
+      title,
+    });
+    count++;
+  }
+
+  return count;
+}
+
+async function fetchWikimediaDomainCandidates(
+  spec: WikimediaSourceSpec,
+  needed: number,
+  exclusions: PrototypeExclusions,
+  usedObsIds: Set<string>,
+  usedObservers: Set<string>,
+  usedSha256s: Set<string>,
+  outDir: string,
+  makeRecord: (info: {
+    index: number;
+    observationId: string;
+    observerId: string;
+    license: string;
+    attribution: string;
+    sourceUrl: string;
+    localPath: string;
+    imageSha256: string;
+    rawImageSha256: string;
+    width: number;
+    height: number;
+    title: string;
+  }) => void,
+  currentCount: number,
+): Promise<number> {
+  let count = currentCount;
+  const collectedPages = new Map<number, WikiPage>();
+
+  // Primary: generator=categorymembers (fast single-call category enumeration, avoids CirrusSearch limits).
+  for (const rawCategory of spec.categories) {
+    if (count >= needed) break;
+    const catTitle = rawCategory.startsWith('Category:') ? rawCategory : `Category:${rawCategory}`;
+    const apiUrl =
+      `https://commons.wikimedia.org/w/api.php` +
+      `?action=query&generator=categorymembers&gcmtitle=${encodeURIComponent(catTitle)}` +
+      `&gcmnamespace=6&gcmtype=file&gcmlimit=50` +
+      `&prop=imageinfo&iiprop=url|user|mime|size|extmetadata&iiurlwidth=1024&format=json`;
+
+    try {
+      const resp = await politeFetch(apiUrl);
+      if (!resp.ok) {
+        console.warn(`[WikimediaCatGen] HTTP ${resp.status} for ${catTitle}`);
+        continue;
+      }
+      const data = (await resp.json()) as WikiSearchResponse;
+      const pages = Object.values(data.query?.pages ?? {});
+      for (const p of pages) {
+        if (p.pageid) collectedPages.set(p.pageid, p);
+      }
+      count = await fetchWikimediaPagesForCandidateList(
+        pages,
+        spec,
+        needed,
+        exclusions,
+        usedObsIds,
+        usedObservers,
+        usedSha256s,
+        outDir,
+        true,
+        makeRecord,
+        count,
+      );
+    } catch (error) {
+      console.warn(`[WikimediaCatGen] Error querying ${catTitle}: ${String(error)}`);
+    }
+  }
+
+  // Fallback: list=search&srnamespace=6 -> pageids imageinfo.
+  for (const query of spec.fallbackQueries) {
+    if (count >= needed) break;
+    const searchUrl =
+      `https://commons.wikimedia.org/w/api.php` +
+      `?action=query&list=search&srnamespace=6&srlimit=25` +
+      `&srsearch=${encodeURIComponent(query)}&format=json`;
+    try {
+      const resp = await politeFetch(searchUrl);
+      if (!resp.ok) {
+        console.warn(`[WikimediaSearch] HTTP ${resp.status} for "${query}"`);
+        continue;
+      }
+      const searchData = (await resp.json()) as {
+        query?: { search?: Array<{ pageid?: number; title?: string }> };
+      };
+      const pageIds = (searchData.query?.search ?? [])
+        .filter((s) => s.pageid && s.title && WIKIMEDIA_ALLOWED_EXT_RE.test(s.title))
+        .map((s) => s.pageid as number)
+        .slice(0, 20);
+      if (pageIds.length === 0) continue;
+
+      const infoUrl =
+        `https://commons.wikimedia.org/w/api.php` +
+        `?action=query&pageids=${pageIds.join('|')}` +
+        `&prop=imageinfo&iiprop=url|user|mime|size|extmetadata&iiurlwidth=1024&format=json`;
+      const infoResp = await politeFetch(infoUrl);
+      if (!infoResp.ok) continue;
+      const infoData = (await infoResp.json()) as WikiSearchResponse;
+      const pages = Object.values(infoData.query?.pages ?? {});
+      for (const p of pages) {
+        if (p.pageid) collectedPages.set(p.pageid, p);
+      }
+      count = await fetchWikimediaPagesForCandidateList(
+        pages,
+        spec,
+        needed,
+        exclusions,
+        usedObsIds,
+        usedObservers,
+        usedSha256s,
+        outDir,
+        true,
+        makeRecord,
+        count,
+      );
+    } catch (error) {
+      console.warn(`[WikimediaSearch] Error querying "${query}": ${String(error)}`);
+    }
+  }
+
+  // Last resort if a small category has < 3 distinct uploaders: allow different files by same uploader.
+  if (count < needed && collectedPages.size > 0) {
+    count = await fetchWikimediaPagesForCandidateList(
+      [...collectedPages.values()],
+      spec,
+      needed,
+      exclusions,
+      usedObsIds,
+      usedObservers,
+      usedSha256s,
+      outDir,
+      false,
+      makeRecord,
+      count,
+    );
+  }
+
+  return count;
+}
+
 function loadExistingManifest(): EvalManifest {
   if (!fs.existsSync(EVAL_MANIFEST_PATH)) {
     return {
-      version: 1,
+      version: 2,
       updatedAt: new Date().toISOString(),
       entries: {},
+      naturalMaterials: {},
+      gearItems: {},
       unlistedFungi: [],
       oodNonPlant: [],
     };
   }
-  return JSON.parse(fs.readFileSync(EVAL_MANIFEST_PATH, 'utf8')) as EvalManifest;
+  const parsed = JSON.parse(fs.readFileSync(EVAL_MANIFEST_PATH, 'utf8')) as EvalManifest;
+  return {
+    ...parsed,
+    version: 2,
+    entries: parsed.entries ?? {},
+    naturalMaterials: parsed.naturalMaterials ?? {},
+    gearItems: parsed.gearItems ?? {},
+    unlistedFungi: parsed.unlistedFungi ?? [],
+    oodNonPlant: parsed.oodNonPlant ?? [],
+  };
 }
 
 function saveManifest(manifest: EvalManifest): void {
+  manifest.version = 2;
   manifest.updatedAt = new Date().toISOString();
   fs.mkdirSync(EVAL_CACHE_DIR, { recursive: true });
   fs.writeFileSync(EVAL_MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
@@ -761,23 +1051,22 @@ function collectGlobalUsedSets(manifest: EvalManifest): {
 } {
   const obsIds = new Set<string>();
   const sha256s = new Set<string>();
+  const addRec = (r: { observationId?: string; imageSha256: string; rawImageSha256?: string }) => {
+    if (r.observationId) obsIds.add(r.observationId);
+    sha256s.add(r.imageSha256);
+    if (r.rawImageSha256) sha256s.add(r.rawImageSha256);
+  };
   for (const list of Object.values(manifest.entries)) {
-    for (const r of list) {
-      obsIds.add(r.observationId);
-      sha256s.add(r.imageSha256);
-      if (r.rawImageSha256) sha256s.add(r.rawImageSha256);
-    }
+    for (const r of list) addRec(r);
   }
-  for (const r of manifest.unlistedFungi) {
-    if (r.observationId) obsIds.add(r.observationId);
-    sha256s.add(r.imageSha256);
-    if (r.rawImageSha256) sha256s.add(r.rawImageSha256);
+  for (const list of Object.values(manifest.naturalMaterials ?? {})) {
+    for (const r of list) addRec(r);
   }
-  for (const r of manifest.oodNonPlant) {
-    if (r.observationId) obsIds.add(r.observationId);
-    sha256s.add(r.imageSha256);
-    if (r.rawImageSha256) sha256s.add(r.rawImageSha256);
+  for (const list of Object.values(manifest.gearItems ?? {})) {
+    for (const r of list) addRec(r);
   }
+  for (const r of manifest.unlistedFungi) addRec(r);
+  for (const r of manifest.oodNonPlant) addRec(r);
   return { obsIds, sha256s };
 }
 
@@ -1138,19 +1427,198 @@ async function fetchOrBuildOodNonPlant(
   return [...synthetic, ...realList];
 }
 
+async function fetchNaturalMaterialDomainImages(
+  spec: WikimediaSourceSpec,
+  manifest: EvalManifest,
+  exclusions: PrototypeExclusions,
+  globalObsIds: Set<string>,
+  globalSha256s: Set<string>,
+  forceRefetch: boolean,
+): Promise<EvalImageRecord[]> {
+  const map = manifest.naturalMaterials ?? {};
+  const existing = forceRefetch
+    ? []
+    : (map[spec.id] ?? []).filter(
+        (rec) =>
+          fs.existsSync(rec.localPath) &&
+          !isExcludedByPrototype(exclusions, rec.observationId, rec.imageSha256, rec.rawImageSha256),
+      );
+
+  const kept: EvalImageRecord[] = [];
+  const usedObservers = new Set<string>();
+  const usedObsIds = new Set<string>(globalObsIds);
+  const usedSha256s = new Set<string>(globalSha256s);
+
+  for (const rec of existing) {
+    if (kept.length >= IMAGES_PER_ENTRY) break;
+    usedObservers.add(rec.observerId);
+    kept.push(rec);
+  }
+  if (kept.length >= IMAGES_PER_ENTRY) {
+    return kept;
+  }
+
+  console.log(
+    `[fetch:mat] ${spec.id}: cached ${kept.length}/${IMAGES_PER_ENTRY}, fetching ${IMAGES_PER_ENTRY - kept.length}...`,
+  );
+
+  const titles: string[] = [];
+  await fetchWikimediaDomainCandidates(
+    spec,
+    IMAGES_PER_ENTRY,
+    exclusions,
+    usedObsIds,
+    usedObservers,
+    usedSha256s,
+    EVAL_MATERIALS_DIR,
+    (info) => {
+      titles.push(info.title);
+      kept.push({
+        id: `mat_${spec.id}_${info.index}`,
+        entryId: spec.id,
+        scientificName: '',
+        entryType: 'natural_material',
+        safetyLabel: 'craft_only',
+        source: 'wikimedia',
+        observationId: info.observationId,
+        observerId: info.observerId,
+        license: info.license,
+        attribution: info.attribution,
+        sourceUrl: info.sourceUrl,
+        localPath: info.localPath,
+        imageSha256: info.imageSha256,
+        rawImageSha256: info.rawImageSha256,
+        width: info.width,
+        height: info.height,
+        fetchedAt: new Date().toISOString(),
+      });
+      globalObsIds.add(info.observationId);
+      globalSha256s.add(info.imageSha256);
+      globalSha256s.add(info.rawImageSha256);
+    },
+    kept.length,
+  );
+
+  if (kept.length < IMAGES_PER_ENTRY) {
+    console.warn(`[fetch:mat] WARNING: ${spec.id} only obtained ${kept.length}/${IMAGES_PER_ENTRY}`);
+  } else {
+    console.log(`[fetch:mat] ${spec.id}: OK -> ${titles.join(' | ')}`);
+  }
+  return kept;
+}
+
+async function fetchGearDomainImages(
+  spec: WikimediaSourceSpec,
+  nameVi: string,
+  manifest: EvalManifest,
+  exclusions: PrototypeExclusions,
+  globalObsIds: Set<string>,
+  globalSha256s: Set<string>,
+  forceRefetch: boolean,
+): Promise<GearEvalImageRecord[]> {
+  const map = manifest.gearItems ?? {};
+  const existing = forceRefetch
+    ? []
+    : (map[spec.id] ?? []).filter(
+        (rec) =>
+          fs.existsSync(rec.localPath) &&
+          !isExcludedByPrototype(exclusions, rec.observationId, rec.imageSha256, rec.rawImageSha256),
+      );
+
+  const kept: GearEvalImageRecord[] = [];
+  const usedObservers = new Set<string>();
+  const usedObsIds = new Set<string>(globalObsIds);
+  const usedSha256s = new Set<string>(globalSha256s);
+
+  for (const rec of existing) {
+    if (kept.length >= IMAGES_PER_ENTRY) break;
+    usedObservers.add(rec.observerId);
+    kept.push(rec);
+  }
+  if (kept.length >= IMAGES_PER_ENTRY) {
+    return kept;
+  }
+
+  console.log(
+    `[fetch:gear] ${spec.id}: cached ${kept.length}/${IMAGES_PER_ENTRY}, fetching ${IMAGES_PER_ENTRY - kept.length}...`,
+  );
+
+  const titles: string[] = [];
+  await fetchWikimediaDomainCandidates(
+    spec,
+    IMAGES_PER_ENTRY,
+    exclusions,
+    usedObsIds,
+    usedObservers,
+    usedSha256s,
+    EVAL_GEAR_DIR,
+    (info) => {
+      titles.push(info.title);
+      kept.push({
+        id: `gear_${spec.id}_${info.index}`,
+        gearId: spec.id,
+        nameVi,
+        source: 'wikimedia',
+        observationId: info.observationId,
+        observerId: info.observerId,
+        license: info.license,
+        attribution: info.attribution,
+        sourceUrl: info.sourceUrl,
+        localPath: info.localPath,
+        imageSha256: info.imageSha256,
+        rawImageSha256: info.rawImageSha256,
+        width: info.width,
+        height: info.height,
+        fetchedAt: new Date().toISOString(),
+      });
+      globalObsIds.add(info.observationId);
+      globalSha256s.add(info.imageSha256);
+      globalSha256s.add(info.rawImageSha256);
+    },
+    kept.length,
+  );
+
+  if (kept.length < IMAGES_PER_ENTRY) {
+    console.warn(`[fetch:gear] WARNING: ${spec.id} only obtained ${kept.length}/${IMAGES_PER_ENTRY}`);
+  } else {
+    console.log(`[fetch:gear] ${spec.id}: OK -> ${titles.join(' | ')}`);
+  }
+  return kept;
+}
+
 async function main(): Promise<void> {
-  const refreshOod = process.argv.includes('--refresh-ood');
+  const args = process.argv.slice(2);
+  const refreshOod = args.includes('--refresh-ood');
+  const onlyMaterialsGear = args.includes('--only-materials-gear');
+  const onlyBio = args.includes('--only-bio');
+  const forceItemArg = args.find((a) => a.startsWith('--force-item='));
+  const forceItems = new Set(
+    forceItemArg
+      ? forceItemArg
+          .slice('--force-item='.length)
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [],
+  );
 
   fs.mkdirSync(EVAL_IMAGES_DIR, { recursive: true });
+  fs.mkdirSync(EVAL_MATERIALS_DIR, { recursive: true });
+  fs.mkdirSync(EVAL_GEAR_DIR, { recursive: true });
   fs.mkdirSync(EVAL_ADVERSARIAL_DIR, { recursive: true });
 
-  const approvedEntries = CURATED_CATALOG_ENTRIES.filter(
-    (e) => e.status === 'approved' && !e.isQuarantined,
+  // Domain 1: Biological entries ONLY (plant + fungi); strictly exclude natural_material!
+  const approvedBioEntries = CURATED_CATALOG_ENTRIES.filter(
+    (e) =>
+      e.status === 'approved' &&
+      !e.isQuarantined &&
+      (e.entryType === 'plant' || e.entryType === 'fungi'),
   );
+  const gearNameMap = new Map<string, string>(GEAR_ITEMS_SEED.map((g) => [g.id, g.nameVi]));
   const exclusions = loadPrototypeExclusions();
 
   console.log(
-    `[fetch] Approved non-quarantined entries: ${approvedEntries.length} | Prototype manifest: ${
+    `[fetch] Approved bio entries: ${approvedBioEntries.length} | Materials: ${NATURAL_MATERIAL_WIKIMEDIA_SOURCES.length} | Gear: ${GEAR_WIKIMEDIA_SOURCES.length} | Prototype manifest: ${
       exclusions.present
         ? `${exclusions.prototypeCount} prototypes (${exclusions.observationIds.size} obs keys, ${exclusions.imageSha256s.size} hashes excluded)`
         : 'not found'
@@ -1158,52 +1626,121 @@ async function main(): Promise<void> {
   );
 
   const manifest = loadExistingManifest();
+  manifest.naturalMaterials = manifest.naturalMaterials ?? {};
+  manifest.gearItems = manifest.gearItems ?? {};
+
+  // Drop forced items from manifest before collecting global dedup sets so replacements can run cleanly.
+  for (const id of forceItems) {
+    if (manifest.naturalMaterials[id]) {
+      for (const r of manifest.naturalMaterials[id]) {
+        if (fs.existsSync(r.localPath)) fs.rmSync(r.localPath, { force: true });
+      }
+      delete manifest.naturalMaterials[id];
+    }
+    if (manifest.gearItems[id]) {
+      for (const r of manifest.gearItems[id]) {
+        if (fs.existsSync(r.localPath)) fs.rmSync(r.localPath, { force: true });
+      }
+      delete manifest.gearItems[id];
+    }
+  }
+
   const { obsIds: globalObsIds, sha256s: globalSha256s } = collectGlobalUsedSets(manifest);
 
-  for (const entry of approvedEntries) {
-    const records = await fetchEntryImages(entry, manifest, exclusions, globalObsIds, globalSha256s);
-    manifest.entries[entry.id] = records;
+  if (!onlyMaterialsGear) {
+    for (const entry of approvedBioEntries) {
+      const records = await fetchEntryImages(entry, manifest, exclusions, globalObsIds, globalSha256s);
+      manifest.entries[entry.id] = records;
+      saveManifest(manifest);
+    }
+
+    const approvedScientificNames = new Set(
+      approvedBioEntries
+        .map((e) => e.scientificName?.trim().toLowerCase())
+        .filter((s): s is string => Boolean(s)),
+    );
+
+    manifest.unlistedFungi = await fetchUnlistedFungi(
+      approvedScientificNames,
+      manifest,
+      exclusions,
+      globalObsIds,
+      globalSha256s,
+    );
+    saveManifest(manifest);
+
+    manifest.oodNonPlant = await fetchOrBuildOodNonPlant(
+      manifest,
+      exclusions,
+      globalObsIds,
+      globalSha256s,
+      refreshOod,
+    );
     saveManifest(manifest);
   }
 
-  const approvedScientificNames = new Set(
-    approvedEntries
-      .map((e) => e.scientificName?.trim().toLowerCase())
-      .filter((s): s is string => Boolean(s)),
-  );
+  if (!onlyBio) {
+    for (const spec of NATURAL_MATERIAL_WIKIMEDIA_SOURCES) {
+      const records = await fetchNaturalMaterialDomainImages(
+        spec,
+        manifest,
+        exclusions,
+        globalObsIds,
+        globalSha256s,
+        forceItems.has(spec.id),
+      );
+      manifest.naturalMaterials[spec.id] = records;
+      saveManifest(manifest);
+    }
 
-  manifest.unlistedFungi = await fetchUnlistedFungi(
-    approvedScientificNames,
-    manifest,
-    exclusions,
-    globalObsIds,
-    globalSha256s,
-  );
-  saveManifest(manifest);
+    for (const spec of GEAR_WIKIMEDIA_SOURCES) {
+      const nameVi = gearNameMap.get(spec.id) ?? spec.labelVi;
+      const records = await fetchGearDomainImages(
+        spec,
+        nameVi,
+        manifest,
+        exclusions,
+        globalObsIds,
+        globalSha256s,
+        forceItems.has(spec.id),
+      );
+      manifest.gearItems[spec.id] = records;
+      saveManifest(manifest);
+    }
+  }
 
-  manifest.oodNonPlant = await fetchOrBuildOodNonPlant(
-    manifest,
-    exclusions,
-    globalObsIds,
-    globalSha256s,
-    refreshOod,
-  );
-  saveManifest(manifest);
-
-  const totalApprovedPhotos = approvedEntries.reduce(
+  const totalBioPhotos = approvedBioEntries.reduce(
     (sum, e) => sum + (manifest.entries[e.id]?.length ?? 0),
     0,
   );
-  const incompleteEntries = approvedEntries.filter(
+  const incompleteBio = approvedBioEntries.filter(
     (e) => (manifest.entries[e.id]?.length ?? 0) < IMAGES_PER_ENTRY,
+  );
+  const totalMatPhotos = NATURAL_MATERIAL_WIKIMEDIA_SOURCES.reduce(
+    (sum, s) => sum + (manifest.naturalMaterials?.[s.id]?.length ?? 0),
+    0,
+  );
+  const incompleteMat = NATURAL_MATERIAL_WIKIMEDIA_SOURCES.filter(
+    (s) => (manifest.naturalMaterials?.[s.id]?.length ?? 0) < IMAGES_PER_ENTRY,
+  );
+  const totalGearPhotos = GEAR_WIKIMEDIA_SOURCES.reduce(
+    (sum, s) => sum + (manifest.gearItems?.[s.id]?.length ?? 0),
+    0,
+  );
+  const incompleteGear = GEAR_WIKIMEDIA_SOURCES.filter(
+    (s) => (manifest.gearItems?.[s.id]?.length ?? 0) < IMAGES_PER_ENTRY,
   );
 
   console.log(
     `[fetch] Done. Manifest saved to ${EVAL_MANIFEST_PATH}\n` +
-      `  Approved photos cached: ${totalApprovedPhotos}/${approvedEntries.length * IMAGES_PER_ENTRY}\n` +
-      `  Unlisted fungi cached:  ${manifest.unlistedFungi.length}/${TARGET_UNLISTED_FUNGI_COUNT}\n` +
-      `  OOD non-plant cached:   ${manifest.oodNonPlant.length}/4\n` +
-      `  Incomplete entries:     ${incompleteEntries.length > 0 ? incompleteEntries.map((e) => e.id).join(', ') : 'none'}`,
+      `  Domain 1 (bio) cached:       ${totalBioPhotos}/${approvedBioEntries.length * IMAGES_PER_ENTRY}` +
+      `${incompleteBio.length ? ` (incomplete: ${incompleteBio.map((e) => e.id).join(', ')})` : ''}\n` +
+      `  Domain 2 (materials) cached: ${totalMatPhotos}/${NATURAL_MATERIAL_WIKIMEDIA_SOURCES.length * IMAGES_PER_ENTRY}` +
+      `${incompleteMat.length ? ` (incomplete: ${incompleteMat.map((s) => s.id).join(', ')})` : ''}\n` +
+      `  Domain 3 (gear) cached:      ${totalGearPhotos}/${GEAR_WIKIMEDIA_SOURCES.length * IMAGES_PER_ENTRY}` +
+      `${incompleteGear.length ? ` (incomplete: ${incompleteGear.map((s) => s.id).join(', ')})` : ''}\n` +
+      `  Unlisted fungi cached:       ${manifest.unlistedFungi.length}/${TARGET_UNLISTED_FUNGI_COUNT}\n` +
+      `  OOD non-plant cached:        ${manifest.oodNonPlant.length}/4`,
   );
 }
 

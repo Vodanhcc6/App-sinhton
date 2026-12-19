@@ -8,8 +8,11 @@ import {
   assertExifStripped,
   decodeBase64ToBytes,
   evaluateScanSafetyGates,
+  type CanonicalGearId,
   type CatalogEntry,
+  type GearItem,
   type RawScanCandidate,
+  type ScanProvider,
   type ScanRequest,
   type ScanResponse,
   type VisionRecognitionPort,
@@ -34,20 +37,26 @@ export const DEFAULT_PROTOTYPE_MANIFEST_PATH = resolve(
 
 interface DaemonCandidate {
   entryId?: string;
+  matchedGearId?: CanonicalGearId;
+  materialCategorySlug?: string;
   confidence: number;
   rawCosine?: number;
   entryType?: CatalogEntry['entryType'];
   safetyLabel?: CatalogEntry['safetyLabel'];
   isProtected?: boolean;
   edibleWhitelist?: boolean;
+  provider?: ScanProvider;
 }
 
 interface DaemonClassifyResponse {
   ok: boolean;
   error?: string;
-  mode?: 'species' | 'whole_material';
+  mode?: 'species' | 'whole_material' | 'gear_tool';
+  provider?: ScanProvider;
   detectedFungi?: boolean;
   isOodNonPlant?: boolean;
+  matchedGearId?: CanonicalGearId | null;
+  gearConfidence?: number;
   materialCategorySlug?: string;
   materialConfidence?: number;
   candidates?: DaemonCandidate[];
@@ -55,7 +64,13 @@ interface DaemonClassifyResponse {
 
 interface DaemonHealthResponse {
   ok: boolean;
+  modelId?: string;
+  openClipModelId?: string;
+  backbones?: string[];
   loadedEntries?: number;
+  loadedBioEntries?: number;
+  loadedMaterialEntries?: number;
+  loadedGearItems?: number;
   entriesDigest?: string;
   ready?: boolean;
 }
@@ -64,6 +79,7 @@ export interface BioClipAdapterOptions {
   entries?: readonly CatalogEntry[];
   /** Alias for `entries` used by @app-sinhton/vision-eval. */
   catalogEntries?: readonly CatalogEntry[];
+  gearItems?: readonly GearItem[];
   baseUrl?: string;
   pythonBin?: string;
   daemonScriptPath?: string;
@@ -76,6 +92,7 @@ export interface BioClipAdapterOptions {
 
 export interface ReloadDaemonOptions {
   entries: readonly CatalogEntry[];
+  gearItems?: readonly GearItem[];
   baseUrl?: string;
   taxonomyCachePath?: string;
   prototypeManifestPath?: string;
@@ -88,13 +105,14 @@ export async function reloadBioClipDaemon(
 ): Promise<DaemonHealthResponse> {
   const baseUrl = (options.baseUrl ?? DEFAULT_BIOCLIP_URL).replace(/\/+$/, '');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 60_000);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 90_000);
   try {
     const res = await fetch(`${baseUrl}/reload`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         entries: options.entries,
+        gearItems: options.gearItems,
         taxonomyCachePath: options.taxonomyCachePath ?? DEFAULT_TAXONOMY_CACHE_PATH,
         prototypeManifestPath: options.prototypeManifestPath ?? DEFAULT_PROTOTYPE_MANIFEST_PATH,
         calibration: options.calibration,
@@ -103,7 +121,7 @@ export async function reloadBioClipDaemon(
     });
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`BioCLIP daemon /reload failed (${res.status}): ${text}`);
+      throw new Error(`Dual-vision daemon /reload failed (${res.status}): ${text}`);
     }
     return (await res.json()) as DaemonHealthResponse;
   } finally {
@@ -144,7 +162,7 @@ class StdioBioClipWorker {
       }
     });
     this.proc.on('exit', (code) => {
-      const err = new Error(`BioCLIP stdio worker exited unexpectedly (code=${code ?? 'null'})`);
+      const err = new Error(`Dual-vision stdio worker exited unexpectedly (code=${code ?? 'null'})`);
       while (this.pending.length > 0) {
         this.pending.shift()?.reject(err);
       }
@@ -169,6 +187,7 @@ class StdioBioClipWorker {
 
   async ensureLoaded(
     entries: readonly CatalogEntry[],
+    gearItems: readonly GearItem[] | undefined,
     digest: string,
     taxonomyCachePath: string,
     prototypeManifestPath: string,
@@ -177,11 +196,12 @@ class StdioBioClipWorker {
     const res = await this.send({
       cmd: 'reload',
       entries,
+      gearItems,
       taxonomyCachePath,
       prototypeManifestPath,
     });
     if (!res.ok) {
-      throw new Error(`BioCLIP stdio reload failed: ${String(res.error ?? 'unknown')}`);
+      throw new Error(`Dual-vision stdio reload failed: ${String(res.error ?? 'unknown')}`);
     }
     this.reloadedDigest = digest;
   }
@@ -195,21 +215,30 @@ class StdioBioClipWorker {
   }
 }
 
-function computeEntriesDigest(entries: readonly CatalogEntry[]): string {
+function computeIndexDigest(
+  entries: readonly CatalogEntry[],
+  gearItems?: readonly GearItem[],
+): string {
   const approvedIds = entries
     .filter((e) => e.status === 'approved' && !e.isQuarantined)
     .map((e) => e.id);
-  return createHash('sha256').update(approvedIds.join(',')).digest('hex').slice(0, 16);
+  const gearIds = (gearItems ?? []).map((g) => g.id);
+  return createHash('sha256')
+    .update(JSON.stringify({ entries: approvedIds, gear: gearIds }))
+    .digest('hex')
+    .slice(0, 16);
 }
 
 /**
- * Local BioCLIP VisionRecognitionPort adapter for offline Phase 1 evaluation & Phase 2 harness.
+ * Dual-backbone local vision adapter (BioCLIP + OpenCLIP ViT-B-32) implementing
+ * VisionRecognitionPort across plants/fungi, natural materials, and outdoor gear.
  */
 export class BioClipVisionAdapter implements VisionRecognitionPort {
-  readonly adapterId = 'bioclip-vit-b16-harness';
+  readonly adapterId = 'dual-bioclip-openclip-harness';
   readonly mode = 'offline_model_harness' as const;
 
   private readonly entries: readonly CatalogEntry[];
+  private readonly gearItems?: readonly GearItem[];
   private readonly entriesById: Map<string, CatalogEntry>;
   private readonly approvedDigest: string;
   private readonly baseUrl: string;
@@ -230,8 +259,9 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
       throw new Error('BioClipVisionAdapter requires `entries` (or `catalogEntries`).');
     }
     this.entries = [...resolvedEntries];
+    this.gearItems = options.gearItems ? [...options.gearItems] : undefined;
     this.entriesById = new Map(this.entries.map((e) => [e.id, e]));
-    this.approvedDigest = computeEntriesDigest(this.entries);
+    this.approvedDigest = computeIndexDigest(this.entries, this.gearItems);
     this.baseUrl = (options.baseUrl ?? DEFAULT_BIOCLIP_URL).replace(/\/+$/, '');
     this.pythonBin = options.pythonBin ?? DEFAULT_PYTHON_BIN;
     this.daemonScriptPath = options.daemonScriptPath ?? DEFAULT_DAEMON_SCRIPT;
@@ -275,13 +305,18 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
       (e) => e.status === 'approved' && !e.isQuarantined,
     ).length;
 
-    if (!health.ready || health.loadedEntries !== expectedCount || this.httpSyncedForDigest !== this.approvedDigest) {
+    if (
+      !health.ready ||
+      health.loadedEntries !== expectedCount ||
+      this.httpSyncedForDigest !== this.approvedDigest
+    ) {
       await reloadBioClipDaemon({
         entries: this.entries,
+        gearItems: this.gearItems,
         baseUrl: this.baseUrl,
         taxonomyCachePath: this.taxonomyCachePath,
         prototypeManifestPath: this.prototypeManifestPath,
-        timeoutMs: 60_000,
+        timeoutMs: 90_000,
       });
       this.httpSyncedForDigest = this.approvedDigest;
     }
@@ -297,7 +332,7 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
       });
       const json = (await res.json()) as DaemonClassifyResponse;
       if (!res.ok || !json.ok) {
-        throw new Error(`BioCLIP HTTP /classify error (${res.status}): ${json.error ?? 'unknown'}`);
+        throw new Error(`Dual-vision HTTP /classify error (${res.status}): ${json.error ?? 'unknown'}`);
       }
       return json;
     } finally {
@@ -314,6 +349,7 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
     }
     await this.stdioWorker.ensureLoaded(
       this.entries,
+      this.gearItems,
       this.approvedDigest,
       this.taxonomyCachePath,
       this.prototypeManifestPath,
@@ -324,7 +360,7 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
       organHint,
     })) as unknown as DaemonClassifyResponse;
     if (!res.ok) {
-      throw new Error(`BioCLIP stdio classify failed: ${res.error ?? 'unknown'}`);
+      throw new Error(`Dual-vision stdio classify failed: ${res.error ?? 'unknown'}`);
     }
     return res;
   }
@@ -347,7 +383,9 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
       } else if (this.autoSpawnStdio) {
         rawResult = await this.classifyViaStdio(request.imageBase64, request.organHint);
       } else {
-        throw new Error(`BioCLIP daemon unreachable at ${this.baseUrl} and stdio fallback disabled.`);
+        throw new Error(
+          `Dual-vision daemon unreachable at ${this.baseUrl} and stdio fallback disabled.`,
+        );
       }
       if (this.cacheEnabled) {
         this.rawCache.set(cacheKey, rawResult);
@@ -355,10 +393,18 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
       cacheHit = false;
     }
 
+    const defaultProvider: ScanProvider =
+      rawResult.provider ??
+      (request.organHint === 'gear_tool' || request.organHint === 'whole_material'
+        ? 'openclip_vision'
+        : 'local_model_harness');
+
     const mappedCandidates: RawScanCandidate[] = (rawResult.candidates ?? []).map((c) => ({
       entryId: c.entryId,
+      matchedGearId: c.matchedGearId,
+      materialCategorySlug: c.materialCategorySlug,
       confidence: c.confidence,
-      provider: 'local_model_harness',
+      provider: c.provider ?? defaultProvider,
       entryType: c.entryType,
       safetyLabel: c.safetyLabel,
       isProtected: c.isProtected,
@@ -368,10 +414,13 @@ export class BioClipVisionAdapter implements VisionRecognitionPort {
     return evaluateScanSafetyGates({
       requestId: randomUUID(),
       imageSha256,
-      provider: 'local_model_harness',
+      provider: defaultProvider,
+      organHint: request.organHint,
       candidates: mappedCandidates,
       catalogEntriesById: this.entriesById,
       detectedFungi: rawResult.detectedFungi === true,
+      matchedGearId: rawResult.matchedGearId ?? undefined,
+      gearConfidence: rawResult.gearConfidence,
       materialCategorySlug: rawResult.materialCategorySlug,
       materialConfidence: rawResult.materialConfidence,
       cacheHit,

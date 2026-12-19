@@ -47,6 +47,8 @@ export type LicenseTag =
   | 'CC-BY'
   | 'CC-BY-SA'
   | 'CC-BY-NC'
+  | 'MIT'
+  | 'Apache-2.0'
   | 'academic-only';
 
 export type SeasonCode = 'dry' | 'wet' | 'all';
@@ -68,12 +70,16 @@ export type ScanOrganHint =
   | 'fruit'
   | 'bark'
   | 'stem'
-  | 'whole_material';
+  | 'whole_material'
+  | 'gear_tool';
 
 export type ScanProvider =
   | 'plantnet'
   | 'plant_id'
+  | 'mushroom_id'
   | 'gemini_vision'
+  | 'openclip_vision'
+  | 'huggingface_router'
   | 'local_model_harness'
   | 'cache';
 
@@ -187,6 +193,8 @@ export interface IdentificationTraits {
   odorVi?: string;
   habitatVi?: string;
   textureVi?: string;
+  tasteAndAromaVi?: string;
+  culinaryPrepNoteVi?: string;
 }
 
 export interface BlurredCoordinateGrid {
@@ -375,6 +383,7 @@ export interface ScanRequest {
 
 export interface ScanCandidate {
   entryId?: string;
+  matchedGearId?: CanonicalGearId;
   materialCategorySlug?: string;
   /** Confidence score in [0, 1]. */
   confidence: number;
@@ -392,6 +401,7 @@ export interface ScanResponse {
   confidence: number;
   candidates: ScanCandidate[];
   matchedEntryId?: string;
+  matchedGearId?: CanonicalGearId;
   materialCategorySlug?: string;
   foodSpiceAllowed: boolean;
   requiresFoodChecklist: boolean;
@@ -403,6 +413,31 @@ export interface ScanResponse {
   cacheHit: boolean;
   provider: ScanProvider;
   analyzedAt: string;
+}
+
+// -----------------------------------------------------------------------------
+// Field Survival Knowledge Guides (SPEC-05 & SPEC-04 companion handbook)
+// -----------------------------------------------------------------------------
+
+export interface SurvivalKnowledgeGuide {
+  id: string;
+  pillar:
+    | 'priorities_and_emergency'
+    | 'firecraft'
+    | 'water_purification'
+    | 'cordage_and_knots'
+    | 'shelter_and_thermoregulation'
+    | 'insect_and_hazard_defense'
+    | 'leave_no_trace_and_ethics';
+  titleVi: string;
+  summaryVi: string;
+  keyPrinciplesVi: string[];
+  fieldWarningsVi: string[];
+  relatedRecipeIds: string[];
+  relatedTagIds: CanonicalMaterialTagId[];
+  emergencyNumber: typeof EMERGENCY_NUMBER;
+  sources: SourceCitation[];
+  licenseTag: LicenseTag;
 }
 
 // -----------------------------------------------------------------------------
@@ -476,6 +511,7 @@ export interface CatalogRepository {
   getApprovedRecipes(filter?: RecipeFilter): Promise<Recipe[]>;
   getRecipeById(recipeId: string): Promise<Recipe | null>;
   getRegionAvailability(query: RegionAvailabilityQuery): Promise<EntryRegionAvailability[]>;
+  getSurvivalGuides?(): Promise<SurvivalKnowledgeGuide[]>;
   getAvailablePacks?(): Promise<RegionalPackManifest[]>;
   submitMisidentificationReport?(
     report: MisidentificationReportInput,
@@ -532,11 +568,33 @@ export {
 } from './catalog/in-memory-catalog-repository';
 
 export {
+  isRecipeGovernanceValid,
+  MATCHING_CONSTANTS,
+  recommendRecipes,
+  resolveActiveTags,
+  type EngineFoundMaterialInput,
+  type EvaluatedRecipe,
+  type ExclusionReason,
+  type MatchContext,
+  type MissingTagSuggestion,
+  type PartStateTagInput,
+  type RecipeEngineRecord,
+  type RecipeRequiredGearExtended,
+  type RecipeRequiredTagExtended,
+  type RecommendationOutput,
+} from './matching/recipe-engine';
+
+export {
+  ALL_CURATED_RECIPES,
+  BUSHCRAFT_RECIPES_SEED,
+  CULINARY_RECIPES_SEED,
   CURATED_CATALOG_ENTRIES,
   CURATED_ENTRY_PART_STATE_TAGS,
+  CURATED_REGION_AVAILABILITY,
   GEAR_ITEMS_SEED,
   MATERIAL_TAG_I18N_SEED,
   MATERIAL_TAGS_SEED,
+  SURVIVAL_KNOWLEDGE_GUIDES,
 } from './data/index';
 
 
