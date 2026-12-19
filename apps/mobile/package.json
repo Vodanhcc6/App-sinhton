@@ -1,0 +1,16 @@
+{
+  "name": "@app-sinhton/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App-sinhton React Native (Expo) mobile client",
+  "main": "./src/index.ts",
+  "dependencies": {
+    "@app-sinhton/core": "*"
+  },
+  "scripts": {
+    "start": "echo \"Expo app dependencies are not installed yet — scaffold Expo runtime in implementation PR\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"lint placeholder for @app-sinhton/mobile\"",
+    "test": "echo \"test placeholder for @app-sinhton/mobile\""
+  }
+}

@@ -22,7 +22,7 @@
 - Trả về hồ sơ tra cứu trực quan:
   - Tên phổ thông (tiếng Việt), tên khoa học, đặc điểm nhận dạng cốt lõi.
   - **Nhãn cảnh báo an toàn:** An toàn / Chỉ dùng chế tạo đồ vật / Có độc / Dễ nhầm với loài độc.
-  - **Thuộc tính vật liệu (Material Tags):** Ví dụ `xơ_dai`, `dễ_bắt_lửa`, `nhựa_chống_thấm`, `tinh_dầu_đuổi_muỗi`, `gia_vị_an_toàn`.
+  - **Thuộc tính vật liệu (Material Tags):** Ví dụ `xo_soi_ben_dai`, `xo_kho_de_chay`, `nhua_chong_tham`, `tinh_dau_xua_con_trung`, `gia_vi_thom_an_toan`.
   - Danh sách công thức có thể ứng dụng ngay từ nguyên liệu vừa quét.
 
 ### 3.2. Kiểm soát Đồ dùng & Nguyên liệu đang có (Current Loadout / Inventory)
@@ -79,6 +79,7 @@ Thay vì gắn cứng 1 công thức với 1 loài cây duy nhất, hệ thống
 3. **Phạm vi dữ liệu:** **Mở rộng không giới hạn cứng** (bỏ giới hạn 50 loài / 40 công thức của bản nháp cũ nhờ vận hành online), giữ định hướng ~80% vật dụng trại rủi ro thấp / ~20% gia vị strict whitelist; chặn hoàn toàn nấm hoang dã.
 4. **Bối cảnh & Giấy phép:** Hiện là **đồ án môn học** (phi thương mại). Mỗi nguồn dữ liệu phải ghi nguồn và gắn metadata `license_tag` để sẵn sàng rà soát/bổ sung giấy phép khi nhận trợ cấp phát triển lên **sản phẩm thương mại**.
 5. **Kiểm duyệt nội dung khi chưa có chuyên gia:** LLM chỉ hỗ trợ bóc tách nháp (`status = draft`); thành viên nhóm đối chiếu chéo từ **≥ 2 nguồn uy tín** trước khi duyệt (`review_level = peer_reviewed`, phân biệt rõ với `expert_verified` khi thương mại hoá) và luôn hiển thị disclaimer học thuật trên ứng dụng.
+6. **Ngôn ngữ, Cấu trúc Monorepo & Bộ Đặc tả Mô-đun:** Chốt **TypeScript (strict)** và tách monorepo bằng npm workspaces (`apps/mobile/` cho `@app-sinhton/mobile`, `packages/core/` cho `@app-sinhton/core`, `supabase/` cho Postgres/RLS/Edge Functions, `docs/specs/` cho bộ đặc tả chức năng `00`–`07`).
 
 ---
 
@@ -92,3 +93,6 @@ Thay vì gắn cứng 1 công thức với 1 loài cây duy nhất, hệ thống
 | 2026-12-19 | Chốt mục tiêu hiện tại là **đồ án môn học**; sẽ cân nhắc thương mại hoá và bổ sung giấy phép dữ liệu/API khi nhận trợ cấp → gắn `license_tag` ngay từ đầu |
 | 2026-12-19 | Chưa có chuyên gia độc lập → áp dụng quy trình kiểm duyệt đối chiếu chéo ≥ 2 nguồn uy tín (`review_level = peer_reviewed`), chặn nấm hoang dã, giữ disclaimer học thuật |
 | 2026-12-19 | Bỏ giới hạn cứng 50 loài / 40 công thức — mở rộng catalog online liên tục theo tỷ trọng ~80/20 |
+| 2026-12-19 | Merge PR #1 (`docs/project-setup` → `main`) hoàn tất nền tảng tài liệu và cấu hình agent ban đầu |
+| 2026-12-19 | Chốt **TypeScript (strict)** và tách vật lý monorepo npm workspaces (`apps/mobile/`, `packages/core/`, `supabase/`) để tái sử dụng domain core từ Phase 1 sang Phase 2 |
+| 2026-12-19 | Xây dựng bộ đặc tả chức năng mô-đun `docs/specs/00`–`07` chốt schema 11 bảng chuẩn, RLS, từ vựng kiểm soát ASCII `snake_case`, ports & 7 quy tắc an toàn đa lớp |

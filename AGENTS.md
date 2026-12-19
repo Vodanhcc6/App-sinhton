@@ -3,25 +3,26 @@
 ## Dự án
 App-sinhton: app mobile (iOS + Android) cẩm nang nhận diện & chế tạo thực địa (bushcraft). Quét camera → nhận diện loài/vật liệu → Material Tags → khớp với túi đồ → gợi ý công thức theo độ sẵn sàng.
 
-- **Stack đã chốt:** **React Native (Expo)** (hệ sinh thái JS/TS). Backend đề xuất: Supabase (Postgres + Edge Functions proxy).
+- **Stack đã chốt:** **React Native (Expo) + TypeScript** (npm workspaces monorepo). Backend Phase 1: Supabase (Postgres 15 + RLS + Edge Functions proxy).
 - **Lộ trình 2 giai đoạn:**
   - **Phase 1 (Demo đồ án môn học):** Scale **online-first**, catalog loài/công thức mở rộng không giới hạn cứng (giữ tỷ trọng ~80/20 vật dụng trại / gia vị strict whitelist).
   - **Phase 2 (Sau Demo):** Xây dựng các **model harness chuyên dụng** tích hợp on-device cùng gói vùng SQLite offline; cân nhắc thương mại hoá & bổ sung giấy phép dữ liệu/API khi có trợ cấp.
 
-**Đọc trước khi làm việc:** [docs/CONTEXT.md](docs/CONTEXT.md) (nguồn sự thật), [docs/REVIEW.md](docs/REVIEW.md) (rủi ro & quyết định đã chốt), [docs/TECH_EVALUATION.md](docs/TECH_EVALUATION.md).
+**Đọc trước khi làm việc:** [docs/CONTEXT.md](docs/CONTEXT.md) (nguồn sự thật), [docs/specs/00-monorepo-and-core-schema.md](docs/specs/00-monorepo-and-core-schema.md) (kiến trúc, schema 11 bảng, TypeScript ports & mục lục specs `01`–`07`), [docs/REVIEW.md](docs/REVIEW.md) (rủi ro & quyết định đã chốt), [docs/TECH_EVALUATION.md](docs/TECH_EVALUATION.md).
 
 ## Trạng thái
-- Framework **đã chốt: React Native (Expo)**; **chưa khởi tạo mã nguồn (`package.json`)**.
-- Trước khi scaffold Expo (`create-expo-app`), cần người dùng xác nhận: **JavaScript hay TypeScript**, và **cấu trúc thư mục** (root vs monorepo `apps/mobile/` + `supabase/`).
-- Sau khi scaffold: cập nhật lệnh thực tế (nếu khác mặc định), `.agents/environment.json` và nhật ký quyết định trong `docs/CONTEXT.md`.
+- Đã chốt **TypeScript** và tách vật lý **monorepo** (`apps/mobile/`, `packages/core/`, `supabase/`, `docs/specs/`).
+- Đã có hợp đồng kiểu dữ liệu & ports trong `@app-sinhton/core`, cấu hình Workspace gốc và bộ đặc tả mô-đun `docs/specs/00`–`07`.
+- Chưa cài runtime `expo`/`react-native` và chưa triển khai migration SQL / Edge Function code — sẽ thực hiện ở các PR triển khai tiếp theo.
 
-## Lệnh (React Native / Expo)
+## Lệnh (TypeScript Monorepo)
 | Việc | Lệnh |
 |---|---|
 | Cài dependency | `npm install` |
-| Chạy dev server | `npx expo start` |
-| Test | `npm test` |
-| Lint/format | `npm run lint` |
+| Kiểm tra kiểu TypeScript | `npm run typecheck` |
+| Test | `npm test` *(placeholder đến khi triển khai `@app-sinhton/core`)* |
+| Lint/format | `npm run lint` *(placeholder đến khi cấu hình ESLint)* |
+| Chạy Expo dev server (sau khi scaffold runtime) | `npm --workspace=@app-sinhton/mobile run start` |
 
 ## Quy tắc bất biến về an toàn (KHÔNG vi phạm)
 1. **LLM không được sinh công thức/hướng dẫn ăn uống/sinh tồn hay nhãn độc tính.** Chỉ hiển thị dữ liệu từ DB đã kiểm duyệt (`status = approved`).
@@ -60,8 +61,13 @@ App-sinhton: app mobile (iOS + Android) cẩm nang nhận diện & chế tạo t
 6. Không xoá/ghi đè tài liệu không liên quan.
 
 ## Cấu trúc repo
-```
-README.md  AGENTS.md  .gitignore
+```text
+package.json  tsconfig.base.json  .env.example  .gitignore
+README.md  AGENTS.md
+apps/mobile/                 # @app-sinhton/mobile (Expo + TypeScript)
+packages/core/               # @app-sinhton/core (types, ports, matching, safety gates)
+supabase/                    # config.toml, migrations/, seed/, functions/scan-identify/
 docs/CONTEXT.md  docs/REVIEW.md  docs/TECH_EVALUATION.md
+docs/specs/00..07-*.md       # Đặc tả chức năng mô-đun
 .agents/environment.json  .agents/skills/
 ```

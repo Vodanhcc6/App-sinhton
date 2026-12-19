@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "App-sinhton",
+    "slug": "app-sinhton",
+    "scheme": "appsinhton",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "vn.appsinhton.mobile"
+    },
+    "android": {
+      "package": "vn.appsinhton.mobile"
+    },
+    "extra": {
+      "phase": "phase-1-academic-demo",
+      "academicDemo": true,
+      "emergencyNumber": "112"
+    }
+  }
+}
