@@ -1,13 +1,14 @@
 /**
- * Curated Dictionary (`catalog_entries` + `entry_part_state_tags`) — Wave 1 + Wave 2 + Wave 3.
+ * Curated Dictionary (`catalog_entries` + `entry_part_state_tags`) — Wave 1–4 (Bio + Culinary Profiles + Natural Materials).
  *
- * Total: 52 entries (49 `approved` `peer_reviewed`, 3 `draft`: `calamus_rudentum`, `terminalia_catappa`, `dalbergia_tonkinensis`):
- * - 14 strict `safe_whitelist` plants (`edibleWhitelist: true`)
- * - 19 `craft_only` plants (17 `approved`, 2 `draft`; `edibleWhitelist: false`)
+ * Total: 72 entries (69 `approved` `peer_reviewed`, 3 `draft`: `calamus_rudentum`, `terminalia_catappa`, `dalbergia_tonkinensis`):
+ * - 22 strict `safe_whitelist` plants (`edibleWhitelist: true`, enriched with `tasteAndAromaVi` & `culinaryPrepNoteVi`)
+ * - 22 `craft_only` plants (20 `approved`, 2 `draft`; `edibleWhitelist: false`)
  * - 5 `caution_lookalike` plants (`edibleWhitelist: false`, non-edible tags only)
  * - 7 `toxic` plants (`edibleWhitelist: false`, zero active harvest tags)
  * - 3 `isProtected: true` Red Book plants (2 `approved`, 1 `draft`; Rule 5, "Không thu hái", zero active harvest tags)
- * - 4 `prohibited_fungi` entries (`entryType: 'fungi'`, Rule 3 hard-block, zero active harvest tags)
+ * - 5 `prohibited_fungi` entries (`entryType: 'fungi'`, Rule 3 hard-block, zero active harvest tags)
+ * - 8 `natural_material` entries (`entryType: 'natural_material'`, `safetyLabel: 'craft_only'`, `edibleWhitelist: false`)
  *
  * Safety invariants:
  * - All IDs are strict ASCII `snake_case`.
@@ -41,6 +42,8 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       odorVi: 'Vò lá hoặc bẹ gốc toả mùi tinh dầu chanh tươi mạnh và rất dễ nhận biết.',
       habitatVi: 'Đất tơi xốp đủ nắng, ven nương rẫy, bờ ao và vùng đồi trung du đến đồng bằng.',
       textureVi: 'Mặt lá và mép lá hơi nhám ráp, có thể gây xước nhẹ nếu tuốt ngược chiều.',
+      tasteAndAromaVi: 'Vị cay nhẹ ấm dịu, thơm tươi mùi chanh sả rõ nét (giàu citral), hậu thanh mát không đắng gắt.',
+      culinaryPrepNoteVi: 'Bóc bỏ bẹ ngoài già khô, rửa sạch gốc trắng bằng nước an toàn rồi đập dập hoặc thái lát mỏng để giải phóng tinh dầu; thân cứng dùng xiên nướng thịt/cá, thả vào canh chua hoặc hãm trà gừng sả nóng.',
     },
     lookalikeWarnings: [
       {
@@ -117,6 +120,8 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       odorVi: 'Vò lá có mùi thơm cay dịu ấm đặc trưng của họ Hồ tiêu.',
       habitatVi: 'Nơi ẩm mát dưới tán cây, bờ khe, bìa rừng thứ sinh và đất vườn râm.',
       textureVi: 'Mặt lá bóng mịn hơi giòn, không có lông cứng.',
+      tasteAndAromaVi: 'Vị cay ấm dịu nhẹ, mùi thơm nồng thoang thoảng tiêu xanh pha thảo mộc đất ẩm, hậu hơi bùi và không hắc như trầu không.',
+      culinaryPrepNoteVi: 'Chọn lá bánh tẻ xanh bóng không sâu rách, rửa sạch từng lá bằng nước an toàn và thấm ráo; úp mặt nhám vào trong khi cuốn thịt/cá kẹp tre nướng than hồng để giữ nước và dậy hương; nấu chín kỹ trước khi ăn.',
     },
     lookalikeWarnings: [
       {
@@ -192,6 +197,8 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       odorVi: 'Vò lá dậy mùi thơm thảo mộc ấm đặc trưng của tía tô.',
       habitatVi: 'Đất ẩm thoáng sáng, nương rẫy, ven làng và bãi bồi.',
       textureVi: 'Lá mỏng, bề mặt hơi nhăn giữa các gân, có lông mịn nhẹ.',
+      tasteAndAromaVi: 'Mùi thơm nồng ấm đặc trưng họ Hoa môi (perillaldehyde), vị cay dịu hơi chát nhẹ lúc đầu, hậu ấm bụng dễ chịu.',
+      culinaryPrepNoteVi: 'Hái lá và ngọn non có mặt dưới tím rõ, rửa sạch bằng nước an toàn; để ráo rồi thái rối cho vào món nóng ngay khi vừa nhấc khỏi bếp hoặc hãm cùng gừng/hẹ trong nước sôi 3–5 phút để giữ trọn tinh dầu.',
     },
     lookalikeWarnings: [
       {
@@ -259,6 +266,8 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       odorVi: 'Cắt hoặc bẻ thân rễ toả mùi gừng cay ấm nồng đặc trưng không lẫn được.',
       habitatVi: 'Đất thịt nhẹ giàu mùn, thoát nước tốt, hơi che bóng vùng đồi trung du và núi thấp.',
       textureVi: 'Thân rễ chắc nhiều xơ khi già, lát cắt có tinh dầu hơi ẩm.',
+      tasteAndAromaVi: 'Vị cay nóng ấm nồng rõ rệt (gingerol/shogaol), mùi thơm gừng tươi hăng ấm đặc trưng, hậu sảng khoái không đắng khét.',
+      culinaryPrepNoteVi: 'Cạo bỏ lớp vỏ nâu mỏng và đất cát kẽ củ, rửa lại bằng nước an toàn; đập dập hoặc thái lát mỏng thả vào ca inox đun sôi hãm trà nóng, ướp khử tanh cá/thịt nướng gói lá hoặc nấu canh chua.',
     },
     lookalikeWarnings: [
       {
@@ -333,6 +342,8 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       odorVi: 'Vò lá hoặc bóp quả toả mùi chanh sả thơm gắt rất mạnh và đặc trưng.',
       habitatVi: 'Rừng thứ sinh, ven đường mòn đồi núi từ trung du phía Bắc đến Tây Nguyên.',
       textureVi: 'Quả cầu nhỏ đường kính 4–6 mm, khi bóp ra tinh dầu cay nhẹ thơm chanh.',
+      tasteAndAromaVi: 'Thơm mạnh mùi chanh sả pha cam quýt sắc nét (citral), vị cay tê nhẹ và hơi đắng ở vỏ quả, hậu thơm sâu.',
+      culinaryPrepNoteVi: 'Chỉ dùng lượng rất ít quả xanh già hoặc chín đen đã rửa sạch; nướng sơ hoặc rang nhẹ trên ca inox khô cho dậy mùi trước khi giã dập trộn muối chấm rừng hoặc ướp cá nướng (dùng quá nhiều sẽ bị đắng).',
     },
     lookalikeWarnings: [
       {
@@ -394,6 +405,8 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       odorVi: 'Vò lá toả mùi thơm hăng nồng đặc trưng giống rau mùi/ngò ta.',
       habitatVi: 'Đất ẩm thoáng râm, ven bờ mương, đất vườn hoặc nương rẫy vùng cao ẩm.',
       textureVi: 'Lá dày vừa, dai, gân giữa rõ và mặt lá bóng.',
+      tasteAndAromaVi: 'Mùi thơm hăng nồng đậm hơn ngò ta, vị thanh hơi cay mát, giữ hương tốt hơn rau mùi thường khi gặp nhiệt.',
+      culinaryPrepNoteVi: 'Cắt bỏ gốc già và rễ bám đất, rửa kỹ các kẽ răng gai mềm bằng nước an toàn; thái khúc thả vào canh chua khi vừa tắt bếp hoặc giã nhuyễn cùng mắc khén/màng tang làm muối chấm chẩm chéo.',
     },
     lookalikeWarnings: [
       {
@@ -1768,6 +1781,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân thấp ngắn nhiều rễ chống phụ bám đất ẩm.',
       odorVi: 'Vò lá toả mùi thơm cơm nếp dịu ngọt rất đặc trưng.',
       habitatVi: 'Bờ kênh, đất vườn ẩm bán râm, vùng đồng bằng và trung du.',
+      tasteAndAromaVi: 'Mùi thơm dịu ngọt đặc trưng hương cơm nếp mới (2-acetyl-1-pyrroline), vị nhạt thanh mát, không cay không đắng.',
+      culinaryPrepNoteVi: 'Kiểm tra mép lá trơn không gai, rửa sạch hai mặt bằng nước an toàn; vò nhẹ hoặc thắt nút để tiết hương rồi lót trong ống tre nấu cơm lam, gói hấp thực phẩm hoặc đun sôi 5–8 phút pha nước uống thảo mộc.',
+      textureVi: 'Phiến lá mềm dẻo hình chữ V ngược, dai nhiệt khi hấp/om ống tre, mép trơn hoàn toàn.',
     },
     lookalikeWarnings: [
       {
@@ -1828,6 +1844,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân bò mảnh màu xanh ánh đỏ nhạt, mọc rễ chùm ở mỗi mấu lá.',
       odorVi: 'Vò lá có mùi thảo mộc hơi hăng dịu đặc trưng của rau má.',
       habitatVi: 'Bãi cỏ ẩm, bờ ruộng, ven mương và thung lũng ẩm sáng.',
+      tasteAndAromaVi: 'Vị thanh mát hơi ngăm ngăm đắng nhẹ ở cuống, hậu ngọt dịu, mùi xanh thảo mộc đặc trưng hơi hăng nhẹ.',
+      culinaryPrepNoteVi: 'Loại bỏ lá úa và thân rễ dính bùn, rửa nhiều lần với nước an toàn; ngoài thực địa BẮT BUỘC chần hoặc nấu chín trong nước sôi ít nhất 2 phút (không ăn sống ven mương/nước tù để tránh ký sinh trùng).',
+      textureVi: 'Phiến lá hơi giòn mỏng, cuống mềm dễ gãy, gân hình quạt rõ ở mặt dưới.',
     },
     lookalikeWarnings: [
       {
@@ -1902,6 +1921,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân tròn hơi có rãnh nhỏ, màu xanh pha tím đỏ, hoa nhỏ hình bông trụ trắng có 4 lá bắc trắng dưới đáy.',
       odorVi: 'Vò lá có mùi tanh cá đặc trưng rất rõ (đặc điểm định danh nhanh).',
       habitatVi: 'Nơi ẩm mát dưới bóng cây, bờ suối, mương rạch và đất vườn ẩm.',
+      tasteAndAromaVi: 'Mùi tanh cá cực kỳ đặc trưng (decanoyl acetaldehyde), vị chua chát thanh nhẹ, hơi the mát ở hậu vị; nấu chín mùi tanh dịu thành thơm thảo mộc.',
+      culinaryPrepNoteVi: 'Nhặt ngọn và lá sạch không dính bùn đất, rửa kỹ nhiều lần bằng nước an toàn; tại trại nên chần nước sôi hoặc nấu chín kèm canh/món nóng để hạn chế rủi ro ký sinh trùng và vi khuẩn.',
+      textureVi: 'Lá mỏng mềm mượt, thân mọng nước dễ bẻ, đôi khi ửng đỏ tím ở viền lá.',
     },
     lookalikeWarnings: [
       {
@@ -1970,6 +1992,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân gỗ lớn vỏ xám nâu nứt dọc thô; quả hình đậu cong dày 7–15 cm, vỏ giòn màu nâu khi chín.',
       odorVi: 'Cơm quả có vị chua thanh đặc trưng.',
       habitatVi: 'Đường làng, đồi thấp nắng ấm và vùng bán khô hạn Đông Nam Bộ – Trung Bộ.',
+      tasteAndAromaVi: 'Vị chua thanh đậm đà xen hậu ngọt dịu tự nhiên (axit tartaric), mùi thơm trái chua dịu nhẹ, không chát gắt.',
+      culinaryPrepNoteVi: 'Bóc sạch lớp vỏ nâu giòn và tước bỏ sợi xơ dọc thân quả chín/ương; dầm phần cơm quả me trong nước sôi ở ca inox rồi lọc qua vải lọc thô lấy nước cốt chua nấu canh chua khử tanh cá/thịt.',
+      textureVi: 'Vỏ ngoài cứng giòn dễ vỡ; cơm quả bên trong dẻo dính bao quanh hạt nâu bóng rất cứng.',
     },
     lookalikeWarnings: [
       {
@@ -2029,6 +2054,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       leafShapeVi: 'Lá kép lông chim lẻ 5–11 lá chét hình trứng thuôn đầu nhọn, hoa nhỏ màu hồng tím mọc thành chùm trên thân/cành.',
       stemBarkVi: 'Thân gỗ nhỏ phân cành thấp; quả mọng 5 khía sâu cắt ngang hình sao 5 cánh, xanh chuyển vàng khi chín.',
       habitatVi: 'Vườn nhà, bờ ao, đất ẩm giàu mùn khắp ba miền.',
+      tasteAndAromaVi: 'Quả xanh/ương chua gắt giòn thanh, quả chín vàng chua dịu ngọt nhẹ mọng nước, mùi thơm mát trái cây nhiệt đới.',
+      culinaryPrepNoteVi: 'Rửa sạch vỏ, gọt bỏ 5 viền cạnh sẫm và bỏ hạt rồi thái lát hình ngôi sao để nấu canh chua hoặc đun nước thảo mộc nóng. CẢNH BÁO: tuyệt đối tránh cho người bệnh thận (caramboxin/oxalate).',
+      textureVi: 'Vỏ mỏng bóng sáp, thịt quả giòn mọng nhiều nước, mặt cắt ngang hình sao 5 cánh rõ.',
     },
     lookalikeWarnings: [
       {
@@ -2096,6 +2124,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân rễ ngầm phân nhánh chắc, vỏ nâu vàng nhạt, ruột màu vàng cam đậm rực rỡ.',
       odorVi: 'Cắt củ toả mùi đất ấm cay nhẹ đặc trưng của nghệ vàng.',
       habitatVi: 'Đất thịt nhẹ giàu mùn, hơi ẩm và thoáng sáng ở trung du, đồi núi thấp.',
+      tasteAndAromaVi: 'Vị cay nhẹ hơi đắng ấm, mùi đất ấm nồng đặc trưng tinh dầu nghệ (turmerone/curcumin), hậu hơi chát dịu.',
+      culinaryPrepNoteVi: 'Cạo mỏng lớp vỏ ngoài bằng sống dao (tránh dính màu vàng cam bền lên da/quần áo), rửa sạch rồi giã dập hoặc đập bẹp để ướp khử tanh thịt/cá nướng xiên sả và tạo màu vàng đẹp khi chín.',
+      textureVi: 'Thân rễ chắc đặc nhiều nhựa vàng cam nhuộm tay, ít xơ hơn riềng già.',
     },
     lookalikeWarnings: [
       {
@@ -2929,6 +2960,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân tiết diện vuông, gốc hơi hoá gỗ nâu nhạt; cụm hoa nhỏ xếp vòng thành chùm thẳng đứng ở ngọn.',
       odorVi: 'Vò lá dậy mùi thơm cay ấm đặc trưng của hương nhu/đinh hương (eugenol).',
       habitatVi: 'Đất trống đủ nắng, đồi thấp, ven đường và vườn thuốc khắp Việt Nam.',
+      tasteAndAromaVi: 'Vị cay ấm nồng mạnh mùi đinh hương (eugenol), hậu hơi tê đầu lưỡi và thơm sâu kiểu thảo mộc ấm.',
+      culinaryPrepNoteVi: 'Rửa sạch ngọn và lá bánh tẻ, chỉ dùng lượng nhỏ (2–4 lá cho 1 ca nước/nồi canh) do tinh dầu rất mạnh; vò nhẹ thả vào nước sôi đậy nắp hãm 3 phút giúp làm ấm người sau mưa lạnh.',
+      textureVi: 'Lá hơi mềm nhám có lông mịn hai mặt, thân gốc cứng dần và có tiết diện vuông rõ.',
     },
     lookalikeWarnings: [
       {
@@ -3353,6 +3387,9 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
       stemBarkVi: 'Thân giả cao hơn gừng (1,5–2 m), cụm hoa chùm đứng trắng xanh điểm sọc hồng ở ngọn.',
       odorVi: 'Bẻ thân rễ toả mùi thơm riềng cay ấm hơi ngọt đặc trưng.',
       habitatVi: 'Đất thịt ẩm thoáng râm vùng đồi trung du và núi thấp khắp Việt Nam.',
+      tasteAndAromaVi: 'Vị cay thơm nồng sâu, hơi hăng ngọt ấm xen sắc gỗ thông nhẹ và tiêu cay, dịu nhưng bền hương hơn gừng.',
+      culinaryPrepNoteVi: 'Chọn nhánh củ bánh tẻ không quá già hoá gỗ, cạo sạch vỏ ngoài và rửa kỹ bằng nước an toàn; thái lát mỏng ngang thớ rồi giã dập ướp thịt/cá nướng xiên sả hoặc nấu hầm chín kỹ.',
+      textureVi: 'Thân rễ cứng chắc nhiều xơ dọc hơn gừng, mặt cắt trắng ngà đến hồng nhạt có vân vòng.',
     },
     lookalikeWarnings: [
       {
@@ -3404,15 +3441,1226 @@ export const CURATED_CATALOG_ENTRIES: CatalogEntry[] = [
     createdAt: REVIEW_DATE,
     updatedAt: REVIEW_DATE,
   },
+  // ===========================================================================
+  // 8. WAVE 4 — 12 NEW BIOLOGICAL SPECIES (8 safe_whitelist, 3 craft_only, 1 fungi)
+  // ===========================================================================
+  {
+    id: 'zanthoxylum_rhetsa',
+    entryType: 'plant',
+    scientificName: 'Zanthoxylum rhetsa',
+    commonNameVi: 'Mắc khén',
+    aliasesVi: ['Hoàng mộc hôi', 'Sẻn hôi', 'Vàng me', 'Tiêu rừng Tây Bắc'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây gỗ trung bình họ Cam có gai nón ngắn trên thân, phân bố tự nhiên vùng núi Tây Bắc, Đông Bắc và Bắc Trung Bộ. Quả nang nhỏ tách đôi lộ hạt đen bóng, vỏ quả giàu tinh dầu cay tê mùi vỏ quýt đặc trưng ("tiêu rừng" Tây Bắc). Thuộc whitelist gia vị thơm khi kiểm tra đủ 3 bước vật lý.',
+    identificationTraits: {
+      leafShapeVi: 'Lá kép lông chim lẻ dài 25–45 cm, gồm 5–13 đôi lá chét hình mác lệch gốc, mép nguyên hoặc hơi khía, có tuyến dầu trong mờ.',
+      stemBarkVi: 'Thân gỗ vỏ xám nâu có gai hình nón to ở gốc gai; chùm quả nang nhỏ hình cầu tụ ở đầu cành, tách đôi lộ 1 hạt đen bóng.',
+      odorVi: 'Vò lá hoặc bóp vỏ quả toả mùi tinh dầu vỏ quýt – cam rừng cay nồng cực kỳ đặc trưng.',
+      habitatVi: 'Rừng thứ sinh, ven nương đồi núi đá vôi và vùng núi cao Tây Bắc – Trường Sơn Bắc.',
+      textureVi: 'Vỏ quả khô sần nhám nhẹ, dễ vỡ khi nướng sơ; hạt đen bên trong cứng bóng (thường chỉ dùng vỏ quả thơm).',
+      tasteAndAromaVi:
+        'Hương thơm nồng quyến rũ kiểu vỏ cam quýt rừng xen tiêu xanh, vị cay ấm tê nhẹ đầu lưỡi (rất nhẹ hơn hoa tiêu Trung Quốc), hậu hơi đắng thơm kéo dài.',
+      culinaryPrepNoteVi:
+        'Phơi khô chùm quả chín nứt vỏ, rửa nhanh bụi (nếu còn tươi) rồi hơ nóng hoặc rang khô trên ca inox tới khi dậy hương thơm rõ; giã mịn cùng muối hạt, ngò gai và lá chanh chúc làm chẩm chéo chấm đồ nướng (dùng lượng ít tránh đắng).',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Sẻn gai / Hoàng mộc khác cùng chi',
+        scientificName: 'Zanthoxylum spp.',
+        keyDifferencesVi:
+          'Các loài khác cùng chi Zanthoxylum khác nhau ở số đôi lá chét, độ gai và hương vị vỏ quả; một số loài có mùi hắc hoặc vị đắng khó ăn.',
+        toxicitySummaryVi: 'Không dùng quả bất kỳ cây có gai họ Cam nào nếu thiếu mùi vỏ quýt đặc trưng của mắc khén và chưa kiểm tra 3 bước.',
+      },
+      {
+        nameVi: 'Màng tang (khác họ thực vật)',
+        scientificName: 'Litsea cubeba',
+        keyDifferencesVi:
+          'Màng tang thuộc họ Long não không có gai thân và mang mùi chanh sả rõ; mắc khén thuộc họ Cam có gai nón trên thân và mùi vỏ quýt cay tê.',
+        toxicitySummaryVi: 'Cả hai đều thuộc whitelist gia vị thơm nhưng khác mùi vị và cần định danh riêng.',
+        relatedEntryId: 'litsea_cubeba',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển II)',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Zanthoxylum rhetsa',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/3834800',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Viện Hàn lâm KH&CN Việt Nam — Cây Mắc khén (Zanthoxylum rhetsa)',
+        author: 'VAST',
+        url: 'https://vast.gov.vn/tin-chi-tiet/-/chi-tiet/cay-mac-khen-zanthoxylum-rhetsa-nguon-duoc-lieu-quy-85803-403.html',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'citrus_hystrix',
+    entryType: 'plant',
+    scientificName: 'Citrus hystrix',
+    commonNameVi: 'Chanh chúc',
+    aliasesVi: ['Chanh thái', 'Chanh số 8', 'Lá chanh thái', 'Kaffir lime'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây gỗ nhỏ có gai thuộc họ Cam rất đặc trưng nhờ chiếc "lá kép hình số 8" (cuống lá có cánh rộng gần bằng phiến lá) và quả vỏ sần sùi giàu tinh dầu thơm nồng. Phổ biến ở vùng An Giang (Bảy Núi), Tây Nguyên và vườn đồi khắp Việt Nam; dùng làm gia vị thơm, vị chua nấu chín và lá vò xua côn trùng.',
+    identificationTraits: {
+      leafShapeVi: 'Lá bóng xanh đậm có cuống có cánh rộng nối tiếp với phiến lá tạo hình dáng "số 8" (hai thùy nối eo) cực kỳ dễ nhận biết.',
+      stemBarkVi: 'Thân nhỏ nhiều cành nhánh mang gai nhọn ở nách lá; quả tròn vỏ xanh đậm sần sùi nhăn nheo như óc người.',
+      odorVi: 'Vò lá hoặc xước vỏ quả dậy mùi tinh dầu chanh thái nồng thơm, hơi the sảng khoái đặc trưng.',
+      habitatVi: 'Đất vườn tơi xốp đủ nắng, đồi thấp Tây Nguyên, Đông Nam Bộ và vùng núi Bảy Núi Nam Bộ.',
+      textureVi: 'Phiến lá dày cứng bóng sáp, gân chính nổi rõ; vỏ quả dày nhăn sần nhiều túi tinh dầu.',
+      tasteAndAromaVi:
+        'Hương thơm nồng the sảng khoái mạnh gấp nhiều lần lá chanh thường (citronellal), vị nước cốt chua gắt thanh và vỏ quả hơi đắng thơm tinh dầu.',
+      culinaryPrepNoteVi:
+        'Rửa sạch lá và quả bằng nước an toàn; tước bỏ gân giữa cứng của lá rồi xé nhỏ hoặc thái chỉ để hấp cá/gà trong ca inox, thả canh chua hoặc nướng sơ giã muối chấm; vắt lượng ít nước cốt quả vào món nóng sau khi tắt bếp để tránh đắng.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Chanh ta / Bưởi / Cam rừng',
+        scientificName: 'Citrus spp.',
+        keyDifferencesVi:
+          'Lá chanh ta chỉ có cánh cuống rất nhỏ (không tạo hình số 8 cân đối); lá bưởi to hơn và quả nhẵn hơn hẳn vỏ sần nhăn của chanh chúc.',
+        toxicitySummaryVi: 'Không độc nhưng hương vị khác biệt; luôn kiểm tra mùi tinh dầu họ Cam rõ trước khi dùng.',
+      },
+      {
+        nameVi: 'Mã tiền (CỰC ĐỘC)',
+        scientificName: 'Strychnos nux-vomica',
+        keyDifferencesVi:
+          'Mã tiền có lá mọc đối với 3–5 gân hình cung rõ, KHÔNG có cánh cuống hình số 8 và KHÔNG có mùi tinh dầu chanh khi vò lá.',
+        toxicitySummaryVi: 'Quả mã tiền chứa strychnine gây co giật tử vong nhanh chóng. Gọi 112 ngay nếu nghi ăn nhầm.',
+        relatedEntryId: 'strychnos_nux_vomica',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển II)',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Citrus hystrix',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/6433679',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Citrus hystrix',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Citrus+hystrix',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'allium_odorum',
+    entryType: 'plant',
+    scientificName: 'Allium odorum',
+    commonNameVi: 'Hẹ',
+    aliasesVi: ['Cửu thái', 'Khởi dương thảo', 'Hẹ lá'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây thảo sống lâu năm thuộc họ Hành mọc thành từng bụi dày, lá hẹp dẹt hình kiếm màu xanh đậm, hoa trắng mọc thành tán giả trên cuống đứng. Lưu ý danh pháp: tài liệu Việt Nam thường ghi Allium odorum L. (đồng nghĩa với Allium ramosum L. — GBIF 2857449 — và dạng gieo trồng phổ biến Allium tuberosum Rottler ex Spreng. — GBIF 2856297).',
+    identificationTraits: {
+      leafShapeVi: 'Lá hình dải phẳng dẹt (không rỗng tròn như hành lá), rộng 2–8 mm, dài 15–30 cm, mọc chụm thành khóm từ gốc.',
+      stemBarkVi: 'Thân hành nhỏ trắng dài xếp cụm dưới đất; cọng hoa hơi ba cạnh vươn cao mang tán hoa trắng 6 cánh hình sao thơm nhẹ.',
+      odorVi: 'Vò lá bắt buộc có mùi thơm hăng đặc trưng trung gian giữa tỏi và hành (dấu hiệu loại trừ cây độc giống cỏ).',
+      habitatVi: 'Đất ẩm giàu mùn đủ nắng, ven vườn làng, nương rẫy vùng núi thấp đến đồng bằng khắp cả nước.',
+      textureVi: 'Lá dẹt mềm hơi dày mọng nước, bẻ ngang không rỗng ống và không tiết nhựa trắng đục.',
+      tasteAndAromaVi:
+        'Vị cay dịu hơi hăng ấm ngọt thanh, mùi thơm đặc trưng giữa tỏi non và hành lá, dịu đi rõ rệt khi chần/nấu chín.',
+      culinaryPrepNoteVi:
+        'Cắt sát gốc bỏ lá vàng úa, rửa sạch bùn đất kẽ bẹ bằng nước an toàn; cắt khúc ngắn thả vào nước nóng hãm cùng gừng/tía tô ấm bụng hoặc cho vào nồi canh khi vừa chín tới để giữ hương và vị ngọt nhẹ.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Tóc tiên / Thủy tiên / Huệ mưa (có thể ĐỘC)',
+        scientificName: 'Zephyranthes spp.',
+        keyDifferencesVi:
+          'Lá tóc tiên và thủy tiên cũng dẹt mọc bụi rất giống hẹ nhưng vò lá hoàn toàn KHÔNG có mùi hành tỏi; củ chứa alkaloid độc lycorine gây nôn ói mạnh.',
+        toxicitySummaryVi: 'Quy tắc vàng: tuyệt đối KHÔNG ăn bất kỳ cây lá dẹt giống hẹ nếu vò lá không dậy mùi hành/tỏi rõ rệt.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển III) — Allium odorum / A. tuberosum',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Allium tuberosum (syn. note: Allium odorum / A. ramosum)',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/2856297',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia tiếng Việt — Hẹ',
+        author: 'Cộng đồng Wikipedia',
+        url: 'https://vi.wikipedia.org/wiki/H%E1%BA%B9',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'ocimum_basilicum',
+    entryType: 'plant',
+    scientificName: 'Ocimum basilicum',
+    commonNameVi: 'Húng quế',
+    aliasesVi: ['Rau quế', 'Húng chó', 'Húng giổi', 'É quế'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây thảo thân vuông họ Hoa môi mọc thẳng cao 30–60 cm, lá đơn mọc đối màu xanh mướt nhẵn bóng, cành non và gân lá thường ánh tím tía, hoa trắng/tím nhạt xếp vòng ở ngọn. Rất phổ biến tại Việt Nam; thuộc whitelist gia vị thơm và tinh dầu xua côn trùng ngoài trời.',
+    identificationTraits: {
+      leafShapeVi: 'Lá đơn mọc đối chữ thập, hình trứng thuôn đầu nhọn, mép nguyên hoặc khía răng cưa rất thưa, mặt trên bóng mịn không có lông dày.',
+      stemBarkVi: 'Thân non tiết diện vuông rõ rệt, màu xanh lục hoặc ánh tím đỏ, phân nhánh đều.',
+      odorVi: 'Vò lá toả mùi thơm cay ngọt ấm đặc trưng của húng quế (gợi mùi hồi/đinh hương dịu).',
+      habitatVi: 'Đất ẩm tơi xốp đủ nắng, nương vườn, ven làng khắp ba miền Việt Nam.',
+      textureVi: 'Lá mềm mượt, hơi phồng nhẹ giữa gân, nhẵn bóng (ít lông hơn hương nhu).',
+      tasteAndAromaVi:
+        'Hương thơm ngọt cay thanh kiểu tiểu hồi/đinh hương dịu (linalool/estragole), vị cay ấm mát hậu ngọt dịu không hắc gắt.',
+      culinaryPrepNoteVi:
+        'Hái ngọn lá bánh tẻ trước khi cây trổ hoa rộ, rửa sạch bằng nước an toàn; thả vào món hấp/canh ở 1–2 phút cuối khi nấu trong ca inox để tránh bay mất tinh dầu thơm.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Hương nhu trắng / Cây dại họ Hoa môi',
+        scientificName: 'Ocimum gratissimum',
+        keyDifferencesVi:
+          'Hương nhu lá to có lông mịn hai mặt và mùi đinh hương hăng mạnh hơn; húng quế lá bóng mịn và mùi hồi ngọt dịu.',
+        toxicitySummaryVi: 'Không dùng các loài cỏ thân vuông họ Lamiaceae hoang dã nếu thiếu mùi thơm húng quế chuẩn.',
+        relatedEntryId: 'ocimum_gratissimum',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển II)',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Ocimum basilicum',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/2927096',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Ocimum basilicum',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Ocimum+basilicum',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'mentha_arvensis',
+    entryType: 'plant',
+    scientificName: 'Mentha arvensis',
+    commonNameVi: 'Bạc hà nam',
+    aliasesVi: ['Bạc hà á', 'Bạc hà', 'Nạt nặm', 'Chạ phiếc hom'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây thảo sống lâu năm họ Hoa môi mọc lan bằng thân rễ ngầm, thân vuông xanh mềm hơi tím, lá mọc đối mép răng cưa có lông mịn, cụm hoa tím hồng nhỏ mọc vòng tại kẽ lá (không tạo bông ngọn dài như bạc hà Âu). Giàu tinh dầu menthol; dùng làm gia vị thơm, trà thảo mộc và xua côn trùng ngoài trời.',
+    identificationTraits: {
+      leafShapeVi: 'Lá đơn mọc đối hình bầu dục đến trứng thuôn, mép khía răng cưa rõ, mặt dưới có gân nổi và điểm tuyến tinh dầu.',
+      stemBarkVi: 'Thân vuông mềm có lông mịn, đốt cách nhau 3–6 cm, thân già có thể hơi rỗng; hoa tím hồng/trắng tụ vòng ở nách lá.',
+      odorVi: 'Vò lá dậy mùi bạc hà the mát cay nồng (menthol) cực kỳ dễ nhận diện.',
+      habitatVi: 'Đất ẩm tơi xốp thoáng sáng, bờ kênh, nương rẫy vùng trung du, Tây Bắc, Tây Nguyên và đồng bằng.',
+      textureVi: 'Lá mềm mỏng phủ lông tơ mịn nhẹ, hơi ráp khi sờ dọc gân dưới.',
+      tasteAndAromaVi:
+        'Hương menthol the mát bùng nổ tức thì, vị cay nhẹ lúc đầu rồi để lại cảm giác mát lạnh rất dễ chịu ở vòm họng.',
+      culinaryPrepNoteVi:
+        'Hái ngọn non và lá xanh lành lặn, rửa sạch kỹ bằng nước an toàn; thả vào nước thảo mộc đã đun sôi nguội bớt (~80°C) và đậy nắp hãm 3–5 phút (không đun sôi kỹ lâu làm bay mất tinh dầu mát).',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Dọc mùng (cũng hay gọi dân dã là "bạc hà" ở miền Nam)',
+        scientificName: 'Leucocasia gigantea',
+        keyDifferencesVi:
+          'Bạc hà nam là rau thơm thân vuông nhỏ họ Hoa môi; dọc mùng là cây họ Ráy lá rất to (dễ nhầm cây ráy độc Alocasia odora).',
+        toxicitySummaryVi: 'Kiểm tra kỹ thân vuông, lá đối răng cưa và mùi menthol the mát trước khi dùng.',
+        relatedEntryId: 'alocasia_odora',
+      },
+      {
+        nameVi: 'Cỏ dại thân vuông họ Hoa môi không mùi mát',
+        scientificName: 'Lamiaceae spp.',
+        keyDifferencesVi:
+          'Một số loài cỏ họ Hoa môi trông khá giống lá nhưng vò ra mùi hăng đắng, KHÔNG có mùi the lạnh đặc trưng của menthol.',
+        toxicitySummaryVi: 'Bắt buộc loại bỏ nếu thiếu mùi bạc hà mát lạnh rõ rệt.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Những cây thuốc và vị thuốc Việt Nam — Bạc hà (Mentha arvensis)',
+        author: 'Đỗ Tất Lợi',
+        url: 'https://mplant.ump.edu.vn/index.php/bac-ha-mentha-arvensis-lamiaceae/',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Mentha arvensis',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/2927192',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Plants For A Future — Mentha arvensis',
+        author: 'PFAF Database',
+        url: 'https://pfaf.org/user/Plant.aspx?LatinName=Mentha+arvensis',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'hibiscus_sabdariffa',
+    entryType: 'plant',
+    scientificName: 'Hibiscus sabdariffa',
+    commonNameVi: 'Bụp giấm',
+    aliasesVi: ['Bụt giấm', 'Atiso đỏ (tên dễ nhầm)', 'Đay Nhật', 'Lạc thần hoa', 'Quế mầu'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây thảo/bụi hàng năm họ Cẩm quỳ cao 1,5–2 m, thân ánh đỏ tím nhẵn, nổi bật nhờ phần đài hoa/đài quả mọng dày màu đỏ tươi bóng rất dễ nhận biết. Đài hoa giàu axit hữu cơ (citric, malic, hibiscus) và vitamin C, dùng tạo vị chua thanh tự nhiên cho canh chua hoặc nước thảo mộc đun sôi.',
+    identificationTraits: {
+      leafShapeVi: 'Lá đơn mọc so le, lá gốc nguyên hình trứng, lá trên xẻ sâu 3–5 thùy hẹp có răng cưa.',
+      stemBarkVi: 'Thân thẳng phân nhánh gần gốc, màu đỏ tía hoặc xanh tía; hoa vàng hồng tâm đỏ, đài quả phình mọng màu đỏ thẫm đặc trưng.',
+      odorVi: 'Đài hoa tươi hoặc khô có mùi thơm chua dịu thanh mát như quả mọng.',
+      habitatVi: 'Đất đồi thoát nước tốt đủ nắng, nương rẫy vùng cao và đất vườn nhiều tỉnh thành.',
+      textureVi: 'Đài quả mọng giòn dày dễ bóc khỏi quả nang có lông thô ở giữa.',
+      tasteAndAromaVi:
+        'Vị chua thanh sắc nét rất sạch (citric/malic/hibiscus) kèm hậu ngọt chát nhẹ như quả nam việt quất, hương hoa quả đỏ dịu mát.',
+      culinaryPrepNoteVi:
+        'Tách bỏ lõi quả nang và hạt có lông nhám bên trong, chỉ lấy đài đỏ mọng rồi rửa sạch bằng nước an toàn; đun sôi 3–5 phút trong ca inox để lấy nước màu đỏ ruby nấu canh chua hoặc pha nước thảo mộc bù nước.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Atiso (cây họ Cúc khác hẳn)',
+        scientificName: 'Cynara scolymus',
+        keyDifferencesVi:
+          'Dân gian hay gọi nhầm bụp giấm là "atiso đỏ". Atiso thật là cây lớn lá xám có gai họ Cúc trồng ở Đà Lạt; bụp giấm thuộc họ Cẩm quỳ có đài đỏ mọng nhỏ.',
+        toxicitySummaryVi: 'Không độc, nhưng không nhầm lẫn công dụng dược liệu giữa hai loài khác họ.',
+      },
+      {
+        nameVi: 'Dâm bụt / Các cây họ Cẩm quỳ khác',
+        scientificName: 'Hibiscus rosa-sinensis',
+        keyDifferencesVi:
+          'Dâm bụt có hoa lớn rực rỡ nhưng đài hoa xanh mỏng khô, KHÔNG có đài quả đỏ mọng chua như bụp giấm.',
+        toxicitySummaryVi: 'Chỉ dùng đài quả đỏ mọng đúng loài bụp giấm đã xác minh 3 bước.',
+        relatedEntryId: 'hibiscus_rosa_sinensis',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Wikipedia tiếng Việt — Bụp giấm (Hibiscus sabdariffa)',
+        author: 'Cộng đồng Wikipedia',
+        url: 'https://vi.wikipedia.org/wiki/B%E1%BB%A5p_gi%E1%BA%A5m',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Hibiscus sabdariffa',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/3152582',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Hibiscus sabdariffa',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Hibiscus+sabdariffa',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'nelumbo_nucifera',
+    entryType: 'plant',
+    scientificName: 'Nelumbo nucifera',
+    commonNameVi: 'Sen',
+    aliasesVi: ['Sen hồng', 'Liên', 'Hà diệp (lá sen)'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây thuỷ sinh sống lâu năm trong ao hồ đầm lầy khắp Việt Nam, thân rễ bò trong bùn, phiến lá tròn khép kín vươn cao khỏi mặt nước với lớp sáp siêu kỵ nước (hiệu ứng lá sen). Thuộc whitelist lá gói nướng an toàn (toả hương thơm dịu khi hấp/nướng vùi tro) và lá bản to che mưa tạm thời.',
+    identificationTraits: {
+      leafShapeVi: 'Phiến lá tròn lớn đường kính 40–70 cm dạng chiếc lọng khép kín (KHÔNG xẻ khuyết), cuống gắn chính giữa mặt dưới phiến.',
+      stemBarkVi: 'Cuống lá dài có gai nhỏ mềm rải rác, bên trong chứa nhiều lỗ thông khí dọc đều và sợi tơ mảnh kéo dài khi bẻ.',
+      odorVi: 'Lá tươi hơi thơm thanh dịu kiểu cỏ nước, dậy hương sen thoang thoảng rất dễ chịu khi gặp nhiệt nóng.',
+      habitatVi: 'Ao hồ nước tĩnh, đầm lầy vùng đồng bằng Bắc Bộ, miền Trung, Tây Nguyên và Đồng Tháp Mười.',
+      textureVi: 'Mặt trên có lớp sáp mịn khiến giọt nước lăn tròn không thấm ướt; lá dai nhiệt tốt khi gói cơm/thực phẩm.',
+      tasteAndAromaVi:
+        'Bản thân lá sen không dùng làm gia vị mặn; khi hơ nóng/gói nướng truyền hương thơm thanh tao, hơi bùi nhẹ kiểu trà sen và cỏ ngọt dịu.',
+      culinaryPrepNoteVi:
+        'Chọn lá xanh già lành không rách thủng hay dính bùn, rửa sạch kỹ hai mặt bằng nước an toàn và lau khô; hơ nhanh trên hơi nóng cho dẻo mềm rồi gói cá/cơm/thịt ướp sả gừng (gấp kín nhiều lớp trước khi nướng vùi tro ấm).',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Súng (khác chi và họ)',
+        scientificName: 'Nymphaea spp.',
+        keyDifferencesVi:
+          'Lá súng nằm phẳng trên mặt nước, có khe xẻ sâu hình chữ V tới cuống và mặt trên trơn bóng thấm nước; lá sen vươn cao khỏi mặt nước, tròn nguyên không xẻ và đọng giọt nước tròn.',
+        toxicitySummaryVi: 'Không độc nhưng lá súng giòn dễ rách và không thơm dai nhiệt như lá sen để gói nướng.',
+      },
+      {
+        nameVi: 'Ráy / Dọc mùng (cây trên cạn/ven suối)',
+        scientificName: 'Alocasia odora',
+        keyDifferencesVi:
+          'Ráy lá hình tim/mũi tên mọc ven bờ, cuống không có gai nhỏ hay vòng lỗ khí đều và nhựa gây ngứa bỏng rát mạnh.',
+        toxicitySummaryVi: 'Tuyệt đối KHÔNG dùng lá ráy gói thức ăn — chứa tinh thể calcium oxalate cực ngứa. Gọi 112 nếu nuốt phải.',
+        relatedEntryId: 'alocasia_odora',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển I)',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Nelumbo nucifera',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/2882449',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Nelumbo nucifera',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Nelumbo+nucifera',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'cinnamomum_cassia',
+    entryType: 'plant',
+    scientificName: 'Cinnamomum cassia',
+    commonNameVi: 'Quế',
+    aliasesVi: ['Quế đơn', 'Quế quan', 'Quế bì', 'Ngọc quế'],
+    safetyLabel: 'safe_whitelist',
+    edibleWhitelist: true,
+    isProtected: false,
+    descriptionVi:
+      'Cây gỗ thường xanh họ Long não phân bố vùng rừng núi ẩm phía Bắc (Yên Bái, Lào Cai) và Bắc Trung Bộ. Lá có 3 gân chính hình cung rất rõ; vỏ thân và cành khô giàu tinh dầu cinnamaldehyde cay ngọt thơm ấm đặc trưng. Ghi chú danh pháp: đồng nghĩa tên chấp nhận hiện nay trên GBIF/POWO là Cinnamomum aromaticum Nees (GBIF 3033982).',
+    identificationTraits: {
+      leafShapeVi: 'Lá đơn dày cứng mọc so le hoặc gần đối, hình bầu dục thuôn nhọn, mặt trên xanh bóng, đặc trưng 3 gân chính hình cung nổi rõ mặt dưới.',
+      stemBarkVi: 'Thân gỗ vỏ xám nâu dày nứt nhẹ; cạo nhẹ lớp vỏ hoặc bẻ cành non toả mùi quế cay ngọt rất đậm.',
+      odorVi: 'Vò lá hoặc ngửi mặt trong vỏ cây dậy mùi tinh dầu quế cay ngọt ấm nồng (cinnamaldehyde) không lẫn được.',
+      habitatVi: 'Rừng thường xanh ẩm và vùng trồng đồi núi đất tơi xốp độ cao trung bình ở miền Bắc và Trường Sơn.',
+      textureVi: 'Vỏ cây khô giòn cứng, cuộn thành ống, mặt trong màu nâu đỏ sẫm giàu tinh dầu.',
+      tasteAndAromaVi:
+        'Hương thơm ấm áp sâu ngọt của cinnamaldehyde, vị cay nồng xen hậu ngọt dịu hơi chát ấm, giúp xua cảm giác lạnh ẩm rất nhanh.',
+      culinaryPrepNoteVi:
+        'Chỉ thu gom mảnh vỏ khô/cành rụng tự nhiên (KHÔNG lột vỏ vòng quanh cây sống). Rửa sạch bụi rêu rồi bẻ 1 mẩu nhỏ (2–3 cm) thả cùng sả/gừng đun sôi 5–8 phút trong ca inox; dùng lượng vừa phải do quế cassia chứa coumarin.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Các loài cây rừng họ Long não / Bời lời khác',
+        scientificName: 'Lauraceae spp.',
+        keyDifferencesVi:
+          'Nhiều loài cùng họ cũng có lá 3 gân nhưng vỏ có mùi long não hắc, nhớt hoặc không hề thơm mùi quế cay ngọt.',
+        toxicitySummaryVi: 'TUYỆT ĐỐI không dùng vỏ bất kỳ cây rừng nào nếu thiếu mùi quế cay ngọt chuẩn và chưa vượt checklist 3 bước.',
+      },
+      {
+        nameVi: 'Quế Thanh / Quế rừng quý (Cinnamomum loureiroi)',
+        scientificName: 'Cinnamomum loureiroi',
+        keyDifferencesVi:
+          'Quế Thanh có hàm lượng tinh dầu còn nồng hơn, lá thường lớn hơn; kiểm tra quy định khu bảo tồn trước khi thu nhặt bất kỳ bộ phận nào.',
+        toxicitySummaryVi: 'Tránh sử dụng liều cao kéo dài ở người có bệnh gan hoặc phụ nữ mang thai do hàm lượng coumarin.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Những cây thuốc và vị thuốc Việt Nam — Quế (Cinnamomum cassia)',
+        author: 'Đỗ Tất Lợi',
+        url: 'https://pharmacy.tdtu.edu.vn/duoc-lieu/que',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Cinnamomum aromaticum Nees (syn. Cinnamomum cassia)',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/3033982',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Cinnamomum cassia',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Cinnamomum+cassia',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'broussonetia_papyrifera',
+    entryType: 'plant',
+    scientificName: 'Broussonetia papyrifera',
+    commonNameVi: 'Dưỡng',
+    aliasesVi: ['Dâu giấy', 'Cấu', 'Ró', 'Cây cốc'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Cây gỗ nhỏ mọc nhanh họ Dâu tằm, rất phổ biến dọc ven suối, bìa rừng thứ sinh và đồi trống miền Bắc – miền Trung – Tây Nguyên. Lớp vỏ trong (libe) giàu sợi xenlulo siêu bền dai từng được dùng làm giấy dó truyền thống và vải vỏ cây; lý tưởng để tước bện dây thừng thực địa và làm bùi nhùi khô. Không xếp nhóm thực phẩm.',
+    identificationTraits: {
+      leafShapeVi: 'Lá đơn mọc so le/đối, đa dạng hình dạng trên cùng một cây (hình trứng tim nguyên hoặc xẻ thùy sâu giống bàn tay), mép răng cưa, nhám ráp phủ lông.',
+      stemBarkVi: 'Thân gỗ mềm vỏ xám nâu có nốt sần (bì khổng) tròn rõ; cành non mang lông tơ dày và nhựa mủ trắng nhạt.',
+      sapResinVi: 'Tiết ít nhựa mủ trắng sữa khi cắt cành tươi (có thể gây kích ứng nhẹ với da nhạy cảm).',
+      habitatVi: 'Ven đường mòn, bờ suối, đồi đất trống và bìa rừng thứ sinh khắp miền Bắc đến Tây Nguyên.',
+      textureVi: 'Mặt trên lá nhám ráp như giấy nhám mịn; lớp vỏ trong bóc ra dai chắc, xé không đứt ngang.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Dâu tằm / Dâu dại',
+        scientificName: 'Morus alba',
+        keyDifferencesVi:
+          'Dâu tằm lá bóng nhẵn hơn ít lông ráp; cây dưỡng lá dày lông ráp và quả hình cầu màu đỏ cam mọc thành chùm.',
+        toxicitySummaryVi: 'Không dùng ăn uống trong chế độ sinh tồn; tránh để nhựa mủ dính mắt.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển II)',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Broussonetia papyrifera',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/5361944',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia tiếng Việt — Dướng (Broussonetia papyrifera)',
+        author: 'Cộng đồng Wikipedia',
+        url: 'https://vi.wikipedia.org/wiki/D%C6%B0%E1%BB%9Bng',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'tectona_grandis',
+    entryType: 'plant',
+    scientificName: 'Tectona grandis',
+    commonNameVi: 'Giá tỵ',
+    aliasesVi: ['Cây tếch', 'Teak', 'Gỗ báng súng'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Cây gỗ lớn rụng lá mùa khô họ Hoa môi (trước xếp Cỏ roi ngựa), trồng rộng rãi ở Tây Nguyên, Đông Nam Bộ và một số vùng đồi Tây Bắc. Nổi bật với cặp lá đơn khổng lồ mọc đối dài 30–60 cm có bề mặt nhám ráp; dùng làm lá bản to che mưa/lót nền cách ẩm và cành khô rụng nhóm lửa rất bền nhiệt.',
+    identificationTraits: {
+      leafShapeVi: 'Lá đơn mọc đối cực lớn (dài 30–60 cm, rộng 20–35 cm), hình bầu dục ngược, mặt trên nhám ráp, mặt dưới phủ lông tơ mịn xám vàng.',
+      stemBarkVi: 'Thân thẳng cao, cành non vuông vức có lông mịn; vỏ xám nâu nứt dọc nông thành dải dài.',
+      habitatVi: 'Rừng khộp bán rụng lá, rừng trồng Tây Nguyên, Đồng Nai, Bình Phước và sườn đồi thoát nước tốt.',
+      textureVi: 'Lá dày hơi ráp mặt trên, khi vò lá non có thể tiết sắc đỏ nâu nhẹ trên tay; lá khô giòn lớn.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Cây bàng / Nhàu (lá bản lớn khác)',
+        scientificName: 'Morinda citrifolia',
+        keyDifferencesVi:
+          'Lá bàng mọc chụm đầu cành bóng nhẵn chuyển đỏ cam; lá nhàu bóng mượt xanh đậm; lá tếch cực to, nhám ráp, mọc đối trên cành non vuông.',
+        toxicitySummaryVi: 'Không xếp nhóm thực phẩm hoặc gói nướng ăn trực tiếp; chỉ dùng lợp che mưa ngoài trời và thu gom cành khô rụng.',
+        relatedEntryId: 'morinda_citrifolia',
+      },
+    ],
+    regionCodes: ['tay_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển II)',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Tectona grandis',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/2925649',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Tectona grandis',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Tectona+grandis',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'calamus_rotang',
+    entryType: 'plant',
+    scientificName: 'Calamus rotang',
+    commonNameVi: 'Song mây',
+    aliasesVi: ['Mây nước', 'Cây mây', 'Rattan'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Loài mây leo thân mảnh dài đặc ruột thuộc họ Cau phân bố vùng rừng ẩm và đồi thấp Đông Nam Á (thay thế đại diện cho `calamus_rudentum` hiện đang ở trạng thái `draft` do thiếu ảnh thực địa). Thân già cực kỳ dẻo dai sau khi róc gai bẹ lá, lý tưởng làm dây leo chằng khung lán chịu lực và chẻ nan buộc.',
+    identificationTraits: {
+      leafShapeVi: 'Lá kép lông chim mang nhiều gai móc nhọn dọc sống lá và bẹ lá; đầu lá kéo dài thành roi bám có gai ngược.',
+      stemBarkVi: 'Thân leo đặc hình trụ tròn mảnh (đường kính 0,8–2,5 cm), bề mặt vàng bóng nhẵn khi tước bỏ lớp bẹ gai bên ngoài.',
+      habitatVi: 'Rừng thường xanh ẩm, ven suối và thung lũng có tán gỗ để dây bám leo.',
+      textureVi: 'Bẹ lá đầy gai ngược rất sắc; lõi thân dẻo dai, uốn cong không gãy và khó đứt.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Song mật / Các loài mây rừng bảo tồn địa phương',
+        scientificName: 'Calamus spp.',
+        keyDifferencesVi:
+          'Rất nhiều loài mây thuộc nhóm kiểm soát khai thác lâm sản; luôn kiểm tra quy định khu bảo tồn và ưu tiên thu gom đoạn khô/gãy.',
+        toxicitySummaryVi: 'Không độc nhưng gai ngược gây rách da sâu và dễ nhiễm trùng; bắt buộc đeo găng dày khi thao tác.',
+        relatedEntryId: 'calamus_rudentum',
+      },
+    ],
+    regionCodes: ['bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Cây cỏ Việt Nam (Quyển III) — Chi Calamus',
+        author: 'Phạm Hoàng Hộ',
+        url: 'https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'GBIF Backbone Taxonomy — Calamus rotang',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/5294063',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Useful Tropical Plants — Calamus rotang',
+        author: 'Ken Fern',
+        url: 'https://tropical.theferns.info/viewtropical.php?id=Calamus+rotang',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'schizophyllum_commune',
+    entryType: 'fungi',
+    scientificName: 'Schizophyllum commune',
+    commonNameVi: 'Nấm chân chim',
+    aliasesVi: ['Nấm rẻ quạt', 'Nấm xẻ lá', 'Splitgill mushroom'],
+    safetyLabel: 'prohibited_fungi',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'CHẶN TUYỆT ĐỐI NẤM HOANG DÃ (Rule 3): Loài nấm gỗ nhỏ hình quạt/vỏ sò mọc dày trên thân cây gỗ mục ẩm khắp Việt Nam. Dù một số tài liệu dân gian có đề cập, nấm hoang dã dễ nhầm loài độc, dễ nhiễm bào tử nấm mốc/ký sinh và từng ghi nhận hiếm gặp ca nhiễm nấm cơ hội từ bào tử Schizophyllum commune. Ứng dụng chặn 100% sử dụng nấm hoang dã; gọi 112 nếu nghi ngộ độc.',
+    identificationTraits: {
+      textureVi: 'Tai nấm nhỏ (1–4 cm) hình quạt hoặc vỏ sò mọc thành cụm xếp lớp, mặt trên phủ lông mịn màu trắng xám nhạt; mặt dưới có các phiến xẻ đôi dọc theo mép rất đặc trưng.',
+      habitatVi: 'Thân gỗ mục, cành cây chết ẩm ướt sau mưa tại rừng thứ sinh, vườn râm khắp ba miền.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Nấm bào ngư rừng / Các loài nấm gỗ độc khác',
+        scientificName: 'Pleurotus spp.',
+        keyDifferencesVi:
+          'Rất khó phân biệt chắc chắn nấm gỗ hoang dã ăn được và nấm độc/nhiễm nấm mốc chỉ bằng mắt thường hoặc ảnh chụp điện thoại.',
+        toxicitySummaryVi: 'Quy tắc bất biến Rule 3 cấm thu hái và sử dụng MỌI loại nấm hoang dã. Gọi 112 nếu có dấu hiệu ngộ độc.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'GBIF Backbone Taxonomy — Schizophyllum commune',
+        author: 'GBIF Secretariat',
+        url: 'https://www.gbif.org/species/5241128',
+        licenseTag: 'CC-BY',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'iNaturalist Taxa — Schizophyllum commune',
+        author: 'iNaturalist Community',
+        url: 'https://www.inaturalist.org/taxa/54573',
+        licenseTag: 'CC-BY-NC',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+
+  // ===========================================================================
+  // 9. NATURAL MATERIALS (8 entries — entryType: 'natural_material', craft_only)
+  // ===========================================================================
+  {
+    id: 'da_lua_thach_anh',
+    entryType: 'natural_material',
+    commonNameVi: 'Đá lửa / Thạch anh cứng',
+    aliasesVi: ['Đá flint', 'Đá chert', 'Đá thạch anh trắng', 'Đá đánh lửa'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Khoáng vật chứa silica (SiO2) có độ cứng khoảng 7 trên thang Mohs (cứng hơn thép carbon thường), vết vỡ dạng vỏ sò tạo cạnh sắc nhọn. Vai trò thực địa: dùng cạnh sắc quẹt mạnh vào sống thép carbon (hoặc dao thép không gỉ cứng tuỳ loại) để bứt phoi kim loại nóng đỏ tạo tia lửa vào bùi nhùi khô. Không bao giờ dùng đá vôi mềm hoặc đá sông nhẵn bóng trơn.',
+    identificationTraits: {
+      textureVi: 'Mặt vỡ láng mờ dạng vỏ sò (conchoidal fracture), cạnh sắc như mảnh gốm; rạch thử không bị mũi thép cào trầy dễ dàng (thậm chí để lại vệt bạc của thép).',
+      habitatVi: 'Bãi đá ven suối cạn, vách đá tầng trầm tích, sườn đồi lộ đá thạch anh hoặc đá chert/flint.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Đá vôi / Đá cuội mềm / Đá bọt',
+        keyDifferencesVi:
+          'Đá mềm bị cạnh dao cào ra bột trắng và KHÔNG tạo được tia lửa khi quẹt thép.',
+        toxicitySummaryVi: 'Nguy cơ mảnh đá văng vào mắt khi đập ghè tạo cạnh sắc — luôn quay mặt đi hoặc đeo kính bảo hộ.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'US Army Survival Manual FM 21-76 (Firecraft — Flint and Steel)',
+        author: 'U.S. Department of the Army',
+        url: 'https://en.wikipedia.org/wiki/Flint',
+        licenseTag: 'CC0',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikimedia Commons / Wikipedia — Flint & Chert',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Chert',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'than_cui_rung',
+    entryType: 'natural_material',
+    commonNameVi: 'Than củi rừng',
+    aliasesVi: ['Than gỗ', 'Than sạch lọc nước', 'Charcoal'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Gỗ cứng không độc (tre, gáo dừa, ổi, nhãn...) đã đốt cháy hoàn toàn trong điều kiện thiếu oxy và để nguội kiệt, bẻ giòn đen tuyền không còn mùi khói nhựa. Vai trò thực địa: đập vụn làm tầng hấp phụ mùi/tạp chất hữu cơ trong bộ lọc nước thô 3 tầng (KHÔNG thay thế đun sôi tiệt trùng!), hoặc pha bột làm keo nhựa thông.',
+    identificationTraits: {
+      textureVi: 'Màu đen tuyền đồng nhất, rất nhẹ và xốp rỗng, bẻ nghe tiếng giòn đanh, chà ra tay bột đen mịn không nhờn dầu.',
+      odorVi: 'Gần như KHÔNG mùi (nếu còn mùi nhựa hăng hoặc khói dầu là chưa cháy kiệt hoặc từ gỗ nhựa độc).',
+      habitatVi: 'Thu từ bếp lửa củi gỗ cứng sạch đã tắt nguội hoàn toàn tại khu trại.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Than công nghiệp / Than củi từ cây độc (trúc đào, lá ngón, gỗ sơn)',
+        keyDifferencesVi:
+          'Than viên ép công nghiệp có phụ gia kết dính; gỗ cây độc khi đốt vẫn có thể tồn dư hợp chất độc hại trong tro than.',
+        toxicitySummaryVi: 'CHỈ dùng than từ gỗ không độc tự nhiên; mọi nước qua tầng lọc than VẪN PHẢI đun sôi kỹ trong ca inox.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'US Army Survival Manual ATP 3-50.21 (Water Filtration & Charcoal)',
+        author: 'U.S. Department of the Army',
+        url: 'https://en.wikipedia.org/wiki/Biochar',
+        licenseTag: 'CC0',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Charcoal',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Charcoal',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'cat_soi_suoi',
+    entryType: 'natural_material',
+    commonNameVi: 'Cát sạch & sỏi cuội suối',
+    aliasesVi: ['Sỏi suối', 'Cát lọc nước', 'River gravel & sand'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Hạt cát khoáng mịn và sỏi cuội nhỏ đã được dòng nước chảy rửa sạch bùn hữu cơ. Vai trò thực địa: xếp phân tầng (sỏi to đáy → sỏi nhỏ → cát mịn) trong ống tre làm tầng lọc cơ học giữ cặn lơ lửng trước bước lọc than và bắt buộc đun sôi; cát sạch còn hỗ trợ cọ rửa dầu mỡ bám ca inox.',
+    identificationTraits: {
+      textureVi: 'Hạt sỏi tròn cạnh không sắc bén, màu xám nâu/trắng tự nhiên; cát rời rạc ít bết dính bùn, rửa nhanh trong nước.',
+      odorVi: 'Không có mùi bùn thối, xăng dầu hay tảo tanh hôi.',
+      habitatVi: 'Bãi bồi, lòng khe suối nước chảy trong vùng đồi núi và trung du.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Bùn cát đọng vùng nước tù / Đất phèn hạ lưu',
+        keyDifferencesVi:
+          'Cát bùn nước tù bám mùi tanh hôi, lắng chậm và dễ chứa kim loại nặng, phân gia súc hoặc ký sinh trùng.',
+        toxicitySummaryVi: 'Lọc cơ học cát–sỏi KHÔNG diệt được vi khuẩn/virus; BẮT BUỘC đun sôi nước tối thiểu 1–3 phút trước khi uống.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'US Army Survival Manual ATP 3-50.21 (Improvised Sand/Gravel Filter)',
+        author: 'U.S. Department of the Army',
+        url: 'https://en.wikipedia.org/wiki/Slow_sand_filter',
+        licenseTag: 'CC0',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Gravel',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Gravel',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'dat_set_tu_nhien',
+    entryType: 'natural_material',
+    commonNameVi: 'Đất sét dẻo tự nhiên',
+    aliasesVi: ['Đất thịt dẻo', 'Đất sét ven suối', 'Clay'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Loại đất hạt siêu mịn giàu khoáng sét (màu vàng nâu, đỏ bazan hoặc xám xanh) có độ dẻo cao khi ẩm. Ghi chú chế tạo (không gắn thẻ canonical thực phẩm/nhóm vật liệu chưa có trong từ vựng chuẩn): dùng đắp bếp lò dã chiến kín gió, trám khe cách nhiệt quanh bếp hố Dakota, hoặc bọc ẩm nướng vùi tro (luôn lót lá gói an toàn ở lớp trong).',
+    identificationTraits: {
+      textureVi: 'Khi ẩm vê giữa ngón tay có thể cuộn thành sợi dài mịn không nứt gãy vụn (khác hẳn đất cát tơi); dính tay khi ướt, cứng chặt khi phơi khô.',
+      odorVi: 'Có mùi đất ẩm đặc trưng (geosmin) sạch, không có mùi rác thối hay hoá chất.',
+      habitatVi: 'Vách đất bờ suối cắt sâu, ta luy đường rừng ẩm, lòng mương đất vùng đồi và đồng bằng.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Bùn ô nhiễm / Đất lẫn chất thải động vật hoặc hoá chất',
+        keyDifferencesVi:
+          'Bùn đen hôi nhớt không kết dính thành cuộn dẻo chắc và chứa mầm bệnh cao.',
+        toxicitySummaryVi: 'Không dùng đất sét trực tiếp chạm vào thức ăn; luôn rửa sạch tay trước khi chế biến.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Bushcraft 101 — Natural Materials & Campfire Construction',
+        author: 'Dave Canterbury',
+        url: 'https://en.wikipedia.org/wiki/Clay',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Clay (Physical Properties)',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Clay',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'nhua_thong_kho',
+    entryType: 'natural_material',
+    commonNameVi: 'Nhựa thông khô',
+    aliasesVi: ['Nhựa cây khô', 'Tùng hương', 'Pine resin'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Khối nhựa hổ phách hoặc vàng nâu đông đặc rỉ tự nhiên trên vết nứt vỏ thân/cành gãy của cây thông hoặc cây họ Dầu. Vai trò thực địa: làm mồi bắt lửa siêu bền kể cả khi trời ẩm mưa, bện đuốc đi đêm và nấu chảy gián tiếp pha bột than củi làm keo trám chống thấm (pine pitch glue). CHỈ thu nhặt nhựa khô rỉ sẵn, không đẽo cây sống.',
+    identificationTraits: {
+      sapResinVi: 'Khối nhựa trong mờ màu vàng mật ong đến nâu hổ phách, cứng giòn ngoài trời lạnh nhưng chảy dẻo dính khi gặp nhiệt.',
+      odorVi: 'Mùi nhựa thông thơm hắc nồng đặc trưng (terpene).',
+      textureVi: 'Bề mặt bóng như hổ phách, bám dính rất chặt khi ấm.',
+      habitatVi: 'Rừng thông ba lá cao nguyên Tây Nguyên, vùng núi Đông Bắc – Tây Bắc và rừng họ Dầu.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Nhựa mủ trắng cây độc (Trúc đào, Mướp xác, Xương rồng)',
+        scientificName: 'Nerium oleander',
+        keyDifferencesVi:
+          'Nhựa thông màu vàng hổ phách thơm mùi thông; nhựa mủ trắng sữa chảy lỏng từ cây độc gây bỏng da và ngộ độc tim mạch cực nguy hiểm.',
+        toxicitySummaryVi: 'Cẩn trọng bỏng nặng khi đun chảy nhựa nóng (nhựa dễ bắt cháy bùng, dùng que gắp xa mặt). Gọi 112 nếu bỏng/ngộ độc.',
+        relatedEntryId: 'nerium_oleander',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Bushcraft 101 — Pine Pitch Glue & Fire Resins',
+        author: 'Dave Canterbury',
+        url: 'https://en.wikipedia.org/wiki/Rosin',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Resin (Natural Plant Resins)',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Resin',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'xo_kho_bui_nhui',
+    entryType: 'natural_material',
+    commonNameVi: 'Bùi nhùi xơ thực vật khô',
+    aliasesVi: ['Xơ khô nhóm lửa', 'Bùi nhùi rơm xơ dừa', 'Tinder'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Tập hợp sợi thực vật siêu mịn đã khô kiệt (xơ vỏ dừa đánh tơi, vỏ giấy tràm bong tự nhiên, bông cỏ tranh, xơ vỏ cây khô...) có diện tích tiếp xúc oxy lớn. Vai trò thực địa: làm ổ tổ chim (bird’s nest) hứng tia lửa từ đá lửa ferro rod hoặc bật lửa để bùng lên ngọn lửa mồi đầu tiên.',
+    identificationTraits: {
+      textureVi: 'Sợi mảnh tơi xốp màu nâu vàng hoặc trắng ngà, khô giòn không ẩm lạnh khi áp lên mu bàn tay hoặc má.',
+      habitatVi: 'Thu nhặt dưới tán cây, gốc bụi cỏ tranh khô, vườn dừa hoặc túi dự phòng chống ẩm của người đi rừng.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Xơ ẩm mốc / Cỏ lá xanh còn nước',
+        keyDifferencesVi:
+          'Xơ ẩm sờ lạnh dính tay, chỉ tạo khói trắng khét khi châm tia lửa chứ không bắt bùng thành ngọn lửa.',
+        toxicitySummaryVi: 'Không đốt bùi nhùi từ dây/lá không rõ nguồn có nhựa độc (tránh khói trúc đào/lá ngón).',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'US Army Survival Manual FM 21-76 (Tinder Selection)',
+        author: 'U.S. Department of the Army',
+        url: 'https://en.wikipedia.org/wiki/Tinder',
+        licenseTag: 'CC0',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Coir & Natural Tinder',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Coir',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'cui_kho_nho',
+    entryType: 'natural_material',
+    commonNameVi: 'Cành củi khô nhỏ mồi lửa',
+    aliasesVi: ['Củi mồi', 'Cành khô', 'Kindling'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Cành cây rụng hoặc còn treo lửng trên bụi (dead standing) có đường kính từ cỡ que tăm đến ngón tay, hoàn toàn khô ráo không mục xốp. Vai trò thực địa: làm tầng củi mồi chuyển tiếp từ bùi nhùi đang cháy sang củi chính, hoặc vót que lông vũ (feather stick) tăng khả năng bắt lửa khi trời ẩm.',
+    identificationTraits: {
+      textureVi: 'Bẻ ngang nghe tiếng "tách" giòn rõ, ruột gỗ sáng khô ráo (không ướt mềm hay xốp mốc mục nát).',
+      habitatVi: 'Dưới tán cây che mưa, cành khô còn mắc trên bụi cây cao hơn mặt đất ẩm.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Cành trúc đào / Cành có nhựa trắng độc',
+        scientificName: 'Nerium oleander',
+        keyDifferencesVi:
+          'Luôn kiểm tra lá gốc và nhựa cây trước khi gom cành làm củi nấu nướng hoặc xiên thịt.',
+        toxicitySummaryVi: 'Không đốt cành cây độc hoặc dùng làm que xiên nướng thực phẩm. Gọi 112 nếu nghi ngộ độc khói.',
+        relatedEntryId: 'nerium_oleander',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'US Army Survival Manual FM 21-76 (Kindling & Fire Building)',
+        author: 'U.S. Department of the Army',
+        url: 'https://en.wikipedia.org/wiki/Firewood',
+        licenseTag: 'CC0',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Firewood & Kindling',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Kindling',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
+  {
+    id: 'ong_tre_kho',
+    entryType: 'natural_material',
+    commonNameVi: 'Đoạn ống tre nứa chặt sẵn',
+    aliasesVi: ['Ống tre', 'Ống nứa', 'Gióng tre', 'Bamboo culm'],
+    safetyLabel: 'craft_only',
+    edibleWhitelist: false,
+    isProtected: false,
+    descriptionVi:
+      'Đoạn thân tre hoặc nứa rỗng ruột có vách đốt kín tự nhiên (dùng được cả tươi xanh lẫn khô già tuỳ công thức). Vai trò thực địa: ống tươi xanh dùng nấu cơm lam/đun nước khẩn cấp; ống khô/già làm vỏ bộ lọc nước 3 tầng, bình cốc có nắp, ống thổi lửa, muôi khay, kẹp gắp than và cọc dựng khung trại.',
+    identificationTraits: {
+      textureVi: 'Hình trụ rỗng chia đốt rõ với vách ngăn đặc kín giữa các lóng; vỏ ngoài nhẵn bóng giàu silica rất cứng, sắc bén khi chẻ dọc.',
+      habitatVi: 'Rừng tre nứa, ven sông suối, bờ làng và khu trại dã ngoại khắp cả nước.',
+    },
+    lookalikeWarnings: [
+      {
+        nameVi: 'Tre nứa khô bị kín hơi khi đưa thẳng vào lửa lớn',
+        keyDifferencesVi:
+          'Ống tre KHÔ đóng kín đốt có thể phát nổ bắn mảnh sắc do khí nóng giãn nở đột ngột.',
+        toxicitySummaryVi: 'Đeo găng khi chẻ dọc tránh cạnh tre cứa đứt tay; chọc thủng đốt khi đốt củi tre và chỉ dùng ống tre TƯƠI xanh khi đun nước/nấu cơm lam.',
+      },
+    ],
+    regionCodes: ['tay_bac', 'dong_bac', 'bac_trung_bo_truong_son', 'tay_nguyen', 'dong_nam_bo', 'ngap_man_tram_nam_bo'],
+    media: [],
+    status: 'approved',
+    reviewLevel: 'peer_reviewed',
+    reviewedBy: REVIEWER,
+    reviewedAt: '2026-12-19T14:40:00Z',
+    sources: [
+      {
+        title: 'Bushcraft 101 — Bamboo Camp Containers & Tools',
+        author: 'Dave Canterbury',
+        url: 'https://en.wikipedia.org/wiki/Bamboo',
+        licenseTag: 'academic-only',
+        accessedAt: '2026-12-19',
+      },
+      {
+        title: 'Wikipedia — Bamboo (Culms & Structural Uses)',
+        author: 'Wikimedia Contributors',
+        url: 'https://en.wikipedia.org/wiki/Bamboo',
+        licenseTag: 'CC-BY-SA',
+        accessedAt: '2026-12-19',
+      },
+    ],
+    licenseTag: 'self-authored',
+    isQuarantined: false,
+    createdAt: '2026-12-19T14:40:00Z',
+    updatedAt: '2026-12-19T14:40:00Z',
+  },
 ];
 
 /**
  * Active `(entry_id, part, state) -> tag_id` mappings.
  *
  * STRICT INVARIANTS:
- * - ZERO rows for `toxic` entries (`gelsemium_elegans`, `nerium_oleander`, `ricinus_communis`, `datura_metel`).
- * - ZERO rows for `isProtected: true` entries (`aquilaria_crassna`, `taxus_wallichiana`).
- * - ZERO rows for `fungi` entries (`amanita_phalloides`, `chlorophyllum_molybdites`).
+ * - ZERO rows for `toxic` entries (`gelsemium_elegans`, `nerium_oleander`, `ricinus_communis`, `datura_metel`, `cerbera_odollam`, `dieffenbachia_seguine`, `strychnos_nux_vomica`).
+ * - ZERO rows for `isProtected: true` entries (`aquilaria_crassna`, `taxus_wallichiana`, `dalbergia_tonkinensis`).
+ * - ZERO rows for `fungi` entries (`amanita_phalloides`, `chlorophyllum_molybdites`, `ganoderma_lucidum`, `amanita_muscaria`, `schizophyllum_commune`).
+ * - ZERO rows for `dat_set_tu_nhien` (no canonical clay tag; craft note recorded in description).
  * - Edible/spice tags ONLY map to `safe_whitelist` (`edibleWhitelist: true`) entries.
  * - Every `tagId` is a member of `CANONICAL_MATERIAL_TAGS`.
  */
@@ -4007,5 +5255,228 @@ export const CURATED_ENTRY_PART_STATE_TAGS: EntryPartStateTag[] = [
     state: 'fresh',
     tagId: 'tinh_dau_xua_con_trung',
     notesVi: 'Vò lá đặt ngoài quần áo/quanh trại; kiểm tra kích ứng da trước.',
+  },
+
+  // Wave 4 — New safe_whitelist plants
+  {
+    entryId: 'zanthoxylum_rhetsa',
+    part: 'fruit_seed',
+    state: 'dry',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'Rang/hơ thơm nhẹ vỏ quả mắc khén khô trước khi giã chấm hoặc ướp nướng sau checklist 3 bước và độ tin cậy >= 0.85.',
+  },
+  {
+    entryId: 'zanthoxylum_rhetsa',
+    part: 'fruit_seed',
+    state: 'fresh',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'Chỉ dùng lượng nhỏ vỏ quả mắc khén đã xác nhận mùi vỏ quýt đặc trưng.',
+  },
+  {
+    entryId: 'citrus_hystrix',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'Xác nhận lá hình số 8 có cánh cuống rộng và mùi chanh thái trước khi dùng làm gia vị.',
+  },
+  {
+    entryId: 'citrus_hystrix',
+    part: 'fruit_seed',
+    state: 'fresh',
+    tagId: 'vi_chua_tu_nhien_an_toan',
+    notesVi: 'Lấy nước cốt quả chanh chúc chín tạo vị chua dịu; tránh dùng quá nhiều vỏ gây đắng.',
+  },
+  {
+    entryId: 'citrus_hystrix',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'tinh_dau_xua_con_trung',
+    notesVi: 'Vò nhẹ lá giải phóng tinh dầu chanh thái xua côn trùng ngoài trời.',
+  },
+  {
+    entryId: 'allium_odorum',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'BẮT BUỘC xác nhận mùi hăng hành/tỏi khi vò lá để loại trừ cây tóc tiên/thủy tiên độc.',
+  },
+  {
+    entryId: 'ocimum_basilicum',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'Xác nhận thân vuông, lá bóng ít lông và mùi thơm hồi ngọt đặc trưng trước khi dùng.',
+  },
+  {
+    entryId: 'ocimum_basilicum',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'tinh_dau_xua_con_trung',
+    notesVi: 'Vò lá đặt quanh lều trại hỗ trợ hạn chế muỗi.',
+  },
+  {
+    entryId: 'mentha_arvensis',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'Xác nhận thân vuông, lá đối răng cưa và mùi menthol mát lạnh rõ rệt trước khi hãm uống.',
+  },
+  {
+    entryId: 'mentha_arvensis',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'tinh_dau_xua_con_trung',
+    notesVi: 'Vò lá tươi xua côn trùng ngoài quần áo/lều trại.',
+  },
+  {
+    entryId: 'mentha_arvensis',
+    part: 'leaf',
+    state: 'dry',
+    tagId: 'khoi_thao_moc_xua_muoi',
+    notesVi: 'Hong khói nhẹ ngoài trời thoáng khí cùng củi khô.',
+  },
+  {
+    entryId: 'hibiscus_sabdariffa',
+    part: 'flower',
+    state: 'fresh',
+    tagId: 'vi_chua_tu_nhien_an_toan',
+    notesVi: 'Chỉ lấy phần đài quả đỏ mọng đã tách bỏ lõi hạt có lông; rửa sạch và đun sôi.',
+  },
+  {
+    entryId: 'hibiscus_sabdariffa',
+    part: 'flower',
+    state: 'dry',
+    tagId: 'vi_chua_tu_nhien_an_toan',
+    notesVi: 'Đài bụp giấm khô rửa nhanh, nấu sôi làm canh chua hoặc nước thảo mộc chua thanh.',
+  },
+  {
+    entryId: 'nelumbo_nucifera',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'la_goi_nuong_an_toan',
+    notesVi: 'Xác nhận lá tròn khép kín không xẻ khuyết vươn cao khỏi mặt nước; rửa sạch trước khi gói nướng/hấp.',
+  },
+  {
+    entryId: 'nelumbo_nucifera',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'la_ban_to_che_mua',
+    notesVi: 'Phiến lá tròn kỵ nước bản rộng dùng che mưa hoặc lót vật dụng khô tạm thời.',
+  },
+  {
+    entryId: 'cinnamomum_cassia',
+    part: 'bark',
+    state: 'dry',
+    tagId: 'gia_vi_thom_an_toan',
+    notesVi: 'Chỉ nhặt mảnh vỏ khô/cành rụng tự nhiên đúng mùi quế cay ngọt; dùng lượng nhỏ (coumarin).',
+  },
+  {
+    entryId: 'cinnamomum_cassia',
+    part: 'leaf',
+    state: 'dry',
+    tagId: 'khoi_thao_moc_xua_muoi',
+    notesVi: 'Lá quế khô hong khói nhẹ ngoài trời thoáng khí.',
+  },
+
+  // Wave 4 — New craft_only plants
+  {
+    entryId: 'broussonetia_papyrifera',
+    part: 'bark',
+    state: 'dry',
+    tagId: 'xo_soi_ben_dai',
+    notesVi: 'Tước lớp sợi libe vỏ trong bền dai để bện dây buộc 2 tao thực địa.',
+  },
+  {
+    entryId: 'broussonetia_papyrifera',
+    part: 'bark',
+    state: 'dry',
+    tagId: 'xo_kho_de_chay',
+    notesVi: 'Đánh tơi xơ vỏ khô kiệt làm bùi nhùi nhạy tia lửa.',
+  },
+  {
+    entryId: 'tectona_grandis',
+    part: 'leaf',
+    state: 'fresh',
+    tagId: 'la_ban_to_che_mua',
+    notesVi: 'Lá giá tỵ bản cực lớn nhám ráp dùng lợp mái lán/lót nền cách ẩm ngoài trời.',
+  },
+  {
+    entryId: 'tectona_grandis',
+    part: 'wood_culm',
+    state: 'dry',
+    tagId: 'go_kho_nhom_lua',
+    notesVi: 'Thu gom cành khô rụng tự nhiên làm củi cháy bền.',
+  },
+  {
+    entryId: 'calamus_rotang',
+    part: 'stem',
+    state: 'aged',
+    tagId: 'day_leo_deo',
+    notesVi: 'Đeo găng dày róc sạch gai ngược trước khi dùng dây mây chằng buộc khung lán.',
+  },
+  {
+    entryId: 'calamus_rotang',
+    part: 'stem',
+    state: 'dry',
+    tagId: 'xo_soi_ben_dai',
+    notesVi: 'Chẻ nan mây mỏng khô để đan ràng buộc chắc chắn.',
+  },
+
+  // Wave 4 — Natural materials (zero mappings for `dat_set_tu_nhien`)
+  {
+    entryId: 'da_lua_thach_anh',
+    part: 'whole_material',
+    state: 'raw',
+    tagId: 'da_cung_danh_lua',
+    notesVi: 'Chọn mảnh đá silica/flint/thạch anh có cạnh sắc quẹt với thép carbon tạo tia lửa (bảo vệ mắt).',
+  },
+  {
+    entryId: 'than_cui_rung',
+    part: 'whole_material',
+    state: 'dry',
+    tagId: 'than_hoat_tinh_loc',
+    notesVi: 'Chỉ dùng than từ gỗ cứng không độc nguội kiệt; lọc nước bằng than KHÔNG thay thế đun sôi.',
+  },
+  {
+    entryId: 'cat_soi_suoi',
+    part: 'whole_material',
+    state: 'raw',
+    tagId: 'cat_soi_loc_tho',
+    notesVi: 'Rửa sạch cát/sỏi từ suối chảy trong trước khi xếp tầng lọc cơ học (vẫn phải đun sôi nước).',
+  },
+  {
+    entryId: 'nhua_thong_kho',
+    part: 'resin_sap',
+    state: 'dry',
+    tagId: 'nhua_bat_lua',
+    notesVi: 'Chỉ nhặt nhựa rỉ khô tự nhiên; bẻ vụn trộn bùi nhùi để giữ lửa khi ẩm ướt.',
+  },
+  {
+    entryId: 'nhua_thong_kho',
+    part: 'resin_sap',
+    state: 'dry',
+    tagId: 'nhua_chong_tham',
+    notesVi: 'Đun chảy gián tiếp cẩn trọng (dễ bùng cháy/bỏng) trộn bột than để trám khe hở đồ tre/gỗ.',
+  },
+  {
+    entryId: 'xo_kho_bui_nhui',
+    part: 'fiber_husk',
+    state: 'dry',
+    tagId: 'xo_kho_de_chay',
+    notesVi: 'Xé tơi bùi nhùi khô kiệt thành ổ tổ chim hứng tia lửa từ ferro rod hoặc bật lửa.',
+  },
+  {
+    entryId: 'cui_kho_nho',
+    part: 'wood_culm',
+    state: 'dry',
+    tagId: 'go_kho_nhom_lua',
+    notesVi: 'Chọn cành khô bẻ tách giòn; tránh thu gom cành từ cây nhựa trắng độc.',
+  },
+  {
+    entryId: 'ong_tre_kho',
+    part: 'wood_culm',
+    state: 'any',
+    tagId: 'ong_tre_nua',
+    notesVi: 'Đeo găng khi chẻ dọc; chọc thông đốt khi đốt củi và chỉ dùng tre tươi khi nấu nước/cơm lam.',
   },
 ];

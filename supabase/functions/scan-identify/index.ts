@@ -1,22 +1,26 @@
 /**
- * Supabase Edge Function proxy: POST /functions/v1/scan-identify (SPEC-01).
+ * Supabase Edge Function proxy: POST /functions/v1/scan-identify (SPEC-01 + Multi-Domain).
  *
  * Deno-compatible pure TypeScript handler with zero hardcoded secrets.
  * Routing:
- *   - Plant flow (organHint !== 'whole_material'):
- *       Pl@ntNet v2 -> Plant.id v3 fallback (or optional BIOCLIP_HARNESS_URL)
+ *   - Plant / Fungi flow (default or plant organHint):
+ *       Pl@ntNet v2 -> Plant.id v3 -> optional Mushroom.id v1 fungi double-check -> BIOCLIP_HARNESS_URL
  *   - Natural material flow (organHint === 'whole_material'):
- *       Gemini Vision strict JSON enum (zero free-text survival/recipe advice)
+ *       Gemini Vision closed enum -> HuggingFace Inference Router -> BIOCLIP_HARNESS_URL (OpenCLIP)
+ *   - Outdoor gear / tool flow (organHint === 'gear_tool'):
+ *       Gemini Vision closed gear enum -> HuggingFace Inference Router -> BIOCLIP_HARNESS_URL (OpenCLIP)
  *
  * All raw candidates MUST pass `evaluateScanSafetyGates` from @app-sinhton/core.
  */
 
 import {
   assertExifStripped,
+  CANONICAL_GEAR_IDS,
   decodeBase64ToBytes,
   evaluateScanSafetyGates,
   ExifNotStrippedError,
   SAFETY_THRESHOLDS,
+  type CanonicalGearId,
   type CatalogEntry,
   type RawScanCandidate,
   type ScanOrganHint,
@@ -42,6 +46,7 @@ export const MATERIAL_CATEGORY_SLUGS = [
 
 export type MaterialCategorySlug = (typeof MATERIAL_CATEGORY_SLUGS)[number];
 const MATERIAL_SLUG_SET = new Set<string>(MATERIAL_CATEGORY_SLUGS);
+const GEAR_ID_SET = new Set<string>(CANONICAL_GEAR_IDS);
 
 const FUNGI_TAXON_KEYWORDS = [
   'fungi',
@@ -63,13 +68,14 @@ const FUNGI_TAXON_KEYWORDS = [
 
 const MAX_BODY_BYTES = 5_242_880; // 5 MB
 const MAX_IMAGE_BYTES = 1_572_864; // 1.5 MB
-const MODEL_PROMPT_VERSION = 'v1.0';
+const MODEL_PROMPT_VERSION = 'v2.0';
 
 export interface ScanCacheRecord {
   imageSha256: string;
   provider: ScanProvider;
   resolution: ScanResponse['resolution'];
   matchedEntryId?: string;
+  matchedGearId?: CanonicalGearId;
   materialCategorySlug?: string;
   confidence: number;
   candidates: RawScanCandidate[];
@@ -83,7 +89,10 @@ export interface ScanEdgeDeps {
   getApprovedEntries: () => Promise<CatalogEntry[]>;
   getCache: (cacheKey: string) => Promise<ScanCacheRecord | null>;
   setCache: (record: ScanCacheRecord) => Promise<void>;
-  checkRateLimit: (clientId: string, ipHash: string) => Promise<{ allowed: boolean; retryAfterSeconds?: number }>;
+  checkRateLimit: (
+    clientId: string,
+    ipHash: string,
+  ) => Promise<{ allowed: boolean; retryAfterSeconds?: number }>;
   now?: () => Date;
   randomId?: () => string;
 }
@@ -141,7 +150,11 @@ async function sha256Hex(input: Uint8Array | string): Promise<string> {
     .join('');
 }
 
-function jsonResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
+function jsonResponse(
+  body: unknown,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -180,7 +193,10 @@ async function callPlantNet(
   bytes: Uint8Array,
   mimeType: ScanRequest['mimeType'],
   organHint?: ScanOrganHint,
-): Promise<{ candidates: Array<{ scientificName: string; confidence: number }>; detectedFungi: boolean }> {
+): Promise<{
+  candidates: Array<{ scientificName: string; confidence: number }>;
+  detectedFungi: boolean;
+}> {
   const project = deps.getEnv('PLANTNET_PROJECT') ?? 'all';
   const url = `https://my-api.plantnet.org/v2/identify/${encodeURIComponent(project)}?api-key=${encodeURIComponent(apiKey)}&lang=vi&nb-results=5`;
 
@@ -216,7 +232,10 @@ async function callPlantId(
   deps: ScanEdgeDeps,
   apiKey: string,
   imageBase64: string,
-): Promise<{ candidates: Array<{ scientificName: string; confidence: number }>; detectedFungi: boolean }> {
+): Promise<{
+  candidates: Array<{ scientificName: string; confidence: number }>;
+  detectedFungi: boolean;
+}> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8_000);
   try {
@@ -233,7 +252,9 @@ async function callPlantId(
           suggestions?: Array<{
             name?: string;
             probability?: number;
-            details?: { taxonomy?: { kingdom?: string; phylum?: string; class?: string; order?: string } };
+            details?: {
+              taxonomy?: { kingdom?: string; phylum?: string; class?: string; order?: string };
+            };
           }>;
         };
       };
@@ -258,12 +279,52 @@ async function callPlantId(
   }
 }
 
+/**
+ * Kindwise Mushroom.id v1 safety sentinel (Rule 3): used strictly to detect/block
+ * wild fungi via `result.is_mushroom` — NEVER reads/exposes `details.edibility`
+ * or `description_gpt` and NEVER unlocks `food_spice`.
+ */
+async function callMushroomIdSafetyCheck(
+  deps: ScanEdgeDeps,
+  apiKey: string,
+  imageBase64: string,
+): Promise<{ detectedFungi: boolean; topProbability: number }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 7_000);
+  try {
+    const res = await deps.fetchImpl('https://mushroom.kindwise.com/api/v1/identification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Api-Key': apiKey },
+      body: JSON.stringify({ images: [imageBase64], similar_images: false }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`MUSHROOM_ID_HTTP_${res.status}`);
+    const data = (await res.json()) as {
+      result?: {
+        is_mushroom?: { binary?: boolean; probability?: number };
+      };
+    };
+    const isMushroom = data.result?.is_mushroom;
+    const prob = typeof isMushroom?.probability === 'number' ? isMushroom.probability : 0;
+    return {
+      detectedFungi: isMushroom?.binary === true || prob >= 0.65,
+      topProbability: prob,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function callGeminiMaterialEnum(
   deps: ScanEdgeDeps,
   apiKey: string,
   imageBase64: string,
   mimeType: ScanRequest['mimeType'],
-): Promise<{ materialCategorySlug: MaterialCategorySlug; confidence: number; detectedFungi: boolean }> {
+): Promise<{
+  materialCategorySlug: MaterialCategorySlug;
+  confidence: number;
+  detectedFungi: boolean;
+}> {
   const model = deps.getEnv('GEMINI_VISION_MODEL') ?? 'gemini-2.0-flash';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
@@ -320,10 +381,8 @@ async function callGeminiMaterialEnum(
       return { materialCategorySlug: 'unknown_material', confidence: 0, detectedFungi: false };
     }
 
-    // Strict closed-schema enforcement (Rule 1: reject any unexpected free-text keys)
     const allowedKeys = new Set(['materialCategorySlug', 'confidence', 'detectedDomain']);
-    const keys = Object.keys(parsed);
-    if (keys.some((k) => !allowedKeys.has(k))) {
+    if (Object.keys(parsed).some((k) => !allowedKeys.has(k))) {
       return { materialCategorySlug: 'unknown_material', confidence: 0, detectedFungi: false };
     }
 
@@ -353,14 +412,191 @@ async function callGeminiMaterialEnum(
   }
 }
 
+async function callGeminiGearEnum(
+  deps: ScanEdgeDeps,
+  apiKey: string,
+  imageBase64: string,
+  mimeType: ScanRequest['mimeType'],
+): Promise<{
+  matchedGearId?: CanonicalGearId;
+  confidence: number;
+  detectedFungi: boolean;
+}> {
+  const model = deps.getEnv('GEMINI_VISION_MODEL') ?? 'gemini-2.0-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const gearEnum = [...CANONICAL_GEAR_IDS, 'unknown_gear'] as const;
+  const payload = {
+    systemInstruction: {
+      parts: [
+        {
+          text: 'Identify the outdoor camping/bushcraft gear item strictly into the closed JSON enum schema. Never generate survival advice, recipes, or free-text explanations. If wild fungi/mushrooms appear, set detectedFungi=true and gearId="unknown_gear". If unclear or not listed, set gearId="unknown_gear" with confidence < 0.45.',
+        },
+      ],
+    },
+    contents: [
+      {
+        parts: [
+          { inlineData: { mimeType, data: imageBase64 } },
+          { text: 'Return only the schema JSON.' },
+        ],
+      },
+    ],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: 128,
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        required: ['gearId', 'confidence', 'detectedFungi'],
+        properties: {
+          gearId: { type: 'STRING', enum: [...gearEnum] },
+          confidence: { type: 'NUMBER' },
+          detectedFungi: { type: 'BOOLEAN' },
+        },
+      },
+    },
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const res = await deps.fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`GEMINI_HTTP_${res.status}`);
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      return { confidence: 0, detectedFungi: false };
+    }
+
+    const allowedKeys = new Set(['gearId', 'confidence', 'detectedFungi']);
+    if (Object.keys(parsed).some((k) => !allowedKeys.has(k))) {
+      return { confidence: 0, detectedFungi: false };
+    }
+
+    const gearId = parsed.gearId;
+    const confidence = parsed.confidence;
+    const detectedFungi = parsed.detectedFungi === true;
+    if (
+      typeof gearId !== 'string' ||
+      typeof confidence !== 'number' ||
+      !Number.isFinite(confidence) ||
+      confidence < 0 ||
+      confidence > 1
+    ) {
+      return { confidence: 0, detectedFungi };
+    }
+
+    return {
+      matchedGearId:
+        !detectedFungi && GEAR_ID_SET.has(gearId) ? (gearId as CanonicalGearId) : undefined,
+      confidence,
+      detectedFungi,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callHuggingFaceVlmEnum<T extends string>(
+  deps: ScanEdgeDeps,
+  token: string,
+  imageBase64: string,
+  mimeType: ScanRequest['mimeType'],
+  fieldName: 'materialCategorySlug' | 'gearId',
+  allowedValues: readonly T[],
+): Promise<{ value?: T; confidence: number; detectedFungi: boolean }> {
+  const model = deps.getEnv('HF_VISION_MODEL') ?? 'Qwen/Qwen3-VL-8B-Instruct';
+  const url = 'https://router.huggingface.co/v1/chat/completions';
+  const enumList = allowedValues.join(', ');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  try {
+    const res = await deps.fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_tokens: 128,
+        response_format: { type: 'json_object' },
+        messages: [
+          {
+            role: 'system',
+            content: `Return ONLY valid JSON with exact keys {"${fieldName}": one of [${enumList}], "confidence": number 0..1, "detectedFungi": boolean}. Never include explanations, recipes, or edibility advice.`,
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: 'Classify strictly into the allowed JSON enum.' },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${mimeType};base64,${imageBase64}` },
+              },
+            ],
+          },
+        ],
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error(`HF_ROUTER_HTTP_${res.status}`);
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const rawText = data.choices?.[0]?.message?.content ?? '';
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      return { confidence: 0, detectedFungi: false };
+    }
+    const allowedKeys = new Set([fieldName, 'confidence', 'detectedFungi']);
+    if (Object.keys(parsed).some((k) => !allowedKeys.has(k))) {
+      return { confidence: 0, detectedFungi: false };
+    }
+    const val = parsed[fieldName];
+    const conf = parsed.confidence;
+    const detectedFungi = parsed.detectedFungi === true || val === 'suspected_fungi';
+    if (
+      typeof val !== 'string' ||
+      !allowedValues.includes(val as T) ||
+      typeof conf !== 'number' ||
+      !Number.isFinite(conf) ||
+      conf < 0 ||
+      conf > 1
+    ) {
+      return { confidence: 0, detectedFungi };
+    }
+    return { value: val as T, confidence: conf, detectedFungi };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function callOptionalBioClipHarness(
   deps: ScanEdgeDeps,
   harnessUrl: string,
   imageBase64: string,
   organHint?: ScanOrganHint,
 ): Promise<{
+  provider: ScanProvider;
   candidates: RawScanCandidate[];
   detectedFungi: boolean;
+  matchedGearId?: CanonicalGearId;
+  gearConfidence?: number;
   materialCategorySlug?: string;
   materialConfidence?: number;
 }> {
@@ -376,19 +612,38 @@ async function callOptionalBioClipHarness(
     if (!res.ok) throw new Error(`BIOCLIP_HARNESS_HTTP_${res.status}`);
     const data = (await res.json()) as {
       ok?: boolean;
+      provider?: ScanProvider;
       detectedFungi?: boolean;
+      matchedGearId?: CanonicalGearId | null;
+      gearConfidence?: number;
       materialCategorySlug?: string;
       materialConfidence?: number;
-      candidates?: Array<{ entryId?: string; confidence?: number }>;
+      candidates?: Array<{
+        entryId?: string;
+        matchedGearId?: CanonicalGearId;
+        materialCategorySlug?: string;
+        confidence?: number;
+        provider?: ScanProvider;
+      }>;
     };
     if (!data.ok) throw new Error('BIOCLIP_HARNESS_ERROR');
+    const provider: ScanProvider =
+      data.provider ??
+      (organHint === 'gear_tool' || organHint === 'whole_material'
+        ? 'openclip_vision'
+        : 'local_model_harness');
     return {
+      provider,
       candidates: (data.candidates ?? []).map((c) => ({
         entryId: c.entryId,
+        matchedGearId: c.matchedGearId,
+        materialCategorySlug: c.materialCategorySlug,
         confidence: typeof c.confidence === 'number' ? c.confidence : 0,
-        provider: 'local_model_harness',
+        provider: c.provider ?? provider,
       })),
       detectedFungi: data.detectedFungi === true,
+      matchedGearId: data.matchedGearId ?? undefined,
+      gearConfidence: data.gearConfidence,
       materialCategorySlug: data.materialCategorySlug,
       materialConfidence: data.materialConfidence,
     };
@@ -419,7 +674,10 @@ function mapSciCandidatesToEntries(
     .filter((x): x is RawScanCandidate => x !== null);
 }
 
-export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps): Promise<Response> {
+export async function handleScanIdentifyRequest(
+  req: Request,
+  deps: ScanEdgeDeps,
+): Promise<Response> {
   const requestId = deps.randomId ? deps.randomId() : crypto.randomUUID();
   const now = deps.now ? deps.now() : new Date();
 
@@ -473,19 +731,34 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
   }
 
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) {
-    return buildError(requestId, 413, 'PAYLOAD_TOO_LARGE', 'Dung lượng ảnh vượt quá giới hạn 1.5 MB.');
+    return buildError(
+      requestId,
+      413,
+      'PAYLOAD_TOO_LARGE',
+      'Dung lượng ảnh vượt quá giới hạn 1.5 MB.',
+    );
   }
   if (!hasValidMagicBytes(bytes, body.mimeType)) {
-    return buildError(requestId, 400, 'INVALID_REQUEST', 'Tệp ảnh không khớp định dạng khai báo.');
+    return buildError(
+      requestId,
+      400,
+      'INVALID_REQUEST',
+      'Tệp ảnh không khớp định dạng khai báo.',
+    );
   }
 
-  const routingMode = body.organHint === 'whole_material' ? 'material' : 'plant';
+  const routingMode =
+    body.organHint === 'gear_tool'
+      ? 'gear'
+      : body.organHint === 'whole_material'
+        ? 'material'
+        : 'plant';
   const imgHash = await sha256Hex(bytes);
   const cacheKey = await sha256Hex(
-    `v1|${routingMode}|${MODEL_PROMPT_VERSION}|${body.organHint ?? 'auto'}:${imgHash}`,
+    `v2|${routingMode}|${MODEL_PROMPT_VERSION}|${body.organHint ?? 'auto'}:${imgHash}`,
   );
 
-  // Load approved catalog entries (always re-evaluated even on cache hit!)
+  // Always load approved catalog entries and re-evaluate safety gates even on cache hit
   const approvedEntries = await deps.getApprovedEntries();
   const entriesById = new Map(approvedEntries.map((e) => [e.id, e]));
   const entriesBySci = new Map<string, CatalogEntry>();
@@ -495,16 +768,18 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
     }
   }
 
-  // 1. Check scan_cache first (does NOT consume upstream rate limit)
   const cached = await deps.getCache(cacheKey);
   if (cached && new Date(cached.expiresAt).getTime() > now.getTime()) {
     const safeResp = evaluateScanSafetyGates({
       requestId,
       imageSha256: cacheKey,
       provider: cached.provider,
+      organHint: body.organHint,
       candidates: cached.candidates,
       catalogEntriesById: entriesById,
       detectedFungi: cached.detectedFungi,
+      matchedGearId: cached.matchedGearId,
+      gearConfidence: cached.matchedGearId ? cached.confidence : undefined,
       materialCategorySlug: cached.materialCategorySlug,
       materialConfidence: cached.materialCategorySlug ? cached.confidence : undefined,
       cacheHit: true,
@@ -513,7 +788,6 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
     return jsonResponse(safeResp, 200);
   }
 
-  // 2. Enforce persistent rate limit before upstream provider call
   const limit = await deps.checkRateLimit(clientId, ipHash);
   if (!limit.allowed) {
     return buildError(
@@ -528,33 +802,107 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
   let provider: ScanProvider = 'local_model_harness';
   let candidates: RawScanCandidate[] = [];
   let detectedFungi = false;
+  let matchedGearId: CanonicalGearId | undefined;
+  let gearConfidence: number | undefined;
   let materialCategorySlug: string | undefined;
   let materialConfidence: number | undefined;
 
   const harnessUrl = deps.getEnv('BIOCLIP_HARNESS_URL');
   const plantNetKey = deps.getEnv('PLANTNET_API_KEY');
   const plantIdKey = deps.getEnv('PLANT_ID_API_KEY');
+  const mushroomIdKey = deps.getEnv('MUSHROOM_ID_API_KEY');
   const geminiKey = deps.getEnv('GEMINI_API_KEY');
+  const hfToken = deps.getEnv('HF_API_TOKEN');
   const enableLowConfFallback = deps.getEnv('ENABLE_LOW_CONF_FALLBACK') === 'true';
 
   try {
-    if (routingMode === 'material') {
+    if (routingMode === 'gear') {
+      if (geminiKey) {
+        provider = 'gemini_vision';
+        const gem = await callGeminiGearEnum(deps, geminiKey, body.imageBase64, body.mimeType);
+        matchedGearId = gem.matchedGearId;
+        gearConfidence = gem.confidence;
+        detectedFungi = gem.detectedFungi;
+      } else if (hfToken) {
+        provider = 'huggingface_router';
+        const gearEnum = [...CANONICAL_GEAR_IDS, 'unknown_gear'] as const;
+        const pred = await callHuggingFaceVlmEnum(
+          deps,
+          hfToken,
+          body.imageBase64,
+          body.mimeType,
+          'gearId',
+          gearEnum,
+        );
+        detectedFungi = pred.detectedFungi;
+        gearConfidence = pred.confidence;
+        if (!detectedFungi && pred.value && GEAR_ID_SET.has(pred.value)) {
+          matchedGearId = pred.value as CanonicalGearId;
+          candidates = [
+            {
+              matchedGearId,
+              confidence: pred.confidence,
+              provider: 'huggingface_router',
+            },
+          ];
+        }
+      } else if (harnessUrl) {
+        const local = await callOptionalBioClipHarness(deps, harnessUrl, body.imageBase64, 'gear_tool');
+        provider = local.provider;
+        matchedGearId = local.matchedGearId;
+        gearConfidence = local.gearConfidence;
+        candidates = local.candidates;
+        detectedFungi = local.detectedFungi;
+      } else {
+        return buildError(
+          requestId,
+          503,
+          'PROVIDER_UNAVAILABLE',
+          'Dịch vụ nhận diện dụng cụ chưa được cấu hình.',
+        );
+      }
+    } else if (routingMode === 'material') {
       if (geminiKey) {
         provider = 'gemini_vision';
         const gem = await callGeminiMaterialEnum(deps, geminiKey, body.imageBase64, body.mimeType);
         materialCategorySlug = gem.materialCategorySlug;
         materialConfidence = gem.confidence;
         detectedFungi = gem.detectedFungi;
+      } else if (hfToken) {
+        provider = 'huggingface_router';
+        const pred = await callHuggingFaceVlmEnum(
+          deps,
+          hfToken,
+          body.imageBase64,
+          body.mimeType,
+          'materialCategorySlug',
+          MATERIAL_CATEGORY_SLUGS,
+        );
+        detectedFungi = pred.detectedFungi;
+        materialCategorySlug = pred.detectedFungi ? 'suspected_fungi' : (pred.value ?? 'unknown_material');
+        materialConfidence = pred.confidence;
       } else if (harnessUrl) {
-        provider = 'local_model_harness';
-        const local = await callOptionalBioClipHarness(deps, harnessUrl, body.imageBase64, 'whole_material');
+        const local = await callOptionalBioClipHarness(
+          deps,
+          harnessUrl,
+          body.imageBase64,
+          'whole_material',
+        );
+        provider = local.provider;
         materialCategorySlug = local.materialCategorySlug;
         materialConfidence = local.materialConfidence;
+        candidates = local.candidates;
         detectedFungi = local.detectedFungi;
       } else {
-        return buildError(requestId, 503, 'PROVIDER_UNAVAILABLE', 'Dịch vụ phân loại vật liệu chưa được cấu hình.');
+        return buildError(
+          requestId,
+          503,
+          'PROVIDER_UNAVAILABLE',
+          'Dịch vụ phân loại vật liệu chưa được cấu hình.',
+        );
       }
     } else {
+      // Biological species flow (plant / fungi)
       let resolved = false;
       if (plantNetKey) {
         try {
@@ -563,7 +911,12 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
           detectedFungi = pn.detectedFungi;
           candidates = mapSciCandidatesToEntries(pn.candidates, entriesBySci, 'plantnet');
           const topScore = pn.candidates[0]?.confidence ?? 0;
-          if (!detectedFungi && enableLowConfFallback && plantIdKey && topScore < SAFETY_THRESHOLDS.UNIDENTIFIED_MAX) {
+          if (
+            !detectedFungi &&
+            enableLowConfFallback &&
+            plantIdKey &&
+            topScore < SAFETY_THRESHOLDS.UNIDENTIFIED_MAX
+          ) {
             resolved = false;
           } else {
             resolved = true;
@@ -585,9 +938,28 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
         }
       }
 
+      // Dedicated Mushroom.id v1 safety double-check when configured (Rule 3)
+      if (!detectedFungi && mushroomIdKey && (resolved || candidates.length === 0)) {
+        try {
+          const mush = await callMushroomIdSafetyCheck(deps, mushroomIdKey, body.imageBase64);
+          if (mush.detectedFungi) {
+            detectedFungi = true;
+            provider = 'mushroom_id';
+            resolved = true;
+          }
+        } catch {
+          // Non-fatal fallback; downstream BioCLIP sentinel still guards fungi
+        }
+      }
+
       if (!resolved && harnessUrl) {
-        provider = 'local_model_harness';
-        const local = await callOptionalBioClipHarness(deps, harnessUrl, body.imageBase64, body.organHint);
+        const local = await callOptionalBioClipHarness(
+          deps,
+          harnessUrl,
+          body.imageBase64,
+          body.organHint,
+        );
+        provider = local.provider;
         detectedFungi = local.detectedFungi;
         candidates = local.candidates;
         resolved = true;
@@ -615,18 +987,20 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
     requestId,
     imageSha256: cacheKey,
     provider,
+    organHint: body.organHint,
     candidates,
     catalogEntriesById: entriesById,
     detectedFungi,
+    matchedGearId,
+    gearConfidence,
     materialCategorySlug,
     materialConfidence,
     cacheHit: false,
     analyzedAt: now.toISOString(),
   });
 
-  // Cache raw recognition signal with TTL per SPEC-01 §3.3 (no raw image bytes stored)
   const ttlSeconds =
-    routingMode === 'material'
+    routingMode === 'material' || routingMode === 'gear'
       ? 1_209_600
       : safeResponse.confidence >= SAFETY_THRESHOLDS.UNIDENTIFIED_MAX
         ? 2_592_000
@@ -637,6 +1011,7 @@ export async function handleScanIdentifyRequest(req: Request, deps: ScanEdgeDeps
     provider,
     resolution: safeResponse.resolution,
     matchedEntryId: safeResponse.matchedEntryId,
+    matchedGearId: safeResponse.matchedGearId,
     materialCategorySlug: safeResponse.materialCategorySlug,
     confidence: safeResponse.confidence,
     candidates,

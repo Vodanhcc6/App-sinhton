@@ -263,4 +263,88 @@ describe('evaluateScanSafetyGates', () => {
     assert.equal(mat.materialCategorySlug, 'hard_sparking_stone');
     assert.equal(mat.foodSpiceAllowed, false);
   });
+
+  it('supports gear_tool matching >= 0.65 while keeping foodSpiceAllowed=false and honoring fungi hard-block', () => {
+    const low = evaluateScanSafetyGates({
+      requestId: 'g1',
+      imageSha256: 'h',
+      provider: 'openclip_vision',
+      organHint: 'gear_tool',
+      matchedGearId: 'dao_gam',
+      gearConfidence: 0.55,
+      candidates: [{ matchedGearId: 'dao_gam', confidence: 0.55, provider: 'openclip_vision' }],
+      catalogEntriesById: ENTRIES,
+    });
+    assert.equal(low.resolution, 'low_confidence');
+    assert.equal(low.matchedGearId, undefined);
+    assert.equal(low.foodSpiceAllowed, false);
+    assert.equal(low.requiresManualPartStateSelection, true);
+
+    const matched = evaluateScanSafetyGates({
+      requestId: 'g2',
+      imageSha256: 'h',
+      provider: 'openclip_vision',
+      organHint: 'gear_tool',
+      matchedGearId: 'da_lua',
+      gearConfidence: 0.88,
+      candidates: [{ matchedGearId: 'da_lua', confidence: 0.88, provider: 'openclip_vision' }],
+      catalogEntriesById: ENTRIES,
+    });
+    assert.equal(matched.resolution, 'matched');
+    assert.equal(matched.matchedGearId, 'da_lua');
+    assert.equal(matched.foodSpiceAllowed, false);
+    assert.equal(matched.emergencyNumber, '112');
+    assert.ok(matched.disclaimerVi.includes('học thuật'));
+
+    const fungiInGear = evaluateScanSafetyGates({
+      requestId: 'g3',
+      imageSha256: 'h',
+      provider: 'openclip_vision',
+      organHint: 'gear_tool',
+      detectedFungi: true,
+      matchedGearId: 'dao_gam',
+      gearConfidence: 0.9,
+      candidates: [{ matchedGearId: 'dao_gam', confidence: 0.9, provider: 'openclip_vision' }],
+      catalogEntriesById: ENTRIES,
+    });
+    assert.equal(fungiInGear.resolution, 'blocked_fungi');
+    assert.equal(fungiInGear.matchedGearId, undefined);
+    assert.equal(fungiInGear.foodSpiceAllowed, false);
+  });
+
+  it('matches approved natural_material entries with foodSpiceAllowed=false and verification warning', () => {
+    const withMaterial = new Map(ENTRIES);
+    withMaterial.set(
+      'da_lua_thach_anh',
+      makeEntry({
+        id: 'da_lua_thach_anh',
+        commonNameVi: 'Đá lửa / thạch anh',
+        entryType: 'natural_material',
+        safetyLabel: 'craft_only',
+        edibleWhitelist: false,
+      }),
+    );
+    const res = evaluateScanSafetyGates({
+      requestId: 'nm1',
+      imageSha256: 'h',
+      provider: 'openclip_vision',
+      organHint: 'whole_material',
+      materialCategorySlug: 'hard_sparking_stone',
+      candidates: [
+        {
+          entryId: 'da_lua_thach_anh',
+          materialCategorySlug: 'hard_sparking_stone',
+          confidence: 0.92,
+          provider: 'openclip_vision',
+          entryType: 'natural_material',
+        },
+      ],
+      catalogEntriesById: withMaterial,
+    });
+    assert.equal(res.resolution, 'matched');
+    assert.equal(res.matchedEntryId, 'da_lua_thach_anh');
+    assert.equal(res.materialCategorySlug, 'hard_sparking_stone');
+    assert.equal(res.foodSpiceAllowed, false);
+    assert.ok(res.warningsVi.some((w) => w.includes('phi thực phẩm')));
+  });
 });
