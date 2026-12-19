@@ -1,0 +1,3 @@
+{
+  "install": "git --version && node --version && npm --version && if [ -f package.json ]; then npm install --no-audit --no-fund; elif [ -f apps/mobile/package.json ]; then npm --prefix apps/mobile install --no-audit --no-fund; else echo 'App-sinhton (React Native / Expo): Node/npm ready (package.json not initialized yet)'; fi"
+}
