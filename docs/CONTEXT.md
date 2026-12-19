@@ -32,7 +32,7 @@
 ### 3.3. Động cơ Gợi ý & Quy trình Chế tạo (Crafting & Foraging Guide)
 - **Phân nhóm công thức:**
   - **80% Vật dụng & Tiện ích trại (Bushcraft & Camp Hacks - Rủi ro thấp, ứng dụng cao):** Bùi nhùi/đuốc nhóm lửa, dây buộc tự nhiên, khói/sáp xua côn trùng, lọc nước thô, dụng cụ từ tre/gỗ, cọc/lều tạm...
-  - **20% Gia vị & Sơ chế thực phẩm rừng (Strict Whitelist):** Chỉ mở cho các loài cực kỳ đặc trưng, không có loài độc tương đồng dễ nhầm lẫn (sả, lá lốt, tía tô, gừng rừng, màng tang, mắc khén...); chặn hoàn toàn gợi ý ăn nấm hoang dã ở giai đoạn MVP.
+  - **20% Gia vị & Sơ chế thực phẩm rừng (Strict Whitelist):** Chỉ mở cho các loài cực kỳ đặc trưng, không có loài độc tương đồng dễ nhầm lẫn (sả, lá lốt, tía tô, gừng rừng, màng tang, mắc khén...); chặn hoàn toàn gợi ý ăn nấm hoang dã ở giai đoạn MVP. Nhờ vận hành online ở giai đoạn Demo, danh mục loài và công thức có thể mở rộng liên tục không giới hạn cứng, đồng thời giữ tỷ trọng ~80/20 này.
 - **Thuật toán xếp hạng ưu tiên (Ranking Logic):**
   - Ưu tiên 1: Công thức đủ 100% `Đồ dùng` + `Material Tags`.
   - Ưu tiên 2: Thiếu 1–2 `Material Tags` nhưng có độ phổ biến cao (`availability_score`) quanh vùng địa lý hiện tại.
@@ -41,6 +41,8 @@
 
 ### 3.4. Chế độ Ngoại tuyến (Offline Regional Pack)
 - Cho phép tải trước gói dữ liệu khu vực trước khi vào rừng/vùng mất sóng (bao gồm danh mục cây phổ biến theo vùng, toàn bộ công thức chế tạo và kho đồ cá nhân).
+  - **Phase 1 (Demo đồ án):** Vận hành **online-first** để mở rộng nhanh danh mục loài/công thức và nhận diện qua API proxy (kèm cache nhẹ cục bộ cho túi đồ và lịch sử gần đây).
+  - **Phase 2 (Sau Demo):** Xây dựng các **model harness chuyên dụng** tích hợp on-device kết hợp gói dữ liệu vùng offline (`version` + `checksum`) để hoạt động đầy đủ khi mất sóng.
 
 ---
 
@@ -69,10 +71,14 @@ Thay vì gắn cứng 1 công thức với 1 loài cây duy nhất, hệ thống
 
 ---
 
-## 6. Các quyết định cần chốt khi khởi tạo dự án (Open Technical Decisions)
-1. **Tech Stack Mobile:** Flutter hay React Native (Expo) để tối ưu camera, local SQLite/offline storage và đa nền tảng iOS/Android?
-2. **Backend & Local DB:** Offline-first với SQLite (Drift / WatermelonDB / Expo SQLite) đồng bộ từ Supabase / Firebase hay kiến trúc thuần Serverless?
-3. **Phạm vi dữ liệu MVP đợt 1:** Khởi điểm với hệ sinh thái rừng/đồi núi Việt Nam (~50 loài cây/vật liệu phổ biến + ~40 công thức chế tạo & gia vị an toàn).
+## 6. Các quyết định kỹ thuật & phạm vi đã chốt (Locked Decisions)
+1. **Tech Stack Mobile:** **React Native (Expo)** (hệ sinh thái JavaScript/TypeScript), khớp với kỹ năng JS của nhóm.
+2. **Kiến trúc theo giai đoạn (Online Demo → Offline Model Harness):**
+   - **Phase 1 (Demo đồ án):** Scale **online-first** (đề xuất Supabase Postgres + Edge Functions proxy ẩn API key + cache nhẹ cục bộ cho túi đồ và lịch sử quét).
+   - **Phase 2 (Sau Demo):** Xây dựng các **model harness chuyên dụng** tích hợp on-device và gói dữ liệu vùng SQLite offline (`version` + `checksum`).
+3. **Phạm vi dữ liệu:** **Mở rộng không giới hạn cứng** (bỏ giới hạn 50 loài / 40 công thức của bản nháp cũ nhờ vận hành online), giữ định hướng ~80% vật dụng trại rủi ro thấp / ~20% gia vị strict whitelist; chặn hoàn toàn nấm hoang dã.
+4. **Bối cảnh & Giấy phép:** Hiện là **đồ án môn học** (phi thương mại). Mỗi nguồn dữ liệu phải ghi nguồn và gắn metadata `license_tag` để sẵn sàng rà soát/bổ sung giấy phép khi nhận trợ cấp phát triển lên **sản phẩm thương mại**.
+5. **Kiểm duyệt nội dung khi chưa có chuyên gia:** LLM chỉ hỗ trợ bóc tách nháp (`status = draft`); thành viên nhóm đối chiếu chéo từ **≥ 2 nguồn uy tín** trước khi duyệt (`review_level = peer_reviewed`, phân biệt rõ với `expert_verified` khi thương mại hoá) và luôn hiển thị disclaimer học thuật trên ứng dụng.
 
 ---
 
@@ -81,3 +87,8 @@ Thay vì gắn cứng 1 công thức với 1 loài cây duy nhất, hệ thống
 |---|---|
 | 2026-12-19 | Nhập tài liệu ý tưởng gốc (mobile-CK.zip) làm `CONTEXT.md`; cập nhật README/AGENTS/TECH_EVALUATION theo ý tưởng này |
 | 2026-12-19 | Phát hiện cần làm rõ: xem [REVIEW.md](REVIEW.md) |
+| 2026-12-19 | Chốt framework mobile: **React Native (Expo)** (nhóm thạo JS; hạng 1 trong bảng đánh giá 82.5/100) |
+| 2026-12-19 | Chốt lộ trình 2 giai đoạn: **Phase 1 (Demo)** scale online; **Phase 2 (Sau Demo)** xây dựng **model harness chuyên dụng** tích hợp để chạy offline |
+| 2026-12-19 | Chốt mục tiêu hiện tại là **đồ án môn học**; sẽ cân nhắc thương mại hoá và bổ sung giấy phép dữ liệu/API khi nhận trợ cấp → gắn `license_tag` ngay từ đầu |
+| 2026-12-19 | Chưa có chuyên gia độc lập → áp dụng quy trình kiểm duyệt đối chiếu chéo ≥ 2 nguồn uy tín (`review_level = peer_reviewed`), chặn nấm hoang dã, giữ disclaimer học thuật |
+| 2026-12-19 | Bỏ giới hạn cứng 50 loài / 40 công thức — mở rộng catalog online liên tục theo tỷ trọng ~80/20 |

@@ -4,19 +4,35 @@
 .vscode/
 *.swp
 
-# Secrets
+# Secrets & signing
 .env
 .env.*
 !.env.example
 *.keystore
 *.jks
+*.p8
+*.p12
+*.mobileprovision
 
-# Build / deps (Flutter, RN, native)
+# Node / TypeScript / React Native (Expo)
 node_modules/
+.expo/
+.expo-shared/
+dist/
+web-build/
 build/
-.dart_tool/
-.pub-cache/
+coverage/
+expo-env.d.ts
+*.tsbuildinfo
+
+# Native builds
 .gradle/
 Pods/
 DerivedData/
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# Logs
 *.log

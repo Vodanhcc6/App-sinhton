@@ -1,15 +1,18 @@
 # Đánh giá & xếp hạng công nghệ cho App-sinhton
 
-> Ứng dụng mobile (iOS + Android): **cẩm nang nhận diện & chế tạo thực địa** — quét camera nhận diện cây/vật liệu, quản lý đồ dùng, gợi ý công thức theo độ sẵn sàng, gói dữ liệu offline theo vùng. Xem [CONTEXT.md](CONTEXT.md).
+> **✅ Quyết định đã chốt (2026-12-19):** **Đã chọn React Native (Expo)** (hạng 1 — **82.5/100**, khớp kỹ năng JS của nhóm). Triển khai theo lộ trình 2 giai đoạn: **Phase 1 — Online-first scalable Demo** (catalog mở rộng, nhận diện qua API proxy) → **Phase 2 — Offline Regional Pack + Dedicated Model Harness**.
 >
-> ⚠️ Điểm số là **đánh giá ban đầu, cần kiểm chứng bằng spike/prototype**, không phải benchmark đo đạc.
+> Ứng dụng mobile (iOS + Android): **cẩm nang nhận diện & chế tạo thực địa** — quét camera nhận diện cây/vật liệu, quản lý đồ dùng, gợi ý công thức theo độ sẵn sàng, lộ trình mở rộng sang gói dữ liệu và model harness offline theo vùng. Xem [CONTEXT.md](CONTEXT.md).
+>
+> ⚠️ Điểm số là **đánh giá ban đầu để đối chiếu quyết định**, không phải benchmark đo đạc.
 
 ## 1. Yêu cầu kỹ thuật rút ra từ ý tưởng
-- **Camera** + gửi ảnh tới API nhận diện (Pl@ntNet / Plant.id / Gemini) — *không* cần chạy nền, không cần GPS liên tục.
-- **Offline-first**: SQLite cục bộ chứa công thức, loài, tag, gói vùng; tải/cập nhật gói dữ liệu.
-- **Khớp tag + xếp hạng** chạy local (logic thuần, truy vấn SQL).
-- Đồng bộ nhẹ với backend (Supabase/Firebase) + **proxy giữ API key**.
-- GPS chỉ lấy 1 lần khi cần (foreground).
+- **Camera** + gửi ảnh tới API nhận diện (Pl@ntNet / Plant.id / Gemini) qua **proxy ẩn API key** — *không* cần chạy nền, không cần GPS liên tục.
+- **Kiến trúc 2 giai đoạn (Online Demo → Offline Model Harness):**
+  - *Phase 1 (Demo):* Online-first với backend cloud (đề xuất Supabase Postgres + Edge Functions) để mở rộng nhanh catalog; cache nhẹ cục bộ (`AsyncStorage` / `expo-sqlite`) cho túi đồ & lịch sử gần đây.
+  - *Phase 2 (Sau Demo):* Bổ sung gói vùng `.sqlite` có `version` + `checksum` và **model harness chuyên dụng** on-device để vận hành offline.
+- **Khớp tag + xếp hạng** viết thành module logic thuần, độc lập với nguồn dữ liệu (tách repository layer) để tái sử dụng nguyên vẹn khi chuyển từ online sang offline.
+- GPS chỉ lấy 1 lần khi cần (foreground), làm mờ toạ độ trước khi gửi.
 - UI rõ ràng, chữ lớn, dùng ngoài trời.
 
 ## 2. Tiêu chí & trọng số
@@ -61,17 +64,17 @@ Tổng = Σ(điểm × trọng số)/10 → thang 100.
 - ✅ Nhanh nhất, kỹ năng web.
 - ❌ Camera/lưu trữ trên iOS bị giới hạn (dữ liệu có thể bị xoá khi hết dung lượng — rủi ro cho gói offline), trải nghiệm kém, khó phát hành tính năng an toàn đáng tin cậy.
 
-## 5. Khuyến nghị
-1. Chọn giữa **React Native (Expo)** và **Flutter**; loại 3 phương án còn lại cho MVP.
-2. **Spike 2–3 ngày mỗi bên** với cùng kịch bản: chụp ảnh → gọi API nhận diện (mock) → truy vấn SQLite khớp tag trên ~1000 dòng → hiển thị kết quả; đo độ mượt, kích thước app, thời gian build.
-3. Nếu đội thạo JS/TS → Expo; nếu muốn UI đồng nhất và DB type-safe (Drift) → Flutter.
-4. Nếu sau này cần quét offline hoàn toàn → thêm model TFLite/Core ML (Flutter và native thuận lợi hơn).
+## 5. Quyết định & Lộ trình kỹ thuật
+1. **Đã chốt React Native (Expo)** (2026-12-19) vì đạt điểm cao nhất (82.5/100) và khớp trực tiếp với kỹ năng JS của nhóm.
+2. **Phase 1 (Demo đồ án — Online-first scalable):** Tập trung dựng luồng quét camera → Edge Function proxy (Pl@ntNet / Plant.id / Gemini) → Supabase Postgres catalog mở rộng → module khớp tag & xếp hạng thuần JS/TS + cache nhẹ cục bộ (`AsyncStorage` / `expo-sqlite`).
+3. **Phase 2 (Sau Demo — Offline Regional Pack & Model Harness):** Đóng gói các gói vùng `.sqlite` có `version` + `checksum` và tích hợp **model harness chuyên dụng** on-device qua cùng interface repository/vision adapter để không phải viết lại UI hay logic khớp tag.
+4. Khi thương mại hoá (nếu có trợ cấp), đánh giá lại quota/giấy phép API và cân nhắc tối ưu native module nếu model harness yêu cầu hiệu năng GPU/NPU sâu.
 
-## 6. Lựa chọn backend & DB (từ mục 6 CONTEXT)
+## 6. Lựa chọn backend & DB
 | Phương án | Ưu | Nhược |
 |---|---|---|
-| SQLite local + Supabase (Postgres, Edge Functions) | SQL quen thuộc, Edge Function làm proxy ẩn API key, Row Level Security, dễ xuất gói dữ liệu | Tự thiết kế sync |
-| SQLite local + Firebase | SDK tốt, Auth/Storage sẵn | NoSQL khó cho quan hệ recipe–tag; vendor lock-in |
-| Thuần serverless không DB local | Đơn giản | **Không đáp ứng offline** → loại |
+| **Supabase (Postgres, Edge Functions) + local cache / SQLite theo phase** *(Đề xuất)* | SQL quen thuộc, Edge Function làm proxy ẩn API key, Row Level Security, mở rộng catalog online nhanh ở Phase 1 và dễ xuất gói `.sqlite` ở Phase 2 | Cần thiết kế sync/export ở Phase 2 |
+| Firebase + local cache / SQLite | SDK tốt, Auth/Storage sẵn | NoSQL khó cho quan hệ recipe–tag nhiều–nhiều; vendor lock-in |
+| Thuần serverless không proxy/không DB | Đơn giản | **Lộ API key** và không đáp ứng Phase 2 offline → loại |
 
-**Đề xuất:** SQLite local (Drift hoặc expo-sqlite) + Supabase; dữ liệu gốc "curated" quản trị trên Supabase, xuất ra gói vùng (`.sqlite` nén, có version) để app tải về.
+**Kiến trúc đề xuất:** **Supabase (Postgres + Edge Functions proxy)** + cache nhẹ ở **Phase 1 (Demo online)**; nâng cấp thêm **gói vùng `.sqlite` có `version` + `checksum`** và **model harness chuyên dụng** ở **Phase 2**.
