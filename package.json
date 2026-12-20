@@ -10,10 +10,12 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "echo \"lint placeholder: ESLint/Prettier will be configured in the implementation PR (see docs/specs/07-offline-harness-ux-and-ci.md)\"",
-    "test": "tsx --test packages/core/src/__tests__/*.test.ts",
+    "test": "tsx --test packages/core/src/__tests__/*.test.ts packages/vision-harness/src/__tests__/*.test.ts",
     "seed:audit": "tsx packages/core/src/safety/run-seed-audit.ts",
     "vision:benchmark": "tsx packages/vision-eval/src/run-benchmark.ts",
-    "vision:lan-server": "tsx packages/vision-harness/scripts/start-lan-server.ts"
+    "vision:lan-server": "tsx packages/vision-harness/scripts/start-lan-server.ts",
+    "vision:lan-snapshot": "tsx packages/vision-harness/scripts/export-lan-snapshot.ts",
+    "vision:lan-bundle": "npm run vision:lan-snapshot && python3 packages/vision-harness/python/package_lan_bundle.py"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -10,3 +10,10 @@ export {
   type BioClipAdapterOptions,
   type ReloadDaemonOptions,
 } from './bioclip-vision-adapter';
+export {
+  buildLanCatalogSnapshot,
+  LAN_SNAPSHOT_DESCRIPTION,
+  selectLanApprovedEntries,
+  serializeLanCatalogSnapshot,
+  type LanCatalogSnapshot,
+} from './lan-catalog-snapshot';

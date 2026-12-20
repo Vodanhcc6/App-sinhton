@@ -85,15 +85,18 @@ Công thức & cảnh báo độc tính **chỉ lấy từ cơ sở dữ liệu 
 ```bash
 npm install                                      # cài dependency toàn workspace (bao gồm Expo 54 & ONNX Runtime)
 npm run typecheck                                # kiểm tra kiểu TypeScript cả 4 workspace (@app-sinhton/{core,mobile,vision-harness,vision-eval})
-npm test                                         # chạy unit tests (@app-sinhton/core via tsx --test — 30/30 pass)
+npm test                                         # chạy unit tests (@app-sinhton/core + vision-harness via tsx --test — 33/33 pass)
 npm run seed:audit                               # kiểm tra an toàn, nguồn, schema & tỷ lệ 80/20 cho toàn bộ từ điển, 46 công thức, 392 phân bố & 7 cẩm nang
 npm run vision:benchmark                         # chạy benchmark 4 miền thực tế mù hoàn toàn (cần cache ảnh & dual-vision daemon)
 npm run vision:lan-server                        # (tuỳ chọn) mở server Tier 2 Dual-Backbone (BioCLIP + OpenCLIP) trên mạng Wi-Fi nội bộ (:8765)
+npm run vision:lan-snapshot                      # sinh lại packages/vision-harness/data/lan-catalog-snapshot.json (catalog đã duyệt cho launcher Python)
+npm run vision:lan-bundle                        # đóng gói dist-lan/app-sinhton-lan-server-windows.zip cho máy Windows chỉ có Python
 npm --workspace=@app-sinhton/mobile run build:apk # tải BioCLIP ONNX (85 MB) + expo prebuild + build file APK arm64-v8a
 ```
 
 ### Cài thử Android APK (Hybrid Real-Time 2 Tầng)
 - Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.2.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) + **bộ lọc vật lạ OOD 55 mẫu** chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** (`npm run vision:lan-server` hoặc Supabase Edge Function) trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
+- **Máy tính Windows chỉ có Python (không Node/npm/WSL)?** Bấm đúp [`start-lan-server.bat`](start-lan-server.bat) để bật máy chủ Tier 2 trong Wi-Fi nội bộ — xem [docs/LAN-SERVER-WINDOWS.md](docs/LAN-SERVER-WINDOWS.md).
 
 ## 🗺️ Lộ trình
 - [x] Tài liệu ý tưởng, review, đánh giá công nghệ

@@ -53,3 +53,7 @@ dist-apk/
 *.apk
 *.aab
 .cache/
+
+# Tier-2 LAN server (Windows/Python-only launcher)
+packages/vision-harness/.venv-lan/
+dist-lan/

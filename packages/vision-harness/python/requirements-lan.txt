@@ -1,0 +1,6 @@
+# Dependencies for the optional Tier-2 LAN server (python/bioclip_daemon.py).
+# torch + torchvision are installed separately from the CPU-only wheel index by
+# start_lan_server.py (https://download.pytorch.org/whl/cpu) to avoid the ~2.5 GB CUDA build.
+open_clip_torch>=2.24
+pillow>=10.0
+huggingface_hub>=0.23
