@@ -555,6 +555,14 @@ export {
 } from './vision/realtime-hud-smoother';
 
 export {
+  DEFAULT_LAN_TIER2_PORT,
+  isEdgeFunctionUrl,
+  normalizeTier2ServerUrl,
+  type NormalizedTier2Url,
+  type Tier2ServerKind,
+} from './vision/tier2-url';
+
+export {
   ACADEMIC_SCAN_DISCLAIMER_VI,
   evaluateScanSafetyGates,
   isCatalogEntryApprovedForEndUser,

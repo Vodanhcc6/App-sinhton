@@ -1,7 +1,7 @@
 # Hướng dẫn bật máy chủ LAN Tier-2 trên Windows (không cần Node / npm / WSL / bash)
 
 > Máy chủ này **không bắt buộc**. App trên điện thoại (Tier-1) vẫn quét real-time hoàn toàn offline.
-> Bật máy chủ thì mỗi lần bấm **"Khóa mẫu (Freeze)"**, điện thoại gửi 1 ảnh nét (đã xoá EXIF/GPS) sang máy tính để đối chiếu sâu bằng **2 mô hình** (BioCLIP + OpenCLIP), giúp nhận diện vật liệu và đồ dùng chính xác hơn. Nếu mất kết nối, app tự quay về kết quả Tier-1.
+> Bật máy chủ thì **trong lúc quét Live**, điện thoại gửi kèm khoảng 1 khung hình mỗi 1,5 giây (đã xoá EXIF/GPS) sang máy tính để nhận diện bằng **2 mô hình** (BioCLIP + OpenCLIP); khi bấm **"Khóa mẫu (Freeze)"** thì gửi thêm 1 ảnh nét để đối chiếu sâu. Nếu mất kết nối, app tự quay về chỉ dùng mô hình trên máy (Tier-1).
 
 ## Cần chuẩn bị
 
@@ -25,7 +25,7 @@
    - một **mã QR** ngay trong cửa sổ đen;
    - trình duyệt trên máy tính cũng tự mở trang `✅ Máy chủ đang chạy`.
 6. **Kiểm tra từ điện thoại:** mở **Camera** điện thoại quét mã QR (hoặc gõ đúng địa chỉ trên vào Chrome, **phải có cả `http://` và `:8765`**). Thấy trang **"✅ Máy chủ đang chạy"** là điện thoại đã thông. Trang đó cũng in sẵn đúng địa chỉ cần dán.
-7. Mở app App-sinhton, vào **Từ điển → Cài đặt → Hybrid Tier 2**, dán địa chỉ đó rồi lưu. Quay lại tab **Quét Live**, hướng camera vào vật cần quét rồi bấm **Khóa mẫu (Freeze)**: kết quả sẽ được đối chiếu thêm bằng máy chủ.
+7. Mở app (bản **v0.1.3** trở lên), vào **Từ điển → Cài đặt → Hybrid Tier 2**, nhập IP (chỉ cần `192.168.x.x`, app tự thêm `http://` và `:8765`) rồi bấm **Lưu & kiểm tra kết nối**. Thấy dòng `✅ Đã kết nối` là xong. Sang tab **Quét Live**, ô kết quả sẽ có thêm dòng **`🖥️ Máy chủ: …`** cập nhật khoảng 1,5 giây một lần, và góc trên hiện `LIVE + MÁY CHỦ`. Bấm **Khóa mẫu (Freeze)** để đối chiếu sâu bằng ảnh nét 1024px.
 8. Muốn tắt máy chủ: nhấn **Ctrl + C** trong cửa sổ đen, hoặc đóng cửa sổ.
 
 ## Xử lý lỗi thường gặp

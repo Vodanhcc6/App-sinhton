@@ -25,9 +25,12 @@ import {
   type ScanResponse,
 } from '@app-sinhton/core';
 import {
+  checkTier2Health,
   DEMO_SAMPLE_SCENARIOS,
   sharedOnDeviceAdapter,
+  Tier2Error,
   verifyWithTier2Server,
+  type Tier2HealthResult,
 } from '../features/scanner/hybrid-vision-service';
 import { STATIC_CATALOG_REFS, useAppStore } from '../state/app-store';
 import {
@@ -54,6 +57,7 @@ export function LiveScannerScreen() {
     heldGearIds,
     tier2ServerUrl,
     tier2AutoVerifyOnFreeze,
+    tier2LiveAssist,
     addFoundMaterial,
     toggleGear,
   } = useAppStore();
@@ -96,6 +100,41 @@ export function LiveScannerScreen() {
   const [foodChecks, setFoodChecks] = useState<boolean[]>([false, false, false]);
 
   const activeOrganHint = DOMAIN_MODES.find((d) => d.key === domain)?.hint;
+
+  // ---------------------------------------------------------------------------
+  // Tier-2 LAN server: connection status + live assist (v0.1.3)
+  // ---------------------------------------------------------------------------
+  const [serverHealth, setServerHealth] = useState<Tier2HealthResult | null>(null);
+  const [serverLive, setServerLive] = useState<{ resp: ScanResponse; at: number; ms: number } | null>(null);
+  const [serverLiveErrorVi, setServerLiveErrorVi] = useState<string | null>(null);
+  const serverOkRef = useRef(false);
+  const serverInFlightRef = useRef(false);
+  const lastServerSentRef = useRef(0);
+  const liveAssistRef = useRef(tier2LiveAssist);
+  const serverUrlRef = useRef(tier2ServerUrl);
+  const organHintRef = useRef(activeOrganHint);
+  liveAssistRef.current = tier2LiveAssist;
+  serverUrlRef.current = tier2ServerUrl;
+  organHintRef.current = activeOrganHint;
+
+  const refreshServerHealth = useCallback(async () => {
+    if (!tier2ServerUrl) {
+      serverOkRef.current = false;
+      setServerHealth(null);
+      return;
+    }
+    const h = await checkTier2Health(tier2ServerUrl);
+    serverOkRef.current = h.ok && h.kind === 'lan';
+    setServerHealth(h);
+    if (h.ok) setServerLiveErrorVi(null);
+  }, [tier2ServerUrl]);
+
+  useEffect(() => {
+    refreshServerHealth();
+    if (!tier2ServerUrl) return;
+    const timer = setInterval(refreshServerHealth, 8_000);
+    return () => clearInterval(timer);
+  }, [refreshServerHealth, tier2ServerUrl]);
 
   useEffect(() => {
     sharedOnDeviceAdapter.setStatusListener((msg) => setModelStatusVi(msg));
@@ -175,6 +214,54 @@ export function LiveScannerScreen() {
                   applyResponseToHud(resp);
                 }
               }
+              if (
+                rawUri &&
+                !cancelled &&
+                !frozenRef.current &&
+                liveAssistRef.current &&
+                serverOkRef.current &&
+                !serverInFlightRef.current &&
+                Date.now() - lastServerSentRef.current >= 1_500
+              ) {
+                // 512px copy for the server (EXIF stripped by re-encode); temp file removed immediately.
+                const forServer = await ImageManipulator.manipulateAsync(
+                  rawUri,
+                  [{ resize: { width: 512 } }],
+                  { compress: 0.78, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+                );
+                FileSystem.deleteAsync(forServer.uri, { idempotent: true }).catch(() => {});
+                if (forServer.base64) {
+                  serverInFlightRef.current = true;
+                  lastServerSentRef.current = Date.now();
+                  const sentAt = Date.now();
+                  verifyWithTier2Server({
+                    serverUrl: serverUrlRef.current,
+                    imageBase64: forServer.base64,
+                    organHint: organHintRef.current,
+                    timeoutMs: 6_000,
+                  })
+                    .then((serverResp) => {
+                      if (frozenRef.current) return;
+                      setServerLive({ resp: serverResp, at: Date.now(), ms: Date.now() - sentAt });
+                      setServerLiveErrorVi(null);
+                      // Server hazards (wild fungi / toxic) must alert immediately on the HUD too.
+                      const top = serverResp.candidates[0];
+                      if (serverResp.resolution === 'blocked_fungi' || top?.safetyLabel === 'toxic') {
+                        applyResponseToHud(serverResp);
+                      }
+                    })
+                    .catch((err) => {
+                      const msg = err instanceof Tier2Error ? err.messageVi : 'Lỗi gọi máy chủ.';
+                      setServerLiveErrorVi(msg);
+                      if (err instanceof Tier2Error && (err.code === 'unreachable' || err.code === 'timeout')) {
+                        serverOkRef.current = false; // health poll will re-enable
+                      }
+                    })
+                    .finally(() => {
+                      serverInFlightRef.current = false;
+                    });
+                }
+              }
             }
           } catch {
             // Swallow transient camera busy frames cleanly and continue loop
@@ -217,6 +304,9 @@ export function LiveScannerScreen() {
 
       let hiRes = overrideHiRes ?? null;
       if (!hiRes && cameraRef.current && permission?.granted) {
+        for (let i = 0; i < 15 && inFlightRef.current; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
         try {
           const shot = await cameraRef.current.takePictureAsync({
             quality: 0.85,
@@ -251,7 +341,7 @@ export function LiveScannerScreen() {
           setTier2NoteVi(`Đã đối chiếu sâu Tier 2 (${deepResp.provider}) thành công.`);
         } catch (err) {
           setTier2NoteVi(
-            `Offline / không gọi được Tier 2 (${err instanceof Error ? err.message : 'lỗi'}). Giữ kết quả Tier 1 trên máy.`,
+            `${err instanceof Tier2Error ? err.messageVi : 'Không gọi được Tier 2.'} Giữ kết quả Tier 1 trên máy.`,
           );
         } finally {
           setTier2Loading(false);
@@ -276,7 +366,26 @@ export function LiveScannerScreen() {
       );
       return;
     }
-    if (!frozenHiResBase64) {
+    let hiRes = frozenHiResBase64;
+    if (!hiRes && cameraRef.current && permission?.granted) {
+      try {
+        const shot = await cameraRef.current.takePictureAsync({ quality: 0.85, base64: false, shutterSound: false });
+        if (shot?.uri) {
+          const resized = await ImageManipulator.manipulateAsync(
+            shot.uri,
+            [{ resize: { width: 1024 } }],
+            { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+          );
+          hiRes = resized.base64 ?? null;
+          FileSystem.deleteAsync(shot.uri, { idempotent: true }).catch(() => {});
+          FileSystem.deleteAsync(resized.uri, { idempotent: true }).catch(() => {});
+          setFrozenHiResBase64(hiRes);
+        }
+      } catch {
+        hiRes = null;
+      }
+    }
+    if (!hiRes) {
       Alert.alert('Thiếu ảnh nét', 'Hãy chụp/chọn lại ảnh nét khi ở chế độ Khóa mẫu.');
       return;
     }
@@ -285,14 +394,14 @@ export function LiveScannerScreen() {
     try {
       const deepResp = await verifyWithTier2Server({
         serverUrl: tier2ServerUrl,
-        imageBase64: frozenHiResBase64,
+        imageBase64: hiRes,
         organHint: activeOrganHint,
       });
       setFrozenResponse(deepResp);
       setTier2NoteVi(`Đối chiếu sâu Tier 2 (${deepResp.provider}) hoàn tất.`);
     } catch (err) {
       setTier2NoteVi(
-        `Không thể kết nối Tier 2 (${err instanceof Error ? err.message : 'timeout'}). Vẫn giữ kết quả Tier 1.`,
+        `${err instanceof Tier2Error ? err.messageVi : 'Không thể kết nối Tier 2.'} Vẫn giữ kết quả Tier 1.`,
       );
     } finally {
       setTier2Loading(false);
@@ -392,6 +501,41 @@ export function LiveScannerScreen() {
     ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === hudResp.matchedGearId)
     : undefined;
 
+  const serverFresh = serverLive && Date.now() - serverLive.at < 5_000 ? serverLive : null;
+  const serverResp = serverFresh?.resp;
+  const serverEntry = serverResp?.matchedEntryId ? entriesById.get(serverResp.matchedEntryId) : undefined;
+  const serverGear = serverResp?.matchedGearId
+    ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === serverResp.matchedGearId)
+    : undefined;
+  let serverLineVi: string | null = null;
+  let serverLineColor = '#A7F3D0';
+  if (tier2ServerUrl) {
+    if (!serverHealth) {
+      serverLineVi = '🖥️ Máy chủ: đang kiểm tra…';
+      serverLineColor = '#FDE68A';
+    } else if (!serverHealth.ok) {
+      serverLineVi = `🖥️ Không thấy máy chủ — ${serverHealth.messageVi} (chạm để thử lại)`;
+      serverLineColor = '#FCA5A5';
+    } else if (serverHealth.kind === 'edge') {
+      serverLineVi = '☁️ Edge Function: dùng khi bấm Khóa mẫu';
+    } else if (!tier2LiveAssist) {
+      serverLineVi = `🖥️ Máy chủ đã kết nối (${serverHealth.latencyMs ?? '?'}ms) — dùng khi bấm Khóa mẫu`;
+    } else if (serverLiveErrorVi) {
+      serverLineVi = `🖥️ Máy chủ: ${serverLiveErrorVi}`;
+      serverLineColor = '#FCA5A5';
+    } else if (serverResp) {
+      const label =
+        serverResp.resolution === 'blocked_fungi'
+          ? 'NẤM HOANG DÃ (CHẶN)'
+          : serverGear?.nameVi ?? serverEntry?.commonNameVi ?? 'chưa nhận ra (ngoài từ điển)';
+      const conf = serverResp.resolution === 'unidentified' ? '' : ` ${Math.round(serverResp.confidence * 100)}%`;
+      serverLineVi = `🖥️ Máy chủ: ${label}${conf} • ${serverFresh?.ms ?? '?'}ms`;
+      serverLineColor = serverResp.resolution === 'blocked_fungi' ? '#FCA5A5' : '#A7F3D0';
+    } else {
+      serverLineVi = `🖥️ Máy chủ đã kết nối (${serverHealth.latencyMs ?? '?'}ms) — đang gửi khung hình…`;
+    }
+  }
+
   let reticleColor = 'rgba(255,255,255,0.65)';
   if (hudState.hudStatus === 'hazard_alert') {
     reticleColor = '#EF4444';
@@ -463,7 +607,7 @@ export function LiveScannerScreen() {
             />
             <Text style={styles.statusText} numberOfLines={1}>
               {modelReady
-                ? `LIVE OFFLINE${lastLatencyMs ? ` • ${lastLatencyMs}ms` : ''}`
+                ? `${serverHealth?.ok && serverHealth.kind === 'lan' && tier2LiveAssist ? 'LIVE + MÁY CHỦ' : 'LIVE OFFLINE'}${lastLatencyMs ? ` • ${lastLatencyMs}ms` : ''}`
                 : modelStatusVi}
             </Text>
           </View>
@@ -538,6 +682,13 @@ export function LiveScannerScreen() {
             },
           ]}
         >
+          {serverLineVi ? (
+            <Pressable onPress={refreshServerHealth} hitSlop={8} style={{ marginBottom: 6 }}>
+              <Text style={{ color: serverLineColor, fontSize: 13, fontWeight: '700' }} numberOfLines={2}>
+                {serverLineVi}
+              </Text>
+            </Pressable>
+          ) : null}
           {!hudResp ? (
             <View style={{ gap: 4 }}>
               <Text style={styles.hudTitle}>

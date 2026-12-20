@@ -9,6 +9,7 @@
 import {
   CURATED_CATALOG_ENTRIES,
   evaluateScanSafetyGates,
+  normalizeTier2ServerUrl,
   type CatalogEntry,
   type ScanOrganHint,
   type ScanResponse,
@@ -156,6 +157,79 @@ export const DEMO_SAMPLE_SCENARIOS: DemoSampleScenario[] = [
 
 export const sharedOnDeviceAdapter = new OnDeviceBioClipVisionAdapter();
 
+/** Error with a user-facing Vietnamese explanation (`messageVi`). */
+export class Tier2Error extends Error {
+  constructor(
+    public readonly code: 'not_configured' | 'unreachable' | 'timeout' | 'bad_path' | 'rejected' | 'server_error',
+    public readonly messageVi: string,
+  ) {
+    super(messageVi);
+    this.name = 'Tier2Error';
+  }
+}
+
+function mapFetchError(err: unknown, timedOut: boolean): Tier2Error {
+  if (err instanceof Tier2Error) return err;
+  if (timedOut || (err instanceof Error && /abort/i.test(err.name + err.message))) {
+    return new Tier2Error('timeout', 'Máy chủ phản hồi quá lâu (timeout). Kiểm tra máy tính còn bật cửa sổ máy chủ.');
+  }
+  return new Tier2Error(
+    'unreachable',
+    'Không kết nối được máy chủ: kiểm tra điện thoại & máy tính cùng Wi-Fi, cửa sổ máy chủ còn mở, đúng IP, tường lửa (mo-tuong-lua.bat).',
+  );
+}
+
+export interface Tier2HealthResult {
+  ok: boolean;
+  kind: 'lan' | 'edge' | 'none';
+  baseUrl?: string;
+  latencyMs?: number;
+  loadedEntries?: number;
+  loadedGearItems?: number;
+  messageVi: string;
+}
+
+/** Lightweight GET /health probe for the LAN server (Edge Functions are not probed). */
+export async function checkTier2Health(serverUrl: string, timeoutMs = 4_000): Promise<Tier2HealthResult> {
+  const n = normalizeTier2ServerUrl(serverUrl);
+  if (!n) return { ok: false, kind: 'none', messageVi: 'Chưa nhập địa chỉ máy chủ.' };
+  if (n.kind === 'edge' || !n.healthUrl) {
+    return { ok: true, kind: 'edge', baseUrl: n.baseUrl, messageVi: 'Edge Function (không kiểm tra trước).' };
+  }
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const t0 = Date.now();
+  try {
+    const resp = await fetch(n.healthUrl, { method: 'GET', signal: controller.signal });
+    const json = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!resp.ok || json.ok !== true) {
+      return {
+        ok: false,
+        kind: 'lan',
+        baseUrl: n.baseUrl,
+        messageVi: `Có phản hồi nhưng không phải máy chủ App-sinhton (HTTP ${resp.status}).`,
+      };
+    }
+    return {
+      ok: true,
+      kind: 'lan',
+      baseUrl: n.baseUrl,
+      latencyMs: Date.now() - t0,
+      loadedEntries: typeof json.loadedEntries === 'number' ? json.loadedEntries : undefined,
+      loadedGearItems: typeof json.loadedGearItems === 'number' ? json.loadedGearItems : undefined,
+      messageVi: 'Đã kết nối máy chủ.',
+    };
+  } catch (err) {
+    return { ok: false, kind: 'lan', baseUrl: n.baseUrl, messageVi: mapFetchError(err, timedOut).messageVi };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Tier-2 deep cross-verification against either:
  * - Supabase Edge Function (`/functions/v1/scan-identify`), OR
@@ -167,37 +241,55 @@ export async function verifyWithTier2Server(params: {
   organHint?: ScanOrganHint;
   timeoutMs?: number;
 }): Promise<ScanResponse> {
+  const n = normalizeTier2ServerUrl(params.serverUrl);
+  if (!n) {
+    throw new Tier2Error('not_configured', 'Chưa nhập địa chỉ máy chủ Tier 2 (Từ điển → Cài đặt).');
+  }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), params.timeoutMs ?? 15_000);
-  const rawUrl = params.serverUrl.trim().replace(/\/+$/, '');
-  const isEdgeFunction = rawUrl.includes('scan-identify') || rawUrl.includes('.supabase.co');
-  const isLanDaemon = !isEdgeFunction;
-  const targetUrl =
-    isLanDaemon && !rawUrl.endsWith('/classify') ? `${rawUrl}/classify` : rawUrl;
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, params.timeoutMs ?? 15_000);
+  const isLanDaemon = n.kind === 'lan';
+  const targetUrl = n.classifyUrl;
 
   try {
-    const resp = await fetch(targetUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify(
-        isLanDaemon
-          ? {
-              imageBase64: params.imageBase64,
-              mimeType: 'image/jpeg',
-              organHint: params.organHint,
-            }
-          : {
-              imageBase64: params.imageBase64,
-              mimeType: 'image/jpeg',
-              organHint: params.organHint,
-              exifStripped: true,
-            },
-      ),
-    });
+    let resp: Response;
+    try {
+      resp = await fetch(targetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify(
+          isLanDaemon
+            ? {
+                imageBase64: params.imageBase64,
+                mimeType: 'image/jpeg',
+                organHint: params.organHint,
+              }
+            : {
+                imageBase64: params.imageBase64,
+                mimeType: 'image/jpeg',
+                organHint: params.organHint,
+                exifStripped: true,
+              },
+        ),
+      });
+    } catch (err) {
+      throw mapFetchError(err, timedOut);
+    }
 
     if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status}`);
+      const errJson = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+      const detail = typeof errJson.error === 'string' ? `: ${errJson.error}` : '';
+      if (resp.status === 404) {
+        throw new Tier2Error('bad_path', `Sai đường dẫn máy chủ (HTTP 404). Chỉ nhập dạng http://IP:8765${detail}`);
+      }
+      if (resp.status === 400) {
+        throw new Tier2Error('rejected', `Máy chủ đã nhận ảnh nhưng từ chối (ảnh mờ/tối/nhiễu?)${detail}`);
+      }
+      throw new Tier2Error('server_error', `Máy chủ lỗi HTTP ${resp.status}${detail}`);
     }
 
     const json = (await resp.json()) as Record<string, unknown>;

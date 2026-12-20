@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Modal,
   Pressable,
@@ -13,12 +14,14 @@ import {
 import {
   CURATED_ENTRY_PART_STATE_TAGS,
   EMERGENCY_NUMBER,
+  normalizeTier2ServerUrl,
   SURVIVAL_KNOWLEDGE_GUIDES,
   type CatalogEntry,
   type MaterialState,
   type PartType,
 } from '@app-sinhton/core';
 import { useAppStore } from '../state/app-store';
+import { checkTier2Health } from '../features/scanner/hybrid-vision-service';
 import {
   PART_LABELS_VI,
   STATE_LABELS_VI,
@@ -37,10 +40,12 @@ export function EncyclopediaScreen() {
     tagLabelsById,
     tier2ServerUrl,
     tier2AutoVerifyOnFreeze,
+    tier2LiveAssist,
     addFoundMaterial,
     setThemeMode,
     setTier2ServerUrl,
     setTier2AutoVerifyOnFreeze,
+    setTier2LiveAssist,
   } = useAppStore();
   const palette = getPalette(themeMode);
 
@@ -50,6 +55,38 @@ export function EncyclopediaScreen() {
   const [selectedPart, setSelectedPart] = useState<PartType>('leaf');
   const [selectedState, setSelectedState] = useState<MaterialState>('fresh');
   const [urlDraft, setUrlDraft] = useState(tier2ServerUrl);
+  const [checkingServer, setCheckingServer] = useState(false);
+  const [serverCheckVi, setServerCheckVi] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const saveAndTestTier2 = async () => {
+    const normalized = normalizeTier2ServerUrl(urlDraft);
+    if (!normalized) {
+      setTier2ServerUrl('');
+      setServerCheckVi(null);
+      Alert.alert('Đã tắt Tier 2', 'App chỉ dùng mô hình trên máy (offline).');
+      return;
+    }
+    // Save the canonical form (e.g. "192.168.1.5:8765/health" → "http://192.168.1.5:8765").
+    setUrlDraft(normalized.baseUrl);
+    setTier2ServerUrl(normalized.baseUrl);
+    if (!tier2AutoVerifyOnFreeze) setTier2AutoVerifyOnFreeze(true);
+    setCheckingServer(true);
+    setServerCheckVi(null);
+    const h = await checkTier2Health(normalized.baseUrl, 5_000);
+    setCheckingServer(false);
+    if (h.kind === 'edge') {
+      setServerCheckVi({ ok: true, text: `Đã lưu Edge Function: ${normalized.baseUrl}` });
+      return;
+    }
+    setServerCheckVi(
+      h.ok
+        ? {
+            ok: true,
+            text: `✅ Đã kết nối ${normalized.baseUrl} (${h.latencyMs ?? '?'}ms, ${h.loadedEntries ?? '?'} mục + ${h.loadedGearItems ?? '?'} đồ dùng). Sang tab Quét Live sẽ thấy dòng "🖥️ Máy chủ".`,
+          }
+        : { ok: false, text: `❌ ${h.messageVi}\nĐịa chỉ đã lưu: ${normalized.baseUrl}` },
+    );
+  };
 
   const filteredEntries = useMemo(() => {
     const q = normalizeViSearch(query);
@@ -223,12 +260,12 @@ export function EncyclopediaScreen() {
                 Hybrid Tier 2 (Đối chiếu sâu khi Freeze)
               </Text>
               <Text style={{ color: palette.textMuted, fontSize: 13, marginTop: 4, lineHeight: 19 }}>
-                Tier 1 chạy 100% offline trên máy bằng BioCLIP ONNX int8 (tự lọc bỏ vật lạ ngoài từ điển). Tuỳ chọn: trên máy tính cùng Wi-Fi chạy `npm run vision:lan-server` rồi nhập `http://IP-máy-tính:8765` (hoặc URL proxy Supabase `.../functions/v1/scan-identify`) để đối chiếu sâu bằng 2 model (BioCLIP + OpenCLIP) khi bấm Khóa mẫu.
+                Tier 1 chạy 100% offline trên máy bằng BioCLIP ONNX int8 (tự lọc bỏ vật lạ ngoài từ điển). Tuỳ chọn: trên máy tính cùng Wi-Fi bấm đúp `start-lan-server.bat` (hoặc `npm run vision:lan-server`), rồi nhập địa chỉ 👉 mà cửa sổ máy chủ in ra (chỉ cần IP, app tự thêm http:// và :8765). Khi kết nối, app gửi kèm khung hình cho máy chủ lúc quét live và khi bấm Khóa mẫu.
               </Text>
               <TextInput
                 value={urlDraft}
                 onChangeText={setUrlDraft}
-                placeholder="http://192.168.1.10:8765 hoặc https://.../scan-identify"
+                placeholder="IP máy tính, vd 192.168.x.x (xem cửa sổ máy chủ)"
                 placeholderTextColor={palette.textMuted}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -244,6 +281,12 @@ export function EncyclopediaScreen() {
               />
               <View style={styles.settingRow}>
                 <Text style={{ color: palette.text, fontSize: 14, flex: 1 }}>
+                  Gửi khung hình cho máy chủ khi quét Live (~1 ảnh / 1,5 giây)
+                </Text>
+                <Switch value={tier2LiveAssist} onValueChange={setTier2LiveAssist} />
+              </View>
+              <View style={styles.settingRow}>
+                <Text style={{ color: palette.text, fontSize: 14, flex: 1 }}>
                   Tự đối chiếu Tier 2 khi bấm Khóa mẫu (Freeze)
                 </Text>
                 <Switch
@@ -252,16 +295,31 @@ export function EncyclopediaScreen() {
                 />
               </View>
               <Pressable
-                onPress={() => {
-                  setTier2ServerUrl(urlDraft);
-                  Alert.alert('Đã lưu', urlDraft ? `Tier 2 URL: ${urlDraft}` : 'Đã tắt Tier 2 server.');
-                }}
+                onPress={saveAndTestTier2}
+                disabled={checkingServer}
                 style={[styles.saveBtn, { backgroundColor: palette.accent }]}
               >
-                <Text style={{ color: palette.accentText, fontWeight: '800', fontSize: 15 }}>
-                  Lưu cấu hình Hybrid
-                </Text>
+                {checkingServer ? (
+                  <ActivityIndicator color={palette.accentText} />
+                ) : (
+                  <Text style={{ color: palette.accentText, fontWeight: '800', fontSize: 15 }}>
+                    Lưu & kiểm tra kết nối
+                  </Text>
+                )}
               </Pressable>
+              {serverCheckVi ? (
+                <Text
+                  style={{
+                    color: serverCheckVi.ok ? palette.text : '#F87171',
+                    fontSize: 14,
+                    marginTop: 8,
+                    lineHeight: 20,
+                    fontWeight: '600',
+                  }}
+                >
+                  {serverCheckVi.text}
+                </Text>
+              ) : null}
             </View>
 
             <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -269,7 +327,7 @@ export function EncyclopediaScreen() {
                 Giới thiệu & Giấy phép
               </Text>
               <Text style={{ color: palette.textMuted, fontSize: 14, marginTop: 4, lineHeight: 20 }}>
-                App-sinhton v0.1.2 (Hybrid Real-Time APK) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
+                App-sinhton v0.1.3 (Hybrid Real-Time APK + máy chủ LAN live) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
               </Text>
             </View>
           </View>

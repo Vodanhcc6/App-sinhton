@@ -34,6 +34,8 @@ interface PersistedState {
   themeMode: ThemeMode;
   tier2ServerUrl: string;
   tier2AutoVerifyOnFreeze: boolean;
+  /** Send ~1 frame/1.5 s to the LAN Tier-2 server while live scanning (only when reachable). */
+  tier2LiveAssist: boolean;
   acceptedDisclaimer: boolean;
   blurredGrid: BlurredCoordinateGrid | null;
 }
@@ -46,7 +48,8 @@ const DEFAULT_STATE: PersistedState = {
   season: 'dry',
   themeMode: 'dark',
   tier2ServerUrl: '',
-  tier2AutoVerifyOnFreeze: false,
+  tier2AutoVerifyOnFreeze: true,
+  tier2LiveAssist: true,
   acceptedDisclaimer: false,
   blurredGrid: null,
 };
@@ -75,6 +78,7 @@ export interface AppStoreValue extends PersistedState {
   setThemeMode: (mode: ThemeMode) => void;
   setTier2ServerUrl: (url: string) => void;
   setTier2AutoVerifyOnFreeze: (enabled: boolean) => void;
+  setTier2LiveAssist: (enabled: boolean) => void;
   acceptDisclaimer: () => void;
 }
 
@@ -242,6 +246,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, tier2AutoVerifyOnFreeze }));
   }, []);
 
+  const setTier2LiveAssist = useCallback((tier2LiveAssist: boolean) => {
+    setState((prev) => ({ ...prev, tier2LiveAssist }));
+  }, []);
+
   const acceptDisclaimer = useCallback(() => {
     setState((prev) => ({ ...prev, acceptedDisclaimer: true }));
   }, []);
@@ -264,6 +272,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setThemeMode,
       setTier2ServerUrl,
       setTier2AutoVerifyOnFreeze,
+      setTier2LiveAssist,
       acceptDisclaimer,
     }),
     [
@@ -283,6 +292,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setThemeMode,
       setTier2ServerUrl,
       setTier2AutoVerifyOnFreeze,
+      setTier2LiveAssist,
       acceptDisclaimer,
     ],
   );

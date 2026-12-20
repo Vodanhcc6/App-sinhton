@@ -1427,7 +1427,7 @@ small{{color:#b9c4b4}}</style></head><body><div class="card">
                 self._send_json(200, result)
                 return
 
-            if route == "/classify":
+            if route == "/classify" or route.endswith("/classify"):
                 img_b64 = payload.get("imageBase64")
                 if not isinstance(img_b64, str) or len(img_b64) == 0:
                     self._send_json(400, {"ok": False, "error": "Missing imageBase64"})
