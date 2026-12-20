@@ -37,6 +37,7 @@ import time
 import urllib.error
 import urllib.request
 import venv
+import webbrowser
 import zlib
 from pathlib import Path
 from typing import NoReturn
@@ -255,7 +256,34 @@ def tiny_test_png_b64(size: int = 96) -> str:
 # --------------------------------------------------------------------------- main flow
 
 
-def print_ready_banner(port: int, ips: list[str], health: dict) -> None:
+def probe_lan_ips(port: int, ips: list[str]) -> dict[str, bool]:
+    """Ask the server for /health through each LAN IP *from this PC* (catches wrong/virtual IPs)."""
+    result: dict[str, bool] = {}
+    for ip in ips:
+        try:
+            result[ip] = bool(http_json(f"http://{ip}:{port}/health", timeout=4).get("ok"))
+        except Exception:
+            result[ip] = False
+    return result
+
+
+def print_qr(py: Path, text: str) -> bool:
+    """Render a QR code in the console using the `qrcode` package from the venv (best effort)."""
+    code = (
+        "import sys, qrcode\n"
+        "q = qrcode.QRCode(border=2)\n"
+        "q.add_data(sys.argv[1]); q.make(fit=True)\n"
+        "q.print_ascii(invert=True)\n"
+    )
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    try:
+        res = subprocess.run([str(py), "-c", code, text], env=env, timeout=20)
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
+def print_ready_banner(py: Path, port: int, ips: list[str], reach: dict[str, bool], health: dict) -> str | None:
     say()
     say(LINE)
     say(" ✅ MÁY CHỦ TIER-2 ĐÃ SẴN SÀNG (BioCLIP + OpenCLIP)")
@@ -264,26 +292,43 @@ def print_ready_banner(port: int, ips: list[str], health: dict) -> None:
         f" Catalog: {health.get('loadedBioEntries', '?')} loài + {health.get('loadedMaterialEntries', '?')} vật liệu"
         f" + {health.get('loadedGearItems', '?')} đồ dùng · nạp mô hình {health.get('loadSeconds', '?')} giây"
     )
-    if ips:
-        say(" Nhập URL sau vào điện thoại (Từ điển → Cài đặt → Hybrid Tier 2):")
-        for i, ip in enumerate(ips):
-            tag = "  (khuyên dùng)" if i == 0 else ""
-            say(f"   👉 http://{ip}:{port}{tag}")
-        if len(ips) > 1:
-            say(" (Chọn IP cùng dải với Wi-Fi của điện thoại, thường là 192.168.x.x.)")
+    good = [ip for ip in ips if reach.get(ip)]
+    best = good[0] if good else (ips[0] if ips else None)
+    if best:
+        url = f"http://{best}:{port}"
+        say()
+        say(" ĐỊA CHỈ DÁN VÀO APP (Từ điển → Cài đặt → Hybrid Tier 2) — gõ ĐỦ cả http:// và :%d" % port)
+        say(f"   👉  {url}")
+        others = [ip for ip in ips if ip != best]
+        if others:
+            say("   (IP khác của máy, chỉ thử nếu địa chỉ trên không được: " + ", ".join(
+                f"http://{ip}:{port}{'' if reach.get(ip) else ' ✗'}" for ip in others) + ")")
+        say()
+        say(" Hoặc dùng CAMERA điện thoại quét mã QR này để mở trang kiểm tra:")
+        if not print_qr(py, url):
+            say("   (không vẽ được QR — gõ tay địa chỉ trên vào Chrome điện thoại)")
+        say(f" → Điện thoại hiện trang '✅ Máy chủ đang chạy' là đã kết nối được, rồi dán {url} vào app.")
     else:
-        say(f" Không dò được IP LAN. Mở cmd, gõ `ipconfig`, lấy 'IPv4 Address' rồi dùng http://<IP>:{port}")
+        say(f" ⚠️ Không dò được IP LAN. Mở cmd, gõ `ipconfig`, lấy 'IPv4 Address' của Wi-Fi rồi dùng http://<IP>:{port}")
+
+    if ips and not good:
+        say()
+        say(" ⚠️ Chính máy tính này cũng không mở được máy chủ qua IP LAN:")
+        say("    • Máy tính có đang nối Wi-Fi/mạng không? (IP 169.254.x.x hoặc không có IP = chưa có mạng)")
+        say("    • VPN đang bật có thể chặn — tắt VPN rồi chạy lại.")
     say()
-    say(" Kiểm tra nhanh: mở trình duyệt TRÊN ĐIỆN THOẠI vào  http://<IP>:%d/health" % port)
-    say("   → thấy chữ \"ok\": true là điện thoại đã thấy máy chủ.")
-    say(" Nếu điện thoại không kết nối được:")
-    say("   • Điện thoại và máy tính phải chung một mạng Wi-Fi (không dùng 4G).")
+    say(" Nếu điện thoại KHÔNG mở được (máy tính mở được):")
+    say("   • Điện thoại phải dùng CÙNG Wi-Fi với máy tính (tắt 4G, tắt VPN trên điện thoại).")
     if IS_WINDOWS:
-        say("   • Khi Windows hỏi tường lửa cho python.exe → chọn 'Allow' (tick Private networks).")
-        say("   • Đặt mạng Wi-Fi là 'Private': Settings → Network & Internet → Wi-Fi → (tên mạng) → Private.")
-    say("   • Wi-Fi công cộng / quán cà phê thường chặn thiết bị thấy nhau → dùng hotspot điện thoại.")
-    say(" Nhấn Ctrl + C để tắt máy chủ.")
+        say("   • Tường lửa Windows đang chặn (hay gặp nhất nếu lỡ bấm Cancel ở hộp thoại tường lửa).")
+        say("     Cách nhanh: bấm đúp file  mo-tuong-lua.bat  (cạnh start-lan-server.bat, chọn Yes khi Windows hỏi).")
+        say("     Hoặc đặt Wi-Fi là Private: Settings → Network & Internet → Wi-Fi → (tên mạng) → Private,")
+        say("     rồi Windows Security → Firewall → Allow an app through firewall → tick 'Python'.")
+    say("   • Router bật 'AP isolation' / Wi-Fi khách / Wi-Fi công cộng → bật Hotspot trên điện thoại,")
+    say("     cho máy tính kết nối vào Hotspot đó, rồi CHẠY LẠI file .bat để lấy IP mới.")
+    say(" GIỮ CỬA SỔ NÀY MỞ trong lúc dùng app. Nhấn Ctrl + C để tắt máy chủ.")
     say(LINE)
+    return f"http://{best}:{port}" if best else None
 
 
 def wait_for_health(proc: subprocess.Popen, port: int, timeout_s: float) -> dict | None:
@@ -313,6 +358,7 @@ def main() -> None:
     parser.add_argument(
         "--self-test", action="store_true", help="Khởi động, gửi 1 ảnh thử tới /classify, in kết quả rồi thoát"
     )
+    parser.add_argument("--no-browser", action="store_true", help="Không tự mở trình duyệt trên máy tính")
     parser.add_argument("--startup-timeout", type=float, default=1800.0, help="Giây chờ tải + nạp mô hình")
     args = parser.parse_args()
 
@@ -374,7 +420,13 @@ def main() -> None:
                 "Thường do mất mạng khi tải mô hình hoặc thiếu RAM (cần ~2 GB trống). Chạy lại sau khi kiểm tra.",
             )
         ips = all_lan_ips()
-        print_ready_banner(args.port, ips, health)
+        reach = probe_lan_ips(args.port, ips)
+        best_url = print_ready_banner(py, args.port, ips, reach, health)
+        if best_url and not args.no_browser and not args.self_test:
+            try:
+                webbrowser.open(best_url)  # PC browser shows the same status page the phone should see
+            except Exception:
+                pass
 
         if args.self_test:
             say("• Self-test: gửi 1 ảnh thử tới /classify …")

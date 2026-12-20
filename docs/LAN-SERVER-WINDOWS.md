@@ -20,9 +20,12 @@
    - Lần đầu, script tự tạo môi trường ảo `.venv-lan` và cài PyTorch bản CPU cùng open_clip (khoảng 300–800 MB), sau đó tải 2 mô hình (khoảng 1,2 GB). Tổng cộng mất **5–20 phút** tuỳ tốc độ mạng.
    - Từ lần thứ hai trở đi chỉ mất **10–40 giây**.
 4. Nếu Windows hiện cửa sổ **Windows Defender Firewall** hỏi về `python.exe`, chọn **Allow access** và tick **Private networks**.
-5. Khi cửa sổ hiện dòng `✅ MÁY CHỦ TIER-2 ĐÃ SẴN SÀNG`, ghi lại URL dạng `http://192.168.x.x:8765`.
-6. **Kiểm tra từ điện thoại:** mở Chrome trên điện thoại, vào `http://192.168.x.x:8765/health`. Thấy `"ok": true` là đã thông.
-7. Mở app App-sinhton, vào **Từ điển → Cài đặt → Hybrid Tier 2**, dán URL ở bước 5 rồi lưu. Quay lại tab **Quét Live**, hướng camera vào vật cần quét rồi bấm **Khóa mẫu (Freeze)**: kết quả sẽ được đối chiếu thêm bằng máy chủ.
+5. Khi cửa sổ hiện `✅ MÁY CHỦ TIER-2 ĐÃ SẴN SÀNG`, **bạn không cần tự tìm IP**. Script đã tự dò IP, tự thử lại từ chính máy tính, rồi in ra:
+   - một dòng `👉 http://192.168.x.x:8765`, đây là địa chỉ cần dán vào app;
+   - một **mã QR** ngay trong cửa sổ đen;
+   - trình duyệt trên máy tính cũng tự mở trang `✅ Máy chủ đang chạy`.
+6. **Kiểm tra từ điện thoại:** mở **Camera** điện thoại quét mã QR (hoặc gõ đúng địa chỉ trên vào Chrome, **phải có cả `http://` và `:8765`**). Thấy trang **"✅ Máy chủ đang chạy"** là điện thoại đã thông. Trang đó cũng in sẵn đúng địa chỉ cần dán.
+7. Mở app App-sinhton, vào **Từ điển → Cài đặt → Hybrid Tier 2**, dán địa chỉ đó rồi lưu. Quay lại tab **Quét Live**, hướng camera vào vật cần quét rồi bấm **Khóa mẫu (Freeze)**: kết quả sẽ được đối chiếu thêm bằng máy chủ.
 8. Muốn tắt máy chủ: nhấn **Ctrl + C** trong cửa sổ đen, hoặc đóng cửa sổ.
 
 ## Xử lý lỗi thường gặp
@@ -33,8 +36,9 @@
 | Gõ `python` thì Microsoft Store tự mở | Đó là lối tắt giả của Windows. Cài Python từ python.org, hoặc tắt nó ở *Settings → Apps → Advanced app settings → App execution aliases* |
 | Lỗi khi `pip` cài torch | Kiểm tra mạng. Nếu đang dùng Python 3.13/3.14 mà vẫn lỗi, cài Python **3.12**, xoá thư mục `packages\vision-harness\.venv-lan` rồi chạy lại |
 | *"Cổng 8765 đang bị chiếm"* | Máy chủ đang chạy ở cửa sổ khác. Đóng cửa sổ đó, hoặc chạy `start-lan-server.bat --port 8766` rồi nhập cổng 8766 trên điện thoại |
-| Điện thoại mở `/health` không được | (a) Kiểm tra lại chung Wi-Fi. (b) Đặt mạng là **Private**: *Settings → Network & Internet → Wi-Fi → tên mạng → Private*. (c) Cho phép `python.exe` trong *Windows Security → Firewall → Allow an app*. (d) Router có bật *AP/Client isolation* thì dùng hotspot điện thoại |
-| Có nhiều URL được in ra | Chọn URL cùng dải với IP Wi-Fi của điện thoại (thường là `192.168.x.x`). Các dải `192.168.56.x` / `172.x` thường là card ảo VirtualBox/Hyper-V |
+| **Máy tính mở được nhưng điện thoại không** | Thường do tường lửa Windows, nhất là khi lỡ bấm *Cancel* ở hộp thoại tường lửa (Windows sẽ tạo luật **chặn** python). Cách sửa: bấm đúp **`mo-tuong-lua.bat`**, chọn *Yes*. File này xoá luật chặn python và mở riêng cổng TCP 8765; muốn gỡ thì chạy `mo-tuong-lua.bat -Remove`. Sau đó kiểm tra lại điện thoại có đang chung Wi-Fi không (tắt 4G/VPN). Router bật *AP isolation* hoặc Wi-Fi khách thì bật Hotspot trên điện thoại, cho máy tính kết nối vào rồi chạy lại `.bat` để lấy IP mới |
+| **Cả máy tính cũng không mở được** | (a) Cửa sổ đen phải **còn mở** và đã hiện `SẴN SÀNG`; nếu cửa sổ báo lỗi hoặc đã tắt thì máy chủ chưa chạy. (b) Gõ đủ `http://IP:8765`; thiếu `:8765` hay dùng `https://` đều không vào được. (c) Đừng dùng địa chỉ ví dụ `192.168.1.10` trong ô nhập của app; hãy dùng đúng IP mà cửa sổ đen in ra. (d) Tắt VPN trên máy tính |
+| Có nhiều URL được in ra | Dùng dòng `👉` đầu tiên: script đã tự thử và chọn IP mở được. Các IP đánh dấu ✗ là card mạng ảo (VirtualBox/Hyper-V/VPN), bỏ qua |
 | Máy chậm hoặc treo | Máy chủ cần khoảng 2 GB RAM. Hãy đóng bớt Chrome và game |
 
 ## Lệnh nâng cao (gõ trong cmd ở thư mục đã giải nén)

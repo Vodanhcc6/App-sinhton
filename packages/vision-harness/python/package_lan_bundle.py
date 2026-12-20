@@ -21,6 +21,8 @@ OUT_ZIP = REPO_ROOT / "dist-lan" / "app-sinhton-lan-server-windows.zip"
 
 FILES: list[tuple[str, str]] = [
     ("start-lan-server.bat", "start-lan-server.bat"),
+    ("mo-tuong-lua.bat", "mo-tuong-lua.bat"),
+    ("packages/vision-harness/windows/allow-firewall.ps1", "packages/vision-harness/windows/allow-firewall.ps1"),
     ("packages/vision-harness/python/start_lan_server.py", "packages/vision-harness/python/start_lan_server.py"),
     ("packages/vision-harness/python/bioclip_daemon.py", "packages/vision-harness/python/bioclip_daemon.py"),
     ("packages/vision-harness/python/requirements-lan.txt", "packages/vision-harness/python/requirements-lan.txt"),
@@ -43,7 +45,7 @@ def main() -> None:
             if not src.exists():
                 sys.exit(f"missing {src_rel}")
             data = src.read_bytes()
-            if dst_rel.endswith((".bat", ".txt")):
+            if dst_rel.endswith((".bat", ".txt", ".ps1")):
                 data = to_crlf(data)  # Notepad / cmd friendly
             zf.writestr(f"{TOP_DIR}/{dst_rel}", data)
     digest = hashlib.sha256(OUT_ZIP.read_bytes()).hexdigest()

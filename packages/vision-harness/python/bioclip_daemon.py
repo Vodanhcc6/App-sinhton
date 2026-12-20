@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import html
 import io
 import json
 import os
@@ -1342,13 +1343,55 @@ def make_http_handler(engine: DualVisionEngine):
         def log_message(self, format: str, *args: Any) -> None:
             return
 
+        def _route(self) -> str:
+            # Tolerate "/health/", "/health?x=1", "//classify" typed by humans.
+            path = self.path.split("?", 1)[0].split("#", 1)[0]
+            return "/" + path.strip("/")
+
+        def _is_loopback_client(self) -> bool:
+            host = str(self.client_address[0]) if self.client_address else ""
+            return host.startswith("127.") or host in ("::1", "localhost")
+
+        def _send_status_page(self) -> None:
+            h = engine.health_dict()
+            host_hdr = html.escape(self.headers.get("Host") or "")
+            ready = bool(h.get("ready"))
+            badge = "✅ Máy chủ đang chạy" if ready else "⏳ Máy chủ chưa nạp catalog"
+            body = f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App-sinhton Tier-2</title>
+<style>body{{font-family:system-ui,sans-serif;background:#10160f;color:#f2f5ef;margin:0;padding:20px;font-size:18px;line-height:1.5}}
+.card{{background:#1c2619;border-radius:14px;padding:18px;max-width:640px;margin:0 auto}}
+h1{{font-size:24px;margin:0 0 8px}} code{{background:#000;color:#9fe870;padding:6px 10px;border-radius:8px;font-size:20px;display:inline-block;word-break:break-all}}
+small{{color:#b9c4b4}}</style></head><body><div class="card">
+<h1>{badge}</h1>
+<p>App-sinhton · Máy chủ LAN Tier-2 (BioCLIP + OpenCLIP)</p>
+<p>Catalog: <b>{h.get('loadedBioEntries', 0)}</b> loài · <b>{h.get('loadedMaterialEntries', 0)}</b> vật liệu · <b>{h.get('loadedGearItems', 0)}</b> đồ dùng</p>
+<p>Nếu bạn đang mở trang này <b>trên điện thoại</b>, hãy dán đúng địa chỉ sau vào app<br>
+(<b>Từ điển → Cài đặt → Hybrid Tier 2</b>):</p>
+<p><code>http://{host_hdr}</code></p>
+<p><small>Nếu đang mở trên máy tính bằng 127.0.0.1/localhost thì địa chỉ này KHÔNG dùng được cho điện thoại — xem IP LAN in trong cửa sổ đen.
+Đây là đồ án học thuật, không dùng kết quả để quyết định ăn uống. Khẩn cấp gọi 112.</small></p>
+</div></body></html>"""
+            data = body.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def do_GET(self) -> None:
-            if self.path == "/health":
+            route = self._route()
+            if route == "/health":
                 self._send_json(200, engine.health_dict())
+                return
+            if route in ("/", "/index.html", "/classify"):
+                self._send_status_page()
                 return
             self._send_json(404, {"ok": False, "error": "Not found"})
 
         def do_POST(self) -> None:
+            route = self._route()
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 16 * 1024 * 1024:
                 self._send_json(400, {"ok": False, "error": "Invalid Content-Length"})
@@ -1359,7 +1402,13 @@ def make_http_handler(engine: DualVisionEngine):
                 self._send_json(400, {"ok": False, "error": f"Invalid JSON: {exc}"})
                 return
 
-            if self.path == "/reload":
+            if route == "/reload" and not self._is_loopback_client():
+                # The server binds 0.0.0.0 for LAN testing: never let another Wi-Fi device swap
+                # the approved catalog or make the daemon read arbitrary local files.
+                self._send_json(403, {"ok": False, "error": "/reload is only allowed from localhost"})
+                return
+
+            if route == "/reload":
                 entries = payload.get("entries")
                 entries_path = payload.get("entriesPath")
                 if entries is None and entries_path:
@@ -1378,7 +1427,7 @@ def make_http_handler(engine: DualVisionEngine):
                 self._send_json(200, result)
                 return
 
-            if self.path == "/classify":
+            if route == "/classify":
                 img_b64 = payload.get("imageBase64")
                 if not isinstance(img_b64, str) or len(img_b64) == 0:
                     self._send_json(400, {"ok": False, "error": "Missing imageBase64"})
