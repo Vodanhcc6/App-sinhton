@@ -94,6 +94,7 @@ export function LiveScannerScreen() {
   const [frozenResponse, setFrozenResponse] = useState<ScanResponse | null>(null);
   const [frozenHiResBase64, setFrozenHiResBase64] = useState<string | null>(null);
   const [tier2Loading, setTier2Loading] = useState(false);
+  const [freezing, setFreezing] = useState(false);
   const [tier2NoteVi, setTier2NoteVi] = useState<string | null>(null);
   const [selectedPart, setSelectedPart] = useState<PartType>('leaf');
   const [selectedState, setSelectedState] = useState<MaterialState>('fresh');
@@ -173,7 +174,7 @@ export function LiveScannerScreen() {
 
   // Continuous non-blocking live camera frame loop (Tier 1 on-device ONNX)
   useEffect(() => {
-    if (!permission?.granted || !modelReady || livePaused || frozenResponse) {
+    if (!permission?.granted || !modelReady || livePaused || frozenResponse || freezing) {
       return;
     }
 
@@ -284,7 +285,7 @@ export function LiveScannerScreen() {
     return () => {
       cancelled = true;
     };
-  }, [permission?.granted, modelReady, livePaused, frozenResponse, activeOrganHint, applyResponseToHud]);
+  }, [permission?.granted, modelReady, livePaused, frozenResponse, freezing, activeOrganHint, applyResponseToHud]);
 
   const openFreezeSheet = useCallback(
     async (resp: ScanResponse, overrideHiRes?: string | null) => {
@@ -445,6 +446,68 @@ export function LiveScannerScreen() {
         'Lỗi nhận diện ảnh',
         err instanceof Error ? err.message : 'Không xử lý được ảnh đã chọn.',
       );
+    }
+  };
+
+  /**
+   * Freeze the current camera frame even when the live HUD has nothing locked
+   * (e.g. out-of-dictionary objects are silently dropped since v0.1.2). Runs
+   * Tier 1 on the captured frame, then openFreezeSheet auto-runs Tier 2 if set.
+   */
+  const handleFreezeCurrentFrame = async () => {
+    if (freezing) return;
+    const lockedResp = hudState.activeResponse;
+    if (lockedResp) {
+      await openFreezeSheet(lockedResp);
+      return;
+    }
+    if (!permission?.granted || !cameraRef.current) {
+      await handlePickGalleryPhoto();
+      return;
+    }
+    setFreezing(true);
+    frozenRef.current = true;
+    let opened = false;
+    try {
+      for (let i = 0; i < 15 && inFlightRef.current; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      const shot = await cameraRef.current.takePictureAsync({
+        quality: 0.85,
+        base64: false,
+        shutterSound: false,
+      });
+      if (!shot?.uri) throw new Error('Không chụp được khung hình hiện tại.');
+      const small = await ImageManipulator.manipulateAsync(
+        shot.uri,
+        [{ resize: { width: 224, height: 224 } }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+      );
+      const hiRes = await ImageManipulator.manipulateAsync(
+        shot.uri,
+        [{ resize: { width: 1024 } }],
+        { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+      );
+      FileSystem.deleteAsync(shot.uri, { idempotent: true }).catch(() => {});
+      FileSystem.deleteAsync(small.uri, { idempotent: true }).catch(() => {});
+      FileSystem.deleteAsync(hiRes.uri, { idempotent: true }).catch(() => {});
+      if (!small.base64) throw new Error('Không xử lý được khung hình.');
+      const resp = await sharedOnDeviceAdapter.identify({
+        imageBase64: small.base64,
+        mimeType: 'image/jpeg',
+        organHint: activeOrganHint,
+        exifStripped: true,
+      });
+      opened = true;
+      await openFreezeSheet(resp, hiRes.base64 ?? null);
+    } catch (err) {
+      Alert.alert(
+        'Không khóa được khung hình',
+        err instanceof Error ? err.message : 'Thử lại hoặc dùng nút 🖼 Ảnh để chọn ảnh có sẵn.',
+      );
+    } finally {
+      if (!opened) frozenRef.current = false;
+      setFreezing(false);
     }
   };
 
@@ -695,7 +758,7 @@ export function LiveScannerScreen() {
                 {modelReady ? 'Đang quét trực tiếp (ngoài từ điển sẽ tự bỏ qua)...' : modelStatusVi}
               </Text>
               <Text style={styles.hudSub}>
-                Đưa mẫu cây/vật liệu/đồ dùng vào giữa khung ngắm, giữ yên ~1 giây để khóa kết quả (đồng thuận 2/3 khung hình).
+                Đưa mẫu cây/vật liệu/đồ dùng vào giữa khung ngắm, giữ yên ~1 giây để khóa kết quả (đồng thuận 2/3 khung hình). Vật chưa nhận ra? Bấm "📸 Khóa khung hình" để chụp & đối chiếu.
               </Text>
             </View>
           ) : (
@@ -742,13 +805,8 @@ export function LiveScannerScreen() {
             <Text style={styles.btnText}>{livePaused ? '▶ Tiếp' : '⏸ Tạm dừng'}</Text>
           </Pressable>
           <Pressable
-            onPress={() => {
-              if (hudResp) {
-                openFreezeSheet(hudResp);
-              } else {
-                handlePickGalleryPhoto();
-              }
-            }}
+            onPress={handleFreezeCurrentFrame}
+            disabled={freezing}
             style={[
               styles.freezeBtn,
               {
@@ -764,7 +822,7 @@ export function LiveScannerScreen() {
                 fontSize: 15,
               }}
             >
-              {hudResp ? 'Khóa mẫu & Xem' : 'Chọn ảnh quét'}
+              {freezing ? 'Đang khóa…' : hudResp ? 'Khóa mẫu & Xem' : '📸 Khóa khung hình'}
             </Text>
           </Pressable>
           <Pressable
