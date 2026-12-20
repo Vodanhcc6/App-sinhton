@@ -600,7 +600,7 @@ sequenceDiagram
 
 ---
 
-## 8. Kiến trúc Quét Real-Time Hybrid 2 Tầng (APK Android v0.1.3)
+## 8. Kiến trúc Quét Real-Time Hybrid 2 Tầng (APK Android v0.1.4)
 
 Bổ sung theo quyết định **Phương án 3 — Hybrid Real-Time** (`2026-12-19`) để mang lại trải nghiệm quét trực tiếp kiểu *Pokédex* trên điện thoại Android mà không đốt quota API đám mây khi lia máy.
 
@@ -620,4 +620,4 @@ Bổ sung theo quyết định **Phương án 3 — Hybrid Real-Time** (`2026-12
 - **Khóa khung hình thủ công:** nút chính luôn khoá được khung hình hiện tại kể cả khi HUD trống (vật ngoài từ điển); kết quả `unidentified` vẫn mở bảng Khóa mẫu với tiêu đề "Không xác định rõ", không cho thêm vào túi, và tự gửi Tier 2 nếu bật.
 - **Máy chủ LAN Tier-2 trên Windows không cần Node:** bấm đúp `start-lan-server.bat` (gốc repo hoặc gói `dist-lan/app-sinhton-lan-server-windows.zip`) → `packages/vision-harness/python/start_lan_server.py` (chỉ dùng thư viện chuẩn Python) tự tạo venv `.venv-lan`, cài `torch` CPU + `open_clip_torch`, nạp snapshot `data/lan-catalog-snapshot.json` (chỉ bản ghi `approved`, kiểm tra đồng bộ bằng test `packages/vision-harness/src/__tests__/lan-catalog-snapshot.test.ts`), bind `0.0.0.0:8765`, chờ `/health` rồi in URL `http://<LAN-IP>:8765`. Hướng dẫn chi tiết: `docs/LAN-SERVER-WINDOWS.md`.
 - Plugin `apps/mobile/plugins/withHybridOnnxAndroid.js` tự đăng ký `OnnxruntimePackage()` trong `MainApplication.kt`, bật căn lề trang nhớ 16 KB (`0x4000`) cho `libonnxruntimejsi.so` trên Android 15/16, và bật `usesCleartextTraffic="true"` để kết nối được server Tier 2 nội bộ qua Wi-Fi LAN (`http://<IP>:8765`).
-
+- **Quét rộng đa vật thể không khung (v0.1.4):** bỏ khung ngắm cố định giữa màn hình; `proposeObjectRegions` (`48×64`, màu liền kề + tách 2 đỉnh Voronoi + IoU NMS) đề xuất tối đa 3–4 vật thể và tính trọng tâm + cắt vuông 1:1; `OnDeviceBioClipVisionAdapter.identifyMultiObjects` suy luận batch động `[K, 3, 224, 224]`; `MultiObjectSpatialTracker` quản lý vòng tròn tải tại từng trọng tâm (đồng thuận 2/3, 0 độ trễ cho nấm/độc, ẩn khung fallback trống) và giữ `foodSpiceAllowed` theo ngưỡng trung bình `≥ 0.85`. Từ điển mở rộng lên **79 mục `approved`** (`+10` trái cây/gia vị phổ biến VN); sửa lỗi tra cứu GBIF lineage trong `export-mobile-embeddings.py` giúp Tier 1 tăng từ `15/32 (47%)` lên `25/32 (78%)` trên 32 mẫu gốc (`19/19` nấm chặn cứng, `0/46` báo nhầm nấm).

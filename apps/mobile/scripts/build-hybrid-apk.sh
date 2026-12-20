@@ -6,7 +6,7 @@ MOBILE_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_ROOT="$(cd "${MOBILE_DIR}/../.." && pwd)"
 DIST_DIR="${REPO_ROOT}/dist-apk"
 MODEL_CACHE="${HOME}/.cache/app-sinhton-models/bioclip_vision_q8.onnx"
-OUT_APK="${DIST_DIR}/app-sinhton-hybrid-v0.1.3.apk"
+OUT_APK="${DIST_DIR}/app-sinhton-hybrid-v0.1.4.apk"
 
 export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 export ANDROID_SDK_ROOT="${ANDROID_HOME}"

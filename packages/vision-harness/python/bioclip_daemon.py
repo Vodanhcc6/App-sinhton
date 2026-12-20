@@ -470,6 +470,73 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
     "Morinda citrifolia": [
         "a photo of noni fruit tree, Indian mulberry.",
     ],
+    "Citrullus lanatus": [
+        "a photo of watermelon fruit with dark green striped rind.",
+        "a photo of cut watermelon slice showing red flesh and black seeds.",
+        "a photo of Citrullus lanatus watermelon vine and fruit.",
+    ],
+    "Mangifera indica": [
+        "a photo of ripe yellow or green mango fruit.",
+        "a photo of mango tree canopy with long lanceolate leaves.",
+        "a photo of Mangifera indica mango tree and hanging fruit.",
+    ],
+    "Selenicereus undatus": [
+        "a photo of dragon fruit, white-fleshed pitaya with pink scaly skin.",
+        "a photo of climbing Hylocereus cactus stem with dragon fruit.",
+        "a photo of cut dragon fruit showing white flesh and tiny black seeds.",
+    ],
+    "Nephelium lappaceum": [
+        "a photo of red hairy rambutan fruit cluster.",
+        "a photo of Nephelium lappaceum rambutan tree branch and fruit.",
+    ],
+    "Carica papaya": [
+        "a photo of papaya fruit hanging on unbranched trunk.",
+        "a photo of ripe orange cut papaya with black seeds.",
+        "a photo of Carica papaya tree with large lobed leaves.",
+    ],
+    "Litchi chinensis": [
+        "a photo of red bumpy lychee fruit cluster.",
+        "a photo of Litchi chinensis lychee branch with fruit.",
+    ],
+    "Citrus maxima": [
+        "a photo of large green or yellow pomelo fruit, shaddock.",
+        "a photo of Citrus maxima pomelo tree branch and thick-skinned citrus fruit.",
+    ],
+    "Citrus aurantiifolia": [
+        "a photo of small smooth green key lime fruit.",
+        "a photo of Citrus aurantiifolia lime tree with smooth green limes.",
+    ],
+    "Capsicum frutescens": [
+        "a photo of red bird's eye chili peppers.",
+        "a photo of dried red chili peppers in a basket.",
+        "a photo of Capsicum frutescens chili plant with upright small red pods.",
+    ],
+    "Allium fistulosum": [
+        "a photo of fresh green scallions, Welsh onion, spring onion bunch with white roots.",
+        "a photo of Allium fistulosum hollow tubular green onion stalks.",
+    ],
+    "Averrhoa carambola": [
+        "a photo of yellow starfruit carambola fruit whole and sliced in star shape.",
+        "a photo of Averrhoa carambola tree with hanging five-ridged yellow-green fruit.",
+    ],
+    "Artocarpus heterophyllus": [
+        "a photo of spiky green jackfruit hanging on tree trunk.",
+        "a photo of cut jackfruit showing bright yellow flesh bulbs.",
+    ],
+    "Psidium guajava": [
+        "a photo of green guava fruit whole and sliced showing pink or white flesh.",
+        "a photo of Psidium guajava branch with veined opposite leaves and round fruit.",
+    ],
+    "Curcuma longa": [
+        "a photo of orange turmeric rhizome root fresh and sliced.",
+        "a photo of Curcuma longa broad pleated green leaves and bright flower.",
+    ],
+    "Piper sarmentosum": [
+        "a photo of Piper sarmentosum glossy heart-shaped lolot betel leaves growing low on ground.",
+    ],
+    "Piper betle": [
+        "a photo of Piper betle climbing betel vine heart-shaped leaves.",
+    ],
 }
 
 

@@ -95,7 +95,7 @@ npm --workspace=@app-sinhton/mobile run build:apk # tải BioCLIP ONNX (85 MB) +
 ```
 
 ### Cài thử Android APK (Hybrid Real-Time 2 Tầng)
-- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.3.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét Live**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) và **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT) + **bộ lọc vật lạ OOD 55 mẫu** chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** (`npm run vision:lan-server` hoặc Supabase Edge Function) trong tab **Từ điển → Cài đặt** để đối chiếu sâu khi bấm **Khóa mẫu (Freeze)**.
+- Bản cài đặt `dist-apk/app-sinhton-hybrid-v0.1.4.apk` (không commit vào Git — sinh từ `npm --workspace=@app-sinhton/mobile run build:apk`) tích hợp sẵn **5 tab** (**Quét rộng**, **Gợi ý**, **Túi đồ**, **Vùng**, **Từ điển**) với **quét rộng không khung đa vật thể** (vòng tròn tải ở trọng tâm từng món + thanh quét ngang + zoom `1×/1.5×/2×`), **mô hình BioCLIP ONNX int8** (`85 MiB`, MIT, đã sửa lỗi GBIF lineage) + **bộ lọc vật lạ OOD 55 mẫu** chạy real-time trực tiếp trên điện thoại, kèm **6 mẫu thử nghiệm trong nhà** và cấu hình tuỳ chọn **Tier 2 Server URL** (`npm run vision:lan-server` hoặc Supabase Edge Function) trong tab **Từ điển → Cài đặt**.
 - **Máy tính Windows chỉ có Python (không Node/npm/WSL)?** Bấm đúp [`start-lan-server.bat`](start-lan-server.bat) để bật máy chủ Tier 2 trong Wi-Fi nội bộ — xem [docs/LAN-SERVER-WINDOWS.md](docs/LAN-SERVER-WINDOWS.md).
 
 ## 🗺️ Lộ trình
@@ -103,8 +103,8 @@ npm --workspace=@app-sinhton/mobile run build:apk # tải BioCLIP ONNX (85 MB) +
 - [x] Chốt tech stack (**React Native / Expo**) & lộ trình **Online Demo → Offline Model Harness**
 - [x] Chốt **TypeScript** & tách cấu trúc monorepo (`apps/mobile/`, `packages/core/`, `supabase/`, `docs/specs/`)
 - [x] Hoàn thiện đặc tả kiến trúc, schema Supabase 11 bảng + RLS & bộ spec mô-đun (`00`–`11`)
-- [x] Triển khai `@app-sinhton/core` (EXIF guard, GPS blur, 7 cổng an toàn, **SPEC-04 deterministic recipe engine**, **`RealtimeHudSmoother`**, seed validator) & Edge Function proxy `scan-identify`
-- [x] Xây dựng Dual-Backbone Vision (`BioCLIP` + `OpenCLIP ViT-B-32`), từ điển **72 mục** (`69 approved`, `3 draft`, `113` active tags, `392` phân bố vùng), **46 công thức** (`36 bushcraft` / `10 culinary`), **7 cẩm nang sinh tồn**, seed SQL idempotent `0001` & `0002` — PASS toàn bộ 5 cổng nghiệm thu
+- [x] Triển khai `@app-sinhton/core` (EXIF guard, GPS blur, 7 cổng an toàn, **SPEC-04 deterministic recipe engine**, **`RealtimeHudSmoother`**, **`MultiObjectSpatialTracker`**, **`proposeObjectRegions`**, seed validator) & Edge Function proxy `scan-identify`
+- [x] Xây dựng Dual-Backbone Vision (`BioCLIP` + `OpenCLIP ViT-B-32`), từ điển **82 mục** (`79 approved`, `3 draft`, `124` active tags, `392` phân bố vùng — gồm +10 trái cây/gia vị phổ biến Việt Nam `v0.1.4`), **46 công thức** (`36 bushcraft` / `10 culinary`), **7 cẩm nang sinh tồn**, seed SQL idempotent `0001` & `0002` — PASS toàn bộ 5 cổng nghiệm thu
 - [x] Xây dựng ứng dụng **Expo SDK 54 (5 tab)** tích hợp **Hybrid Real-Time BioCLIP ONNX int8 (`onnxruntime-react-native`)** & script đóng gói Android `arm64-v8a` `.apk`
 - [ ] Triển khai migration SQL & Edge Function lên dự án Supabase thực tế (online demo)
 - [ ] Cải thiện độ chính xác cho các mục `1/3` (bổ sung prototype ảnh tách biệt / fine-tune) & gói bản đồ tile offline (`version` + `sha256_checksum`)

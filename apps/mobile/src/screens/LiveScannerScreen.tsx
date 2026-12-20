@@ -1,29 +1,34 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Image,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
 import {
   CURATED_ENTRY_PART_STATE_TAGS,
   EMERGENCY_NUMBER,
-  RealtimeHudSmoother,
+  MultiObjectSpatialTracker,
   type MaterialState,
   type PartType,
-  type RealtimeHudState,
   type ScanOrganHint,
   type ScanResponse,
+  type TrackedObjectState,
 } from '@app-sinhton/core';
+import { CentroidLoadMarker } from '../components/CentroidLoadMarker';
+import { SafetyBadge } from '../components/SafetyBadge';
 import {
   checkTier2Health,
   DEMO_SAMPLE_SCENARIOS,
@@ -39,7 +44,6 @@ import {
   TOUCH_TARGET_MIN,
   getPalette,
 } from '../theme/outdoor-theme';
-import { SafetyBadge } from '../components/SafetyBadge';
 
 type ScanDomain = 'biological' | 'whole_material' | 'gear_tool';
 
@@ -48,6 +52,74 @@ const DOMAIN_MODES: Array<{ key: ScanDomain; labelVi: string; hint?: ScanOrganHi
   { key: 'whole_material', labelVi: 'Nguyên liệu', hint: 'whole_material' },
   { key: 'gear_tool', labelVi: 'Đồ dùng', hint: 'gear_tool' },
 ];
+
+const ZOOM_PRESETS: Array<{ label: string; value: number }> = [
+  { label: '1×', value: 0 },
+  { label: '1.5×', value: 0.06 },
+  { label: '2×', value: 0.12 },
+];
+
+const NUMBER_BADGES = ['①', '②', '③', '④'];
+
+interface FrozenItem {
+  id: string;
+  centroidNormX: number;
+  centroidNormY: number;
+  cropX: number;
+  cropY: number;
+  cropSide: number;
+  cropFrameWidth?: number;
+  response: ScanResponse;
+  source: 'tier1' | 'tier2';
+  tier2NoteVi: string | null;
+}
+
+interface FrozenCapture {
+  previewBase64: string | null;
+  previewWidth: number;
+  previewHeight: number;
+  items: FrozenItem[];
+  selectedIndex: number;
+}
+
+function pickOptimalPictureSize(sizes: string[]): string | undefined {
+  const parsed = sizes
+    .map((raw) => {
+      const m = /^(\d+)x(\d+)$/.exec(raw.trim());
+      if (!m) return null;
+      const w = Number(m[1]);
+      const h = Number(m[2]);
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
+      const longSide = Math.max(w, h);
+      const shortSide = Math.min(w, h);
+      const ratio = longSide / shortSide;
+      return { raw, longSide, shortSide, ratio };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+
+  if (parsed.length === 0) return undefined;
+
+  const target43 = parsed.filter((s) => Math.abs(s.ratio - 4 / 3) <= 0.12);
+  const pool = target43.length > 0 ? target43 : parsed;
+  const sweetSpot = pool.filter((s) => s.shortSide >= 720 && s.shortSide <= 1200);
+  const candidates = sweetSpot.length > 0 ? sweetSpot : pool;
+
+  candidates.sort((a, b) => Math.abs(a.longSide - 1280) - Math.abs(b.longSide - 1280));
+  return candidates[0]?.raw;
+}
+
+function clampCropToBounds(
+  x: number,
+  y: number,
+  side: number,
+  imgW: number,
+  imgH: number,
+): { originX: number; originY: number; width: number; height: number } {
+  const safeSide = Math.max(1, Math.min(Math.round(side), imgW, imgH));
+  const originX = Math.max(0, Math.min(imgW - safeSide, Math.round(x)));
+  const originY = Math.max(0, Math.min(imgH - safeSide, Math.round(y)));
+  return { originX, originY, width: safeSide, height: safeSide };
+}
 
 export function LiveScannerScreen() {
   const {
@@ -68,6 +140,13 @@ export function LiveScannerScreen() {
   const inFlightRef = useRef(false);
   const frozenRef = useRef(false);
 
+  const [viewSize, setViewSize] = useState({ width: 0, height: 0 });
+  const viewSizeRef = useRef({ width: 0, height: 0 });
+  viewSizeRef.current = viewSize;
+
+  const [cameraReady, setCameraReady] = useState(false);
+  const [pictureSize, setPictureSize] = useState<string | undefined>(undefined);
+  const [zoom, setZoom] = useState(0);
   const [domain, setDomain] = useState<ScanDomain>('biological');
   const [torchOn, setTorchOn] = useState(false);
   const [livePaused, setLivePaused] = useState(false);
@@ -75,36 +154,62 @@ export function LiveScannerScreen() {
   const [modelReady, setModelReady] = useState(false);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
 
-  const smoother = useMemo(
-    () => new RealtimeHudSmoother({ windowSize: 3, consensusMinCount: 2, entriesById }),
+  const tracker = useMemo(
+    () =>
+      new MultiObjectSpatialTracker({
+        windowSize: 3,
+        consensusMinCount: 2,
+        entriesById,
+      }),
     [entriesById],
   );
+  const [tracks, setTracks] = useState<TrackedObjectState[]>([]);
 
-  const [hudState, setHudState] = useState<RealtimeHudState>({
-    hudStatus: 'scanning',
-    activeResponse: null,
-    smoothedConfidence: 0,
-    agreementCount: 0,
-    windowCount: 0,
-    isLockedOn: false,
-    triggerHaptic: null,
-  });
-
-  // Freeze modal state
-  const [frozenResponse, setFrozenResponse] = useState<ScanResponse | null>(null);
-  const [frozenHiResBase64, setFrozenHiResBase64] = useState<string | null>(null);
+  // Freeze modal state (supports inspecting multiple detected items from one wide frame)
+  const [frozenCapture, setFrozenCapture] = useState<FrozenCapture | null>(null);
   const [tier2Loading, setTier2Loading] = useState(false);
   const [freezing, setFreezing] = useState(false);
-  const [tier2NoteVi, setTier2NoteVi] = useState<string | null>(null);
   const [selectedPart, setSelectedPart] = useState<PartType>('leaf');
   const [selectedState, setSelectedState] = useState<MaterialState>('fresh');
   const [foodChecks, setFoodChecks] = useState<boolean[]>([false, false, false]);
 
+  // Continuous horizontal sweep bar animation while scanning live
+  const sweepAnim = useRef(new Animated.Value(0)).current;
+  const isActivelyScanning =
+    Boolean(permission?.granted) &&
+    cameraReady &&
+    modelReady &&
+    !livePaused &&
+    !frozenCapture &&
+    !freezing;
+
+  useEffect(() => {
+    if (!isActivelyScanning) {
+      sweepAnim.stopAnimation();
+      return;
+    }
+    sweepAnim.setValue(0);
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sweepAnim, {
+          toValue: 1,
+          duration: 1450,
+          useNativeDriver: true,
+        }),
+        Animated.timing(sweepAnim, {
+          toValue: 0,
+          duration: 1450,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isActivelyScanning, sweepAnim]);
+
   const activeOrganHint = DOMAIN_MODES.find((d) => d.key === domain)?.hint;
 
-  // ---------------------------------------------------------------------------
-  // Tier-2 LAN server: connection status + live assist (v0.1.3)
-  // ---------------------------------------------------------------------------
+  // Tier-2 LAN server state
   const [serverHealth, setServerHealth] = useState<Tier2HealthResult | null>(null);
   const [serverLive, setServerLive] = useState<{ resp: ScanResponse; at: number; ms: number } | null>(null);
   const [serverLiveErrorVi, setServerLiveErrorVi] = useState<string | null>(null);
@@ -145,36 +250,147 @@ export function LiveScannerScreen() {
       .catch(() => setModelReady(false));
   }, []);
 
-  const switchDomain = (next: ScanDomain) => {
-    setDomain(next);
-    smoother.reset();
-    setHudState({
-      hudStatus: 'scanning',
-      activeResponse: null,
-      smoothedConfidence: 0,
-      agreementCount: 0,
-      windowCount: 0,
-      isLockedOn: false,
-      triggerHaptic: null,
-    });
+  const handleRootLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (width > 0 && height > 0) {
+      setViewSize({ width, height });
+    }
   };
 
-  const applyResponseToHud = useCallback(
-    (resp: ScanResponse) => {
-      const next = smoother.pushFrame(resp);
-      setHudState(next);
-      if (next.triggerHaptic === 'error') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      } else if (next.triggerHaptic === 'success') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  const handleCameraReady = useCallback(async () => {
+    setCameraReady(true);
+    try {
+      const sizes = await cameraRef.current?.getAvailablePictureSizesAsync();
+      if (sizes && sizes.length > 0) {
+        const picked = pickOptimalPictureSize(sizes);
+        if (picked) setPictureSize(picked);
       }
+    } catch {
+      // Keep default picture size if device refuses enumeration
+    }
+  }, []);
+
+  const triggerTrackHaptics = useCallback((nextTracks: TrackedObjectState[]) => {
+    if (nextTracks.some((t) => t.triggerHaptic === 'error')) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    } else if (nextTracks.some((t) => t.triggerHaptic === 'success')) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+  }, []);
+
+  const switchDomain = (next: ScanDomain) => {
+    setDomain(next);
+    tracker.reset();
+    setTracks([]);
+  };
+
+  const syncPartStateDefaults = useCallback(
+    (resp: ScanResponse) => {
+      const entry = resp.matchedEntryId ? entriesById.get(resp.matchedEntryId) : undefined;
+      if (entry) {
+        const mappings = CURATED_ENTRY_PART_STATE_TAGS.filter((t) => t.entryId === entry.id);
+        setSelectedPart(
+          mappings[0]?.part ?? (entry.entryType === 'natural_material' ? 'whole_material' : 'leaf'),
+        );
+        setSelectedState(mappings[0]?.state === 'dry' ? 'dry' : 'fresh');
+      }
+      setFoodChecks([false, false, false]);
     },
-    [smoother],
+    [entriesById],
   );
 
-  // Continuous non-blocking live camera frame loop (Tier 1 on-device ONNX)
+  const runTier2ForFrozenItem = useCallback(
+    async (capture: FrozenCapture, itemIdx: number, showAlertOnMissing = false) => {
+      if (!tier2ServerUrl) {
+        if (showAlertOnMissing) {
+          Alert.alert(
+            'Chưa cấu hình Tier 2 Server',
+            'Vào tab Từ điển → Cài đặt để nhập IP máy chủ LAN BioCLIP+OpenCLIP hoặc Supabase Edge Proxy.',
+          );
+        }
+        return;
+      }
+      const item = capture.items[itemIdx];
+      if (!item || !capture.previewBase64 || capture.previewWidth <= 0 || capture.previewHeight <= 0) {
+        if (showAlertOnMissing) {
+          Alert.alert('Thiếu ảnh gốc', 'Hãy chụp lại hoặc chọn ảnh từ thư viện để đối chiếu Tier 2.');
+        }
+        return;
+      }
+      setTier2Loading(true);
+      let tempSrcUri: string | undefined;
+      let tempCropUri: string | undefined;
+      try {
+        // Write preview base64 to temp file to crop exact square region cleanly
+        tempSrcUri = `${FileSystem.cacheDirectory ?? ''}t2_src_${Date.now()}.jpg`;
+        await FileSystem.writeAsStringAsync(tempSrcUri, capture.previewBase64, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        const scale =
+          item.cropFrameWidth && item.cropFrameWidth > 0
+            ? capture.previewWidth / item.cropFrameWidth
+            : 1;
+        const cropRect =
+          item.cropSide > 0
+            ? clampCropToBounds(
+                item.cropX * scale,
+                item.cropY * scale,
+                item.cropSide * scale,
+                capture.previewWidth,
+                capture.previewHeight,
+              )
+            : { originX: 0, originY: 0, width: capture.previewWidth, height: capture.previewHeight };
+
+        const cropped = await ImageManipulator.manipulateAsync(
+          tempSrcUri,
+          [{ crop: cropRect }, { resize: { width: 512 } }],
+          { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+        );
+        tempCropUri = cropped.uri;
+        if (!cropped.base64) throw new Error('Không cắt được vùng vật thể.');
+
+        const deepResp = await verifyWithTier2Server({
+          serverUrl: tier2ServerUrl,
+          imageBase64: cropped.base64,
+          organHint: activeOrganHint,
+        });
+
+        setFrozenCapture((prev) => {
+          if (!prev) return prev;
+          const nextItems = prev.items.map((it, idx) =>
+            idx === itemIdx
+              ? {
+                  ...it,
+                  response: deepResp,
+                  source: 'tier2' as const,
+                  tier2NoteVi: `Đã đối chiếu sâu Tier 2 (${deepResp.provider}) thành công.`,
+                }
+              : it,
+          );
+          return { ...prev, items: nextItems };
+        });
+        syncPartStateDefaults(deepResp);
+      } catch (err) {
+        const msg = `${err instanceof Tier2Error ? err.messageVi : 'Không gọi được Tier 2.'} Vẫn giữ kết quả Tier 1.`;
+        setFrozenCapture((prev) => {
+          if (!prev) return prev;
+          const nextItems = prev.items.map((it, idx) =>
+            idx === itemIdx ? { ...it, tier2NoteVi: msg } : it,
+          );
+          return { ...prev, items: nextItems };
+        });
+      } finally {
+        if (tempSrcUri) FileSystem.deleteAsync(tempSrcUri, { idempotent: true }).catch(() => {});
+        if (tempCropUri) FileSystem.deleteAsync(tempCropUri, { idempotent: true }).catch(() => {});
+        setTier2Loading(false);
+      }
+    },
+    [tier2ServerUrl, activeOrganHint, syncPartStateDefaults],
+  );
+
+  // Continuous frameless wide-field multi-object loop (Tier 1 batched ONNX)
   useEffect(() => {
-    if (!permission?.granted || !modelReady || livePaused || frozenResponse || freezing) {
+    if (!permission?.granted || !cameraReady || !modelReady || livePaused || frozenCapture || freezing) {
       return;
     }
 
@@ -189,94 +405,106 @@ export function LiveScannerScreen() {
           const t0 = Date.now();
           try {
             const shot = await cameraRef.current.takePictureAsync({
-              quality: 0.35,
+              quality: 0.62,
               base64: false,
-              skipProcessing: true,
+              skipProcessing: false,
               shutterSound: false,
             });
             rawUri = shot?.uri;
             if (rawUri && !cancelled && !frozenRef.current) {
-              // Native resize to 224x224 JPEG (automatically strips EXIF metadata)
+              // Aspect-preserving resize to 480px wide (auto-strips EXIF & respects orientation)
               const manipulated = await ImageManipulator.manipulateAsync(
                 rawUri,
-                [{ resize: { width: 224, height: 224 } }],
-                { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+                [{ resize: { width: 480 } }],
+                { compress: 0.78, format: ImageManipulator.SaveFormat.JPEG, base64: true },
               );
               resizedUri = manipulated.uri;
+
               if (manipulated.base64 && !cancelled && !frozenRef.current) {
-                const resp = await sharedOnDeviceAdapter.identify({
+                const multi = await sharedOnDeviceAdapter.identifyMultiObjects({
                   imageBase64: manipulated.base64,
-                  mimeType: 'image/jpeg',
                   organHint: activeOrganHint,
+                  viewWidth: viewSizeRef.current.width,
+                  viewHeight: viewSizeRef.current.height,
+                  maxRegions: 3,
                   exifStripped: true,
                 });
                 if (!cancelled && !frozenRef.current) {
                   setLastLatencyMs(Date.now() - t0);
-                  applyResponseToHud(resp);
+                  const nextTracks = tracker.pushFrame(multi.detections);
+                  setTracks(nextTracks);
+                  triggerTrackHaptics(nextTracks);
                 }
-              }
-              if (
-                rawUri &&
-                !cancelled &&
-                !frozenRef.current &&
-                liveAssistRef.current &&
-                serverOkRef.current &&
-                !serverInFlightRef.current &&
-                Date.now() - lastServerSentRef.current >= 1_500
-              ) {
-                // 512px copy for the server (EXIF stripped by re-encode); temp file removed immediately.
-                const forServer = await ImageManipulator.manipulateAsync(
-                  rawUri,
-                  [{ resize: { width: 512 } }],
-                  { compress: 0.78, format: ImageManipulator.SaveFormat.JPEG, base64: true },
-                );
-                FileSystem.deleteAsync(forServer.uri, { idempotent: true }).catch(() => {});
-                if (forServer.base64) {
-                  serverInFlightRef.current = true;
-                  lastServerSentRef.current = Date.now();
-                  const sentAt = Date.now();
-                  verifyWithTier2Server({
-                    serverUrl: serverUrlRef.current,
-                    imageBase64: forServer.base64,
-                    organHint: organHintRef.current,
-                    timeoutMs: 6_000,
-                  })
-                    .then((serverResp) => {
-                      if (frozenRef.current) return;
-                      setServerLive({ resp: serverResp, at: Date.now(), ms: Date.now() - sentAt });
-                      setServerLiveErrorVi(null);
-                      // Server hazards (wild fungi / toxic) must alert immediately on the HUD too.
-                      const top = serverResp.candidates[0];
-                      if (serverResp.resolution === 'blocked_fungi' || top?.safetyLabel === 'toxic') {
-                        applyResponseToHud(serverResp);
-                      }
+
+                // Live LAN Tier-2 assist on primary detected region (non-blocking)
+                const primary = multi.detections[0];
+                if (
+                  primary &&
+                  resizedUri &&
+                  !cancelled &&
+                  !frozenRef.current &&
+                  liveAssistRef.current &&
+                  serverOkRef.current &&
+                  !serverInFlightRef.current &&
+                  Date.now() - lastServerSentRef.current >= 1_500
+                ) {
+                  const cropRect = clampCropToBounds(
+                    primary.region.cropX,
+                    primary.region.cropY,
+                    primary.region.cropSide,
+                    multi.frameWidth,
+                    multi.frameHeight,
+                  );
+                  const forServer = await ImageManipulator.manipulateAsync(
+                    resizedUri,
+                    [{ crop: cropRect }, { resize: { width: 448 } }],
+                    { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+                  );
+                  FileSystem.deleteAsync(forServer.uri, { idempotent: true }).catch(() => {});
+                  if (forServer.base64) {
+                    serverInFlightRef.current = true;
+                    lastServerSentRef.current = Date.now();
+                    const sentAt = Date.now();
+                    const cx = primary.region.centroidNormX;
+                    const cy = primary.region.centroidNormY;
+                    verifyWithTier2Server({
+                      serverUrl: serverUrlRef.current,
+                      imageBase64: forServer.base64,
+                      organHint: organHintRef.current,
+                      timeoutMs: 6_000,
                     })
-                    .catch((err) => {
-                      const msg = err instanceof Tier2Error ? err.messageVi : 'Lỗi gọi máy chủ.';
-                      setServerLiveErrorVi(msg);
-                      if (err instanceof Tier2Error && (err.code === 'unreachable' || err.code === 'timeout')) {
-                        serverOkRef.current = false; // health poll will re-enable
-                      }
-                    })
-                    .finally(() => {
-                      serverInFlightRef.current = false;
-                    });
+                      .then((serverResp) => {
+                        if (frozenRef.current) return;
+                        setServerLive({ resp: serverResp, at: Date.now(), ms: Date.now() - sentAt });
+                        setServerLiveErrorVi(null);
+                        const merged = tracker.mergeServerVerification(cx, cy, serverResp);
+                        setTracks(merged);
+                        triggerTrackHaptics(merged);
+                      })
+                      .catch((err) => {
+                        const msg = err instanceof Tier2Error ? err.messageVi : 'Lỗi gọi máy chủ.';
+                        setServerLiveErrorVi(msg);
+                        if (err instanceof Tier2Error && (err.code === 'unreachable' || err.code === 'timeout')) {
+                          serverOkRef.current = false;
+                        }
+                      })
+                      .finally(() => {
+                        serverInFlightRef.current = false;
+                      });
+                  }
                 }
               }
             }
           } catch {
             // Swallow transient camera busy frames cleanly and continue loop
           } finally {
-            if (rawUri) {
-              FileSystem.deleteAsync(rawUri, { idempotent: true }).catch(() => {});
-            }
+            if (rawUri) FileSystem.deleteAsync(rawUri, { idempotent: true }).catch(() => {});
             if (resizedUri && resizedUri !== rawUri) {
               FileSystem.deleteAsync(resizedUri, { idempotent: true }).catch(() => {});
             }
             inFlightRef.current = false;
           }
         }
-        // Small cooldown to keep thermals & battery healthy on handheld phones
         await new Promise((resolve) => setTimeout(resolve, 260));
       }
     };
@@ -285,182 +513,94 @@ export function LiveScannerScreen() {
     return () => {
       cancelled = true;
     };
-  }, [permission?.granted, modelReady, livePaused, frozenResponse, freezing, activeOrganHint, applyResponseToHud]);
+  }, [
+    permission?.granted,
+    cameraReady,
+    modelReady,
+    livePaused,
+    frozenCapture,
+    freezing,
+    activeOrganHint,
+    tracker,
+    triggerTrackHaptics,
+  ]);
 
-  const openFreezeSheet = useCallback(
-    async (resp: ScanResponse, overrideHiRes?: string | null) => {
+  const openFrozenCapture = useCallback(
+    async (capture: FrozenCapture, autoVerify = true) => {
       frozenRef.current = true;
-      setFrozenResponse(resp);
-      setTier2NoteVi(null);
-      setFoodChecks([false, false, false]);
-
-      const entry = resp.matchedEntryId ? entriesById.get(resp.matchedEntryId) : undefined;
-      if (entry) {
-        const mappings = CURATED_ENTRY_PART_STATE_TAGS.filter((t) => t.entryId === entry.id);
-        setSelectedPart(
-          mappings[0]?.part ?? (entry.entryType === 'natural_material' ? 'whole_material' : 'leaf'),
-        );
-        setSelectedState(mappings[0]?.state === 'dry' ? 'dry' : 'fresh');
-      }
-
-      let hiRes = overrideHiRes ?? null;
-      if (!hiRes && cameraRef.current && permission?.granted) {
-        for (let i = 0; i < 15 && inFlightRef.current; i += 1) {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-        try {
-          const shot = await cameraRef.current.takePictureAsync({
-            quality: 0.85,
-            base64: false,
-            shutterSound: false,
-          });
-          if (shot?.uri) {
-            const resized = await ImageManipulator.manipulateAsync(
-              shot.uri,
-              [{ resize: { width: 1024 } }],
-              { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
-            );
-            hiRes = resized.base64 ?? null;
-            FileSystem.deleteAsync(shot.uri, { idempotent: true }).catch(() => {});
-            FileSystem.deleteAsync(resized.uri, { idempotent: true }).catch(() => {});
-          }
-        } catch {
-          hiRes = null;
-        }
-      }
-      setFrozenHiResBase64(hiRes);
-
-      if (tier2AutoVerifyOnFreeze && tier2ServerUrl && hiRes) {
-        setTier2Loading(true);
-        try {
-          const deepResp = await verifyWithTier2Server({
-            serverUrl: tier2ServerUrl,
-            imageBase64: hiRes,
-            organHint: activeOrganHint,
-          });
-          setFrozenResponse(deepResp);
-          setTier2NoteVi(`Đã đối chiếu sâu Tier 2 (${deepResp.provider}) thành công.`);
-        } catch (err) {
-          setTier2NoteVi(
-            `${err instanceof Tier2Error ? err.messageVi : 'Không gọi được Tier 2.'} Giữ kết quả Tier 1 trên máy.`,
-          );
-        } finally {
-          setTier2Loading(false);
-        }
+      setFrozenCapture(capture);
+      const activeItem = capture.items[capture.selectedIndex];
+      if (activeItem) syncPartStateDefaults(activeItem.response);
+      if (autoVerify && tier2AutoVerifyOnFreeze && tier2ServerUrl && capture.previewBase64 && activeItem) {
+        await runTier2ForFrozenItem(capture, capture.selectedIndex, false);
       }
     },
-    [entriesById, permission?.granted, tier2AutoVerifyOnFreeze, tier2ServerUrl, activeOrganHint],
+    [syncPartStateDefaults, tier2AutoVerifyOnFreeze, tier2ServerUrl, runTier2ForFrozenItem],
   );
 
   const closeFreezeSheet = () => {
     frozenRef.current = false;
-    setFrozenResponse(null);
-    setFrozenHiResBase64(null);
-    setTier2NoteVi(null);
+    setFrozenCapture(null);
   };
 
-  const handleManualTier2Verify = async () => {
-    if (!tier2ServerUrl) {
-      Alert.alert(
-        'Chưa cấu hình Tier 2 Server',
-        'Vào tab Từ điển → Cài đặt để nhập URL Edge Proxy Supabase hoặc server BioCLIP+OpenCLIP nội bộ.',
-      );
-      return;
-    }
-    let hiRes = frozenHiResBase64;
-    if (!hiRes && cameraRef.current && permission?.granted) {
+  const handleTapTrack = async (tapped: TrackedObjectState) => {
+    if (freezing) return;
+    const ordered = [tapped, ...tracks.filter((t) => t.trackId !== tapped.trackId)];
+    const items: FrozenItem[] = ordered.map((t) => ({
+      id: t.trackId,
+      centroidNormX: t.centroidNormX,
+      centroidNormY: t.centroidNormY,
+      cropX: t.cropX,
+      cropY: t.cropY,
+      cropSide: t.cropSide,
+      cropFrameWidth: 480,
+      response: t.response,
+      source: t.source,
+      tier2NoteVi: null,
+    }));
+
+    // Capture a crisp 960px wide frame if camera is available so modal shows image + pins + Tier-2 crop
+    let previewBase64: string | null = null;
+    let previewWidth = 0;
+    let previewHeight = 0;
+    if (cameraRef.current && permission?.granted && !tapped.isFallbackFullScene) {
+      frozenRef.current = true;
       try {
-        const shot = await cameraRef.current.takePictureAsync({ quality: 0.85, base64: false, shutterSound: false });
+        for (let i = 0; i < 10 && inFlightRef.current; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        const shot = await cameraRef.current.takePictureAsync({
+          quality: 0.8,
+          base64: false,
+          skipProcessing: false,
+          shutterSound: false,
+        });
         if (shot?.uri) {
           const resized = await ImageManipulator.manipulateAsync(
             shot.uri,
-            [{ resize: { width: 1024 } }],
+            [{ resize: { width: 960 } }],
             { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
           );
-          hiRes = resized.base64 ?? null;
+          previewBase64 = resized.base64 ?? null;
+          previewWidth = resized.width;
+          previewHeight = resized.height;
           FileSystem.deleteAsync(shot.uri, { idempotent: true }).catch(() => {});
           FileSystem.deleteAsync(resized.uri, { idempotent: true }).catch(() => {});
-          setFrozenHiResBase64(hiRes);
         }
       } catch {
-        hiRes = null;
+        previewBase64 = null;
       }
     }
-    if (!hiRes) {
-      Alert.alert('Thiếu ảnh nét', 'Hãy chụp/chọn lại ảnh nét khi ở chế độ Khóa mẫu.');
-      return;
-    }
-    setTier2Loading(true);
-    setTier2NoteVi(null);
-    try {
-      const deepResp = await verifyWithTier2Server({
-        serverUrl: tier2ServerUrl,
-        imageBase64: hiRes,
-        organHint: activeOrganHint,
-      });
-      setFrozenResponse(deepResp);
-      setTier2NoteVi(`Đối chiếu sâu Tier 2 (${deepResp.provider}) hoàn tất.`);
-    } catch (err) {
-      setTier2NoteVi(
-        `${err instanceof Tier2Error ? err.messageVi : 'Không thể kết nối Tier 2.'} Vẫn giữ kết quả Tier 1.`,
-      );
-    } finally {
-      setTier2Loading(false);
-    }
-  };
 
-  const handlePickGalleryPhoto = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.9,
-      exif: false,
-    });
-    if (result.canceled || !result.assets[0]?.uri) return;
-
-    const uri = result.assets[0].uri;
-    try {
-      // Run Tier 1 on 224x224 + keep 1024px clean copy for optional Tier 2 verification
-      const small = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: 224, height: 224 } }],
-        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
-      );
-      const hiRes = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: 1024 } }],
-        { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
-      );
-      if (small.base64) {
-        const resp = await sharedOnDeviceAdapter.identify({
-          imageBase64: small.base64,
-          mimeType: 'image/jpeg',
-          organHint: activeOrganHint,
-          exifStripped: true,
-        });
-        FileSystem.deleteAsync(small.uri, { idempotent: true }).catch(() => {});
-        FileSystem.deleteAsync(hiRes.uri, { idempotent: true }).catch(() => {});
-        await openFreezeSheet(resp, hiRes.base64 ?? null);
-      }
-    } catch (err) {
-      Alert.alert(
-        'Lỗi nhận diện ảnh',
-        err instanceof Error ? err.message : 'Không xử lý được ảnh đã chọn.',
-      );
-    }
+    await openFrozenCapture({ previewBase64, previewWidth, previewHeight, items, selectedIndex: 0 }, true);
   };
 
   /**
-   * Freeze the current camera frame even when the live HUD has nothing locked
-   * (e.g. out-of-dictionary objects are silently dropped since v0.1.2). Runs
-   * Tier 1 on the captured frame, then openFreezeSheet auto-runs Tier 2 if set.
+   * Freeze the entire wide camera scene, detect up to 4 objects simultaneously,
+   * and open the modal with the captured photo + numbered centroid pins.
    */
-  const handleFreezeCurrentFrame = async () => {
+  const handleFreezeWideFrame = async () => {
     if (freezing) return;
-    const lockedResp = hudState.activeResponse;
-    if (lockedResp) {
-      await openFreezeSheet(lockedResp);
-      return;
-    }
     if (!permission?.granted || !cameraRef.current) {
       await handlePickGalleryPhoto();
       return;
@@ -473,43 +613,179 @@ export function LiveScannerScreen() {
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       const shot = await cameraRef.current.takePictureAsync({
-        quality: 0.85,
+        quality: 0.84,
         base64: false,
+        skipProcessing: false,
         shutterSound: false,
       });
-      if (!shot?.uri) throw new Error('Không chụp được khung hình hiện tại.');
-      const small = await ImageManipulator.manipulateAsync(
+      if (!shot?.uri) throw new Error('Không chụp được khung hình toàn cảnh.');
+      const wide = await ImageManipulator.manipulateAsync(
         shot.uri,
-        [{ resize: { width: 224, height: 224 } }],
-        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
-      );
-      const hiRes = await ImageManipulator.manipulateAsync(
-        shot.uri,
-        [{ resize: { width: 1024 } }],
+        [{ resize: { width: 960 } }],
         { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
       );
       FileSystem.deleteAsync(shot.uri, { idempotent: true }).catch(() => {});
-      FileSystem.deleteAsync(small.uri, { idempotent: true }).catch(() => {});
-      FileSystem.deleteAsync(hiRes.uri, { idempotent: true }).catch(() => {});
-      if (!small.base64) throw new Error('Không xử lý được khung hình.');
-      const resp = await sharedOnDeviceAdapter.identify({
-        imageBase64: small.base64,
-        mimeType: 'image/jpeg',
+      FileSystem.deleteAsync(wide.uri, { idempotent: true }).catch(() => {});
+      if (!wide.base64) throw new Error('Không xử lý được ảnh chụp.');
+
+      const multi = await sharedOnDeviceAdapter.identifyMultiObjects({
+        imageBase64: wide.base64,
         organHint: activeOrganHint,
+        maxRegions: 4,
         exifStripped: true,
       });
+
+      const items: FrozenItem[] = multi.detections.map((d, idx) => ({
+        id: `cap_${idx}`,
+        centroidNormX: d.region.centroidNormX,
+        centroidNormY: d.region.centroidNormY,
+        cropX: d.region.cropX,
+        cropY: d.region.cropY,
+        cropSide: d.region.cropSide,
+        response: d.response,
+        source: 'tier1',
+        tier2NoteVi: null,
+      }));
+
+      if (items.length === 0) {
+        items.push({
+          id: 'cap_empty',
+          centroidNormX: 0.5,
+          centroidNormY: 0.5,
+          cropX: 0,
+          cropY: 0,
+          cropSide: Math.min(wide.width, wide.height),
+          response: await sharedOnDeviceAdapter.identify({
+            imageBase64: wide.base64,
+            mimeType: 'image/jpeg',
+            organHint: activeOrganHint,
+            exifStripped: true,
+          }),
+          source: 'tier1',
+          tier2NoteVi: null,
+        });
+      }
+
       opened = true;
-      await openFreezeSheet(resp, hiRes.base64 ?? null);
+      await openFrozenCapture(
+        {
+          previewBase64: wide.base64,
+          previewWidth: multi.frameWidth,
+          previewHeight: multi.frameHeight,
+          items,
+          selectedIndex: 0,
+        },
+        true,
+      );
     } catch (err) {
       Alert.alert(
-        'Không khóa được khung hình',
-        err instanceof Error ? err.message : 'Thử lại hoặc dùng nút 🖼 Ảnh để chọn ảnh có sẵn.',
+        'Không khóa được toàn cảnh',
+        err instanceof Error ? err.message : 'Thử lại hoặc bấm nút 🖼 Ảnh để chọn ảnh có sẵn.',
       );
     } finally {
       if (!opened) frozenRef.current = false;
       setFreezing(false);
     }
   };
+
+  const handlePickGalleryPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.9,
+      exif: false,
+    });
+    if (result.canceled || !result.assets[0]?.uri) return;
+
+    const uri = result.assets[0].uri;
+    setFreezing(true);
+    let opened = false;
+    try {
+      const wide = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 960 } }],
+        { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+      );
+      FileSystem.deleteAsync(wide.uri, { idempotent: true }).catch(() => {});
+      if (!wide.base64) throw new Error('Không đọc được ảnh từ thư viện.');
+
+      const multi = await sharedOnDeviceAdapter.identifyMultiObjects({
+        imageBase64: wide.base64,
+        organHint: activeOrganHint,
+        maxRegions: 4,
+        exifStripped: true,
+      });
+
+      const items: FrozenItem[] = multi.detections.map((d, idx) => ({
+        id: `gal_${idx}`,
+        centroidNormX: d.region.centroidNormX,
+        centroidNormY: d.region.centroidNormY,
+        cropX: d.region.cropX,
+        cropY: d.region.cropY,
+        cropSide: d.region.cropSide,
+        response: d.response,
+        source: 'tier1',
+        tier2NoteVi: null,
+      }));
+
+      opened = true;
+      await openFrozenCapture(
+        {
+          previewBase64: wide.base64,
+          previewWidth: multi.frameWidth,
+          previewHeight: multi.frameHeight,
+          items:
+            items.length > 0
+              ? items
+              : [
+                  {
+                    id: 'gal_0',
+                    centroidNormX: 0.5,
+                    centroidNormY: 0.5,
+                    cropX: 0,
+                    cropY: 0,
+                    cropSide: Math.min(wide.width, wide.height),
+                    response: await sharedOnDeviceAdapter.identify({
+                      imageBase64: wide.base64,
+                      mimeType: 'image/jpeg',
+                      organHint: activeOrganHint,
+                      exifStripped: true,
+                    }),
+                    source: 'tier1',
+                    tier2NoteVi: null,
+                  },
+                ],
+          selectedIndex: 0,
+        },
+        true,
+      );
+    } catch (err) {
+      Alert.alert(
+        'Lỗi nhận diện ảnh',
+        err instanceof Error ? err.message : 'Không xử lý được ảnh đã chọn.',
+      );
+    } finally {
+      if (!opened) frozenRef.current = false;
+      setFreezing(false);
+    }
+  };
+
+  const handleSelectFrozenTab = (idx: number) => {
+    setFrozenCapture((prev) => {
+      if (!prev || idx < 0 || idx >= prev.items.length) return prev;
+      const item = prev.items[idx]!;
+      syncPartStateDefaults(item.response);
+      return { ...prev, selectedIndex: idx };
+    });
+  };
+
+  const activeFrozenItem = frozenCapture ? frozenCapture.items[frozenCapture.selectedIndex] : undefined;
+  const frozenResponse = activeFrozenItem?.response ?? null;
+  const frozenEntry = frozenResponse?.matchedEntryId
+    ? entriesById.get(frozenResponse.matchedEntryId)
+    : undefined;
+  const frozenGear = frozenResponse?.matchedGearId
+    ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === frozenResponse.matchedGearId)
+    : undefined;
 
   const handleConfirmAddFromFreeze = () => {
     if (!frozenResponse) return;
@@ -521,51 +797,39 @@ export function LiveScannerScreen() {
         STATIC_CATALOG_REFS.gearItems.find((g) => g.id === frozenResponse.matchedGearId)?.nameVi ??
         frozenResponse.matchedGearId;
       Alert.alert('Đã đánh dấu đồ dùng', `Đã cập nhật "${gearName}" trong túi đồ!`);
-      closeFreezeSheet();
       return;
     }
 
-    if (!frozenResponse.matchedEntryId) return;
-    const entry = entriesById.get(frozenResponse.matchedEntryId);
-    const checklistDone =
-      !frozenResponse.requiresFoodChecklist || foodChecks.every(Boolean);
-
-    if (frozenResponse.requiresFoodChecklist && !checklistDone) {
+    const entry = frozenResponse.matchedEntryId
+      ? entriesById.get(frozenResponse.matchedEntryId)
+      : undefined;
+    if (!entry) return;
+    if (entry.safetyLabel === 'toxic' || entry.isProtected || entry.entryType === 'fungi') {
+      Alert.alert('Chặn an toàn', 'Không được phép thêm nấm hoang dã, loài độc hoặc loài bảo tồn.');
+      return;
+    }
+    if (frozenResponse.requiresFoodChecklist && !foodChecks.every(Boolean)) {
       Alert.alert(
-        'Cần xác nhận 3 bước an toàn',
-        'Vui lòng tích đủ cả 3 tiêu chí nhận dạng vật lý trước khi thêm nguyên liệu ăn uống/gia vị.',
+        'Chưa hoàn tất checklist an toàn',
+        'Vui lòng xác nhận đủ 3 bước kiểm tra an toàn trước khi thêm mẫu thực phẩm/gia vị.',
       );
       return;
     }
 
-    const added = addFoundMaterial({
-      entryId: frozenResponse.matchedEntryId,
+    addFoundMaterial({
+      entryId: entry.id,
       part: selectedPart,
       state: selectedState,
       source: 'scanner',
       confidence: frozenResponse.confidence,
-      confirmedChecklist: checklistDone && Boolean(frozenResponse.foodSpiceAllowed),
+      confirmedChecklist: frozenResponse.requiresFoodChecklist ? foodChecks.every(Boolean) : false,
     });
-    if (!added.ok) {
-      Alert.alert('Bị chặn an toàn', added.errorVi ?? 'Không thể thêm mục này.');
-      return;
-    }
-    Alert.alert(
-      'Đã thêm vào túi nguyên liệu',
-      `${entry?.commonNameVi ?? frozenResponse.matchedEntryId} (${PART_LABELS_VI[selectedPart]} • ${STATE_LABELS_VI[selectedState]})`,
-    );
-    closeFreezeSheet();
+    Alert.alert('Đã thêm vào túi', `Đã lưu "${entry.commonNameVi}" (${PART_LABELS_VI[selectedPart]} • ${STATE_LABELS_VI[selectedState]}).`);
   };
 
-  // Reticle & HUD color driven strictly by safety state
-  const hudResp = hudState.activeResponse;
-  const hudEntry = hudResp?.matchedEntryId ? entriesById.get(hudResp.matchedEntryId) : undefined;
-  const hudGear = hudResp?.matchedGearId
-    ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === hudResp.matchedGearId)
-    : undefined;
-
-  const serverFresh = serverLive && Date.now() - serverLive.at < 5_000 ? serverLive : null;
-  const serverResp = serverFresh?.resp;
+  // Format Tier-2 server live status line
+  const serverFresh = serverLive && Date.now() - serverLive.at < 10_000 ? serverLive : null;
+  const serverResp = serverFresh?.resp ?? null;
   const serverEntry = serverResp?.matchedEntryId ? entriesById.get(serverResp.matchedEntryId) : undefined;
   const serverGear = serverResp?.matchedGearId
     ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === serverResp.matchedGearId)
@@ -580,9 +844,9 @@ export function LiveScannerScreen() {
       serverLineVi = `🖥️ Không thấy máy chủ — ${serverHealth.messageVi} (chạm để thử lại)`;
       serverLineColor = '#FCA5A5';
     } else if (serverHealth.kind === 'edge') {
-      serverLineVi = '☁️ Edge Function: dùng khi bấm Khóa mẫu';
+      serverLineVi = '☁️ Edge Function: dùng khi bấm Khóa toàn cảnh';
     } else if (!tier2LiveAssist) {
-      serverLineVi = `🖥️ Máy chủ đã kết nối (${serverHealth.latencyMs ?? '?'}ms) — dùng khi bấm Khóa mẫu`;
+      serverLineVi = `🖥️ Máy chủ đã kết nối (${serverHealth.latencyMs ?? '?'}ms) — dùng khi Khóa`;
     } else if (serverLiveErrorVi) {
       serverLineVi = `🖥️ Máy chủ: ${serverLiveErrorVi}`;
       serverLineColor = '#FCA5A5';
@@ -595,49 +859,38 @@ export function LiveScannerScreen() {
       serverLineVi = `🖥️ Máy chủ: ${label}${conf} • ${serverFresh?.ms ?? '?'}ms`;
       serverLineColor = serverResp.resolution === 'blocked_fungi' ? '#FCA5A5' : '#A7F3D0';
     } else {
-      serverLineVi = `🖥️ Máy chủ đã kết nối (${serverHealth.latencyMs ?? '?'}ms) — đang gửi khung hình…`;
+      serverLineVi = `🖥️ Máy chủ đã kết nối (${serverHealth.latencyMs ?? '?'}ms) — đang gửi khung rộng…`;
     }
   }
 
-  let reticleColor = 'rgba(255,255,255,0.65)';
-  if (hudState.hudStatus === 'hazard_alert') {
-    reticleColor = '#EF4444';
-  } else if (hudState.hudStatus === 'locked_match') {
-    reticleColor = hudEntry?.isProtected
-      ? '#F472B6'
-      : hudEntry?.safetyLabel === 'safe_whitelist'
-        ? '#34D399'
-        : '#38BDF8';
-  } else if (hudState.hudStatus === 'focusing_low_confidence') {
-    reticleColor = '#FBBF24';
-  }
-
-  const frozenEntry = frozenResponse?.matchedEntryId
-    ? entriesById.get(frozenResponse.matchedEntryId)
-    : undefined;
-  const frozenGear = frozenResponse?.matchedGearId
-    ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === frozenResponse.matchedGearId)
-    : undefined;
+  const hasHazard = tracks.some((t) => t.status === 'hazard_alert');
+  const sweepTranslateX = sweepAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, Math.max(120, viewSize.width - 110)],
+  });
 
   return (
-    <View style={[styles.root, { backgroundColor: '#000' }]}>
-      {/* Live Camera Viewfinder */}
+    <View style={[styles.root, { backgroundColor: '#000' }]} onLayout={handleRootLayout}>
+      {/* Live Camera Viewfinder (Frameless full-screen) */}
       {permission?.granted ? (
         <CameraView
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           facing="back"
+          zoom={zoom}
+          pictureSize={pictureSize}
           enableTorch={torchOn}
           animateShutter={false}
           mute={true}
+          onCameraReady={handleCameraReady}
         />
       ) : (
         <View style={[styles.permBox, { backgroundColor: palette.bg }]}>
           <Text style={[styles.permTitle, { color: palette.text }]}>
-            Quét Real-Time bằng Camera
+            Quét rộng đa vật thể Real-Time
           </Text>
           <Text style={[styles.permDesc, { color: palette.textMuted }]}>
-            Chế độ Hybrid Tier 1 chạy mô hình BioCLIP ONNX trực tiếp trên máy (không cần mạng). Ảnh luôn được tự xoá EXIF GPS.
+            Không cần căn khung — đưa camera lia rộng, vòng tròn tải sẽ xuất hiện tại trọng tâm từng vật thể (BioCLIP ONNX offline, luôn tự xoá EXIF GPS).
           </Text>
           <Pressable
             onPress={requestPermission}
@@ -658,30 +911,77 @@ export function LiveScannerScreen() {
         </View>
       )}
 
-      {/* Top Scrim: Status + Domain Mode Selector */}
+      {/* Multi-object Centroid Circular Loading Rings (Frameless overlay) */}
+      {permission?.granted && viewSize.width > 0 && viewSize.height > 0 && !frozenCapture ? (
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          {tracks.map((track) => {
+            const entry = track.response.matchedEntryId
+              ? entriesById.get(track.response.matchedEntryId)
+              : undefined;
+            const gear = track.response.matchedGearId
+              ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === track.response.matchedGearId)
+              : undefined;
+            return (
+              <CentroidLoadMarker
+                key={track.trackId}
+                track={track}
+                viewWidth={viewSize.width}
+                viewHeight={viewSize.height}
+                entry={entry}
+                gear={gear}
+                onPress={handleTapTrack}
+              />
+            );
+          })}
+        </View>
+      ) : null}
+
+      {/* Top Scrim: Status, Zoom, Torch, Domain Mode & Sweep Loading Bar */}
       <View style={styles.topOverlay}>
         <View style={styles.statusRow}>
           <View style={styles.statusPill}>
             <View
               style={[
                 styles.dot,
-                { backgroundColor: modelReady ? '#34D399' : '#FBBF24' },
+                { backgroundColor: hasHazard ? '#EF4444' : modelReady ? '#34D399' : '#FBBF24' },
               ]}
             />
             <Text style={styles.statusText} numberOfLines={1}>
               {modelReady
-                ? `${serverHealth?.ok && serverHealth.kind === 'lan' && tier2LiveAssist ? 'LIVE + MÁY CHỦ' : 'LIVE OFFLINE'}${lastLatencyMs ? ` • ${lastLatencyMs}ms` : ''}`
+                ? `${serverHealth?.ok && serverHealth.kind === 'lan' && tier2LiveAssist ? 'Quét rộng + LAN' : 'Quét rộng'} • ${tracks.length} vật thể${lastLatencyMs ? ` • ${lastLatencyMs}ms` : ''}`
                 : modelStatusVi}
             </Text>
           </View>
-          <Pressable
-            onPress={() => setTorchOn((v) => !v)}
-            style={[styles.smallRoundBtn, { backgroundColor: torchOn ? '#FBBF24' : 'rgba(0,0,0,0.65)' }]}
-          >
-            <Text style={{ color: torchOn ? '#000' : '#FFF', fontWeight: '800' }}>
-              {torchOn ? '⚡' : '🔦'}
-            </Text>
-          </Pressable>
+
+          <View style={styles.topControls}>
+            <View style={styles.zoomStrip}>
+              {ZOOM_PRESETS.map((z) => {
+                const active = Math.abs(zoom - z.value) < 0.001;
+                return (
+                  <Pressable
+                    key={z.label}
+                    onPress={() => setZoom(z.value)}
+                    style={[
+                      styles.zoomPill,
+                      { backgroundColor: active ? '#34D399' : 'transparent' },
+                    ]}
+                  >
+                    <Text style={{ color: active ? '#03110A' : '#FFFFFF', fontSize: 12, fontWeight: '900' }}>
+                      {z.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Pressable
+              onPress={() => setTorchOn((v) => !v)}
+              style={[styles.smallRoundBtn, { backgroundColor: torchOn ? '#FBBF24' : 'rgba(0,0,0,0.65)' }]}
+            >
+              <Text style={{ color: torchOn ? '#000' : '#FFF', fontWeight: '800' }}>
+                {torchOn ? '⚡' : '🔦'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.domainRow}>
@@ -712,87 +1012,85 @@ export function LiveScannerScreen() {
             );
           })}
         </View>
-      </View>
 
-      {/* Center Reticle (Pokédex-style target frame) */}
-      {permission?.granted ? (
-        <View pointerEvents="none" style={styles.reticleWrap}>
-          <View style={[styles.reticle, { borderColor: reticleColor }]}>
-            {hudState.hudStatus === 'hazard_alert' ? (
-              <View style={styles.hazardTag}>
-                <Text style={styles.hazardTagText}>
-                  {hudResp?.resolution === 'blocked_fungi'
-                    ? '⛔ CẢNH BÁO NẤM HOANG DÃ'
-                    : '☠ CẢNH BÁO ĐỘC TÍNH'}
-                </Text>
-              </View>
+        {/* Continuous horizontal sweep loading bar */}
+        {permission?.granted ? (
+          <View style={styles.sweepTrack}>
+            {isActivelyScanning ? (
+              <Animated.View
+                style={[
+                  styles.sweepThumb,
+                  {
+                    backgroundColor: hasHazard ? '#EF4444' : '#34D399',
+                    transform: [{ translateX: sweepTranslateX }],
+                  },
+                ]}
+              />
             ) : null}
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
-      {/* Bottom Live HUD Card + Actions */}
+      {/* Bottom Compact Tray: Server line + Detected item chips + Action buttons */}
       <View style={styles.bottomOverlay}>
         <View
           style={[
             styles.hudCard,
             {
-              borderColor: reticleColor,
-              backgroundColor:
-                hudState.hudStatus === 'hazard_alert'
-                  ? 'rgba(69, 10, 10, 0.94)'
-                  : 'rgba(5, 10, 7, 0.88)',
+              borderColor: hasHazard ? '#EF4444' : 'rgba(255,255,255,0.28)',
+              backgroundColor: hasHazard ? 'rgba(69,10,10,0.94)' : 'rgba(5,10,7,0.86)',
             },
           ]}
         >
           {serverLineVi ? (
-            <Pressable onPress={refreshServerHealth} hitSlop={8} style={{ marginBottom: 6 }}>
-              <Text style={{ color: serverLineColor, fontSize: 13, fontWeight: '700' }} numberOfLines={2}>
+            <Pressable onPress={refreshServerHealth} hitSlop={8} style={{ marginBottom: 4 }}>
+              <Text style={{ color: serverLineColor, fontSize: 12, fontWeight: '700' }} numberOfLines={2}>
                 {serverLineVi}
               </Text>
             </Pressable>
           ) : null}
-          {!hudResp ? (
-            <View style={{ gap: 4 }}>
-              <Text style={styles.hudTitle}>
-                {modelReady ? 'Đang quét trực tiếp (ngoài từ điển sẽ tự bỏ qua)...' : modelStatusVi}
-              </Text>
-              <Text style={styles.hudSub}>
-                Đưa mẫu cây/vật liệu/đồ dùng vào giữa khung ngắm, giữ yên ~1 giây để khóa kết quả (đồng thuận 2/3 khung hình). Vật chưa nhận ra? Bấm "📸 Khóa khung hình" để chụp & đối chiếu.
-              </Text>
-            </View>
+
+          {tracks.length === 0 ? (
+            <Text style={styles.hudSub}>
+              {modelReady
+                ? 'Chế độ quét rộng không khung: đưa camera bao quát nhiều vật thể, vòng tròn tải sẽ xuất hiện tại trọng tâm từng món (bấm 📸 Khóa toàn cảnh để chụp & xem hết).'
+                : modelStatusVi}
+            </Text>
           ) : (
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <Text style={styles.hudTitle} numberOfLines={1}>
-                  {hudResp.resolution === 'blocked_fungi'
-                    ? 'NẤM HOANG DÃ (CHẶN CỨNG)'
-                    : hudGear
-                      ? hudGear.nameVi
-                      : hudEntry?.commonNameVi ?? 'Không chắc chắn'}
-                </Text>
-                <Text style={[styles.confText, { color: reticleColor }]}>
-                  {Math.round(hudState.smoothedConfidence * 100)}%
-                </Text>
-              </View>
-              {hudEntry ? (
-                <SafetyBadge
-                  safetyLabel={hudEntry.safetyLabel}
-                  isProtected={hudEntry.isProtected}
-                  palette={getPalette('dark')}
-                  compact
-                />
-              ) : null}
-              <Text style={styles.hudSub} numberOfLines={2}>
-                {hudResp.resolution === 'blocked_fungi'
-                  ? `Không ăn / không chạm nấm lạ. Khẩn cấp: ${EMERGENCY_NUMBER}`
-                  : hudState.hudStatus === 'focusing_low_confidence'
-                    ? `Độ tin cậy chưa đủ (${hudState.agreementCount}/3 khung). Đưa máy gần hơn hoặc giữ chắc tay.`
-                    : hudEntry?.isProtected
-                      ? 'Loài Sách Đỏ / Bảo tồn — KHÔNG THU HÁI.'
-                      : 'Chạm "Khóa mẫu" để xem loài dễ nhầm, đối chiếu Tier 2 & thêm vào túi.'}
-              </Text>
-            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {tracks.map((t, idx) => {
+                const entry = t.response.matchedEntryId ? entriesById.get(t.response.matchedEntryId) : undefined;
+                const gear = t.response.matchedGearId
+                  ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === t.response.matchedGearId)
+                  : undefined;
+                const label =
+                  t.response.resolution === 'blocked_fungi'
+                    ? 'NẤM CẤM'
+                    : gear?.nameVi ?? entry?.commonNameVi ?? (t.status === 'locked_unidentified' ? 'Ngoài từ điển' : 'Đang tải…');
+                const borderColor =
+                  t.status === 'hazard_alert'
+                    ? '#EF4444'
+                    : t.status === 'locked_match'
+                      ? '#34D399'
+                      : t.status === 'loading'
+                        ? '#FBBF24'
+                        : '#94A3B8';
+                return (
+                  <Pressable
+                    key={t.trackId}
+                    onPress={() => handleTapTrack(t)}
+                    style={[styles.detectedChip, { borderColor }]}
+                  >
+                    <Text style={styles.detectedChipText}>
+                      {NUMBER_BADGES[idx] ?? '•'} {label}
+                      {t.isLoaded && t.status !== 'locked_unidentified'
+                        ? ` ${Math.round(t.smoothedConfidence * 100)}%`
+                        : ` ${Math.round(t.progress * 100)}%`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           )}
         </View>
 
@@ -805,24 +1103,15 @@ export function LiveScannerScreen() {
             <Text style={styles.btnText}>{livePaused ? '▶ Tiếp' : '⏸ Tạm dừng'}</Text>
           </Pressable>
           <Pressable
-            onPress={handleFreezeCurrentFrame}
+            onPress={handleFreezeWideFrame}
             disabled={freezing}
             style={[
               styles.freezeBtn,
-              {
-                backgroundColor:
-                  hudState.hudStatus === 'hazard_alert' ? '#EF4444' : '#34D399',
-              },
+              { backgroundColor: hasHazard ? '#EF4444' : '#34D399' },
             ]}
           >
-            <Text
-              style={{
-                color: hudState.hudStatus === 'hazard_alert' ? '#FFF' : '#03110A',
-                fontWeight: '900',
-                fontSize: 15,
-              }}
-            >
-              {freezing ? 'Đang khóa…' : hudResp ? 'Khóa mẫu & Xem' : '📸 Khóa khung hình'}
+            <Text style={{ color: hasHazard ? '#FFF' : '#03110A', fontWeight: '900', fontSize: 15 }}>
+              {freezing ? 'Đang quét toàn cảnh…' : '📸 Khóa toàn cảnh'}
             </Text>
           </Pressable>
           <Pressable
@@ -840,8 +1129,28 @@ export function LiveScannerScreen() {
               key={demo.id}
               onPress={() => {
                 const resp = demo.buildResponse();
-                applyResponseToHud(resp);
-                openFreezeSheet(resp, null);
+                openFrozenCapture(
+                  {
+                    previewBase64: null,
+                    previewWidth: 0,
+                    previewHeight: 0,
+                    items: [
+                      {
+                        id: demo.id,
+                        centroidNormX: 0.5,
+                        centroidNormY: 0.5,
+                        cropX: 0,
+                        cropY: 0,
+                        cropSide: 0,
+                        response: resp,
+                        source: 'tier1',
+                        tier2NoteVi: null,
+                      },
+                    ],
+                    selectedIndex: 0,
+                  },
+                  false,
+                );
               }}
               style={styles.demoChip}
             >
@@ -851,17 +1160,120 @@ export function LiveScannerScreen() {
         </ScrollView>
       </View>
 
-      {/* Freeze & Safety Confirmation Modal */}
+      {/* Multi-Object Freeze & Safety Confirmation Modal */}
       <Modal
-        visible={frozenResponse !== null}
+        visible={frozenCapture !== null}
         animationType="slide"
         onRequestClose={closeFreezeSheet}
       >
-        {frozenResponse ? (
+        {frozenCapture && frozenResponse ? (
           <View style={[styles.modalRoot, { backgroundColor: palette.bg }]}>
             <ScrollView contentContainerStyle={styles.modalContent}>
+              {/* Captured wide photo with numbered centroid pins */}
+              {frozenCapture.previewBase64 &&
+              frozenCapture.previewWidth > 0 &&
+              frozenCapture.previewHeight > 0 ? (
+                <View
+                  style={[
+                    styles.previewBox,
+                    {
+                      aspectRatio: frozenCapture.previewWidth / frozenCapture.previewHeight,
+                      borderColor: palette.border,
+                    },
+                  ]}
+                >
+                  <Image
+                    source={{ uri: `data:image/jpeg;base64,${frozenCapture.previewBase64}` }}
+                    style={StyleSheet.absoluteFill}
+                    resizeMode="cover"
+                  />
+                  {frozenCapture.items.map((it, idx) => {
+                    const selected = idx === frozenCapture.selectedIndex;
+                    const entry = it.response.matchedEntryId
+                      ? entriesById.get(it.response.matchedEntryId)
+                      : undefined;
+                    const isHazardItem =
+                      it.response.resolution === 'blocked_fungi' || entry?.safetyLabel === 'toxic';
+                    return (
+                      <Pressable
+                        key={it.id}
+                        onPress={() => handleSelectFrozenTab(idx)}
+                        style={[
+                          styles.pinBadge,
+                          {
+                            left: `${Math.max(5, Math.min(91, it.centroidNormX * 100))}%`,
+                            top: `${Math.max(6, Math.min(88, it.centroidNormY * 100))}%`,
+                            backgroundColor: isHazardItem
+                              ? '#EF4444'
+                              : selected
+                                ? '#34D399'
+                                : 'rgba(5,10,7,0.88)',
+                            borderColor: selected ? '#FFFFFF' : '#34D399',
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: selected && !isHazardItem ? '#03110A' : '#FFFFFF',
+                            fontWeight: '900',
+                            fontSize: 13,
+                          }}
+                        >
+                          {idx + 1}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {/* Horizontal multi-object switcher tabs */}
+              {frozenCapture.items.length > 1 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {frozenCapture.items.map((it, idx) => {
+                    const selected = idx === frozenCapture.selectedIndex;
+                    const entry = it.response.matchedEntryId
+                      ? entriesById.get(it.response.matchedEntryId)
+                      : undefined;
+                    const gear = it.response.matchedGearId
+                      ? STATIC_CATALOG_REFS.gearItems.find((g) => g.id === it.response.matchedGearId)
+                      : undefined;
+                    const lbl =
+                      it.response.resolution === 'blocked_fungi'
+                        ? 'NẤM CẤM'
+                        : gear?.nameVi ?? entry?.commonNameVi ?? 'Ngoài từ điển';
+                    return (
+                      <Pressable
+                        key={it.id}
+                        onPress={() => handleSelectFrozenTab(idx)}
+                        style={[
+                          styles.tabChip,
+                          {
+                            backgroundColor: selected ? palette.accent : palette.surfaceAlt,
+                            borderColor: selected ? palette.accent : palette.border,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: selected ? palette.accentText : palette.text,
+                            fontWeight: '800',
+                            fontSize: 13,
+                          }}
+                        >
+                          {NUMBER_BADGES[idx] ?? `${idx + 1}.`} {lbl}{' '}
+                          {it.response.resolution === 'unidentified'
+                            ? ''
+                            : `• ${Math.round(it.response.confidence * 100)}%`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : null}
+
               <Text style={{ color: palette.textMuted, fontSize: 13, fontWeight: '700' }}>
-                KẾT QUẢ KHÓA MẪU • {frozenResponse.provider} • Độ tin cậy:{' '}
+                KẾT QUẢ KHÓA MẪU • {activeFrozenItem?.source === 'tier2' ? 'Tier 2 LAN' : 'Tier 1 ONNX'} • Độ tin cậy:{' '}
                 {Math.round(frozenResponse.confidence * 100)}%
               </Text>
               <Text style={[styles.modalTitle, { color: palette.text }]}>
@@ -880,18 +1292,18 @@ export function LiveScannerScreen() {
                 />
               ) : null}
 
-              {/* Tier 2 Deep Cloud / Server Verify button */}
+              {/* Tier 2 Deep Verify button */}
               <View style={[styles.infoBox, { backgroundColor: palette.craftBg, borderColor: palette.craftBorder }]}>
                 <Text style={{ color: palette.craftText, fontWeight: '700', fontSize: 14 }}>
-                  Tầng 2 (Hybrid): Đối chiếu sâu bằng ảnh nét (Cloud / Dual-Backbone)
+                  Tầng 2 (Hybrid): Đối chiếu sâu vùng vật thể này bằng máy chủ LAN
                 </Text>
-                {tier2NoteVi ? (
+                {activeFrozenItem?.tier2NoteVi ? (
                   <Text style={{ color: palette.craftText, fontSize: 13, marginTop: 4 }}>
-                    {tier2NoteVi}
+                    {activeFrozenItem.tier2NoteVi}
                   </Text>
                 ) : null}
                 <Pressable
-                  onPress={handleManualTier2Verify}
+                  onPress={() => runTier2ForFrozenItem(frozenCapture, frozenCapture.selectedIndex, true)}
                   disabled={tier2Loading}
                   style={[styles.tier2Btn, { backgroundColor: palette.surface, borderColor: palette.craftBorder }]}
                 >
@@ -936,7 +1348,20 @@ export function LiveScannerScreen() {
                         Xác nhận thủ công bộ phận & trạng thái trước khi thêm
                       </Text>
                       <View style={styles.chipRow}>
-                        {(['leaf', 'stem', 'bark', 'wood_culm', 'resin_sap', 'fiber_husk', 'rhizome_root', 'whole_material'] as PartType[]).map((part) => (
+                        {(
+                          [
+                            'leaf',
+                            'stem',
+                            'bark',
+                            'wood_culm',
+                            'resin_sap',
+                            'fiber_husk',
+                            'rhizome_root',
+                            'fruit_seed',
+                            'flower',
+                            'whole_material',
+                          ] as PartType[]
+                        ).map((part) => (
                           <Pressable
                             key={part}
                             onPress={() => setSelectedPart(part)}
@@ -977,12 +1402,12 @@ export function LiveScannerScreen() {
                       {frozenResponse.requiresFoodChecklist ? (
                         <View style={{ marginTop: 10, gap: 6 }}>
                           <Text style={{ color: palette.cautionText, fontWeight: '800', fontSize: 14 }}>
-                            Checklist 3 bước (bắt buộc cho nhóm Gia vị Whitelist):
+                            Checklist 3 bước (bắt buộc cho nhóm Gia vị / Trái cây Whitelist):
                           </Text>
                           {[
-                            'Đã đối chiếu hình dáng lá/thân/mùi khớp mô tả thực vật.',
+                            'Đã đối chiếu hình dáng lá/thân/quả/mùi khớp mô tả thực vật.',
                             'Đã kiểm tra không trùng đặc điểm loài độc dễ nhầm ở trên.',
-                            'Cam kết xử lý nhiệt / vệ sinh sạch và không dùng nấm hoang dã.',
+                            'Cam kết rửa sạch / xử lý phù hợp và không dùng nấm hoang dã.',
                           ].map((label, idx) => (
                             <Pressable
                               key={idx}
@@ -1043,7 +1468,7 @@ export function LiveScannerScreen() {
                 style={[styles.primaryModalBtn, { backgroundColor: palette.surfaceAlt, borderColor: palette.border, borderWidth: 1.5 }]}
               >
                 <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
-                  Quay lại Quét Real-Time
+                  Quay lại Quét rộng
                 </Text>
               </Pressable>
             </View>
@@ -1082,24 +1507,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 6,
   },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
     backgroundColor: 'rgba(0,0,0,0.68)',
     paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     borderRadius: 999,
     flexShrink: 1,
+  },
+  topControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  zoomStrip: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(0,0,0,0.68)',
+    borderRadius: 999,
+    padding: 3,
+    gap: 2,
+  },
+  zoomPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
   dot: { width: 9, height: 9, borderRadius: 5 },
   statusText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   smallRoundBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1112,28 +1554,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  reticleWrap: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
+  sweepTrack: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    overflow: 'hidden',
   },
-  reticle: {
-    width: 232,
-    height: 232,
-    borderRadius: 24,
-    borderWidth: 3,
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    paddingTop: 8,
-    marginBottom: 80,
+  sweepThumb: {
+    width: 96,
+    height: 4,
+    borderRadius: 2,
   },
-  hazardTag: {
-    backgroundColor: '#DC2626',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  hazardTagText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
   bottomOverlay: {
     position: 'absolute',
     bottom: 10,
@@ -1143,12 +1574,18 @@ const styles = StyleSheet.create({
   hudCard: {
     borderRadius: 16,
     borderWidth: 2,
-    padding: 12,
+    padding: 11,
     marginBottom: 8,
   },
-  hudTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '900', flexShrink: 1 },
   hudSub: { color: '#E2EBE4', fontSize: 13, lineHeight: 18 },
-  confText: { fontSize: 18, fontWeight: '900' },
+  detectedChip: {
+    backgroundColor: 'rgba(15,26,20,0.92)',
+    borderWidth: 1.5,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  detectedChipText: { color: '#F3F7F4', fontSize: 13, fontWeight: '800' },
   actionRow: { flexDirection: 'row', gap: 8 },
   secondaryBtn: {
     minHeight: TOUCH_TARGET_MIN,
@@ -1177,6 +1614,32 @@ const styles = StyleSheet.create({
   demoChipText: { color: '#F3F7F4', fontSize: 12, fontWeight: '700' },
   modalRoot: { flex: 1 },
   modalContent: { padding: 18, gap: 10, paddingBottom: 28 },
+  previewBox: {
+    width: '100%',
+    maxHeight: 280,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    backgroundColor: '#000',
+  },
+  pinBadge: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    marginLeft: -14,
+    marginTop: -14,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 5,
+  },
+  tabChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1.5,
+  },
   modalTitle: { fontSize: 22, fontWeight: '900' },
   infoBox: { padding: 14, borderRadius: 12, borderWidth: 1.5, gap: 6 },
   tier2Btn: {

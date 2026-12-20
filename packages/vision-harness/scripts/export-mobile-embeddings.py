@@ -138,9 +138,16 @@ def main() -> None:
     tokenizer = open_clip.get_tokenizer(bd.BIOCLIP_MODEL_ID)
 
     # 1. Biological entries (mean-normalized multi-prompt embeddings matching DualVisionEngine)
+    tax_lower = {
+        bd.normalize_sci_name(k).lower(): v
+        for k, v in taxonomy_cache.items()
+        if isinstance(k, str) and isinstance(v, dict)
+    }
     bio_records: list[dict[str, Any]] = []
     for entry in bio_entries:
-        prompts = bd.build_species_prompts(entry, taxonomy_cache)
+        sci_norm = bd.normalize_sci_name(entry.get("scientificName"))
+        tax = taxonomy_cache.get(sci_norm) or tax_lower.get(sci_norm.lower())
+        prompts = bd.build_species_prompts(entry, tax)
         embs = encode_texts(model, tokenizer, prompts)
         vec = bd._mean_normalize(embs)
         bio_records.append(
@@ -242,8 +249,12 @@ def main() -> None:
     test_images: list[tuple[str, str, Image.Image]] = []
     if EVAL_MANIFEST.is_file():
         manifest = json.loads(EVAL_MANIFEST.read_text(encoding="utf-8"))
-        # Support multiple manifest shapes cleanly
-        bio_list = manifest.get("images") or manifest.get("biologicalImages") or []
+        # Support both list-based and dict-based (`entries: { id: [...] }`) manifest shapes
+        bio_list: list[dict[str, Any]] = manifest.get("images") or manifest.get("biologicalImages") or []
+        if not bio_list and isinstance(manifest.get("entries"), dict):
+            for recs in manifest["entries"].values():
+                if isinstance(recs, list) and recs:
+                    bio_list.append(recs[0])
         seen_ids: set[str] = set()
         for item in bio_list:
             eid = item.get("entryId", "")

@@ -327,7 +327,7 @@ export function EncyclopediaScreen() {
                 Giới thiệu & Giấy phép
               </Text>
               <Text style={{ color: palette.textMuted, fontSize: 14, marginTop: 4, lineHeight: 20 }}>
-                App-sinhton v0.1.3 (Hybrid Real-Time APK + máy chủ LAN live) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
+                App-sinhton v0.1.4 (Quét rộng đa vật thể + 79 mục từ điển + máy chủ LAN live) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu + đề xuất vùng trọng tâm đa vật thể. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
               </Text>
             </View>
           </View>

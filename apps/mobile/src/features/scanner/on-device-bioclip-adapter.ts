@@ -12,14 +12,19 @@ import { decode as decodeJpeg } from 'jpeg-js';
 import { NativeModules } from 'react-native';
 import type { InferenceSession, Tensor } from 'onnxruntime-react-native';
 import {
+  computeFillCenterViewport,
   CURATED_CATALOG_ENTRIES,
   decodeBase64ToBytes,
   evaluateScanSafetyGates,
+  proposeObjectRegions,
   type CanonicalGearId,
   type CatalogEntry,
+  type MultiObjectFrameDetection,
   type RawScanCandidate,
+  type ScanOrganHint,
   type ScanRequest,
   type ScanResponse,
+  type VisibleViewportRect,
   type VisionRecognitionPort,
 } from '@app-sinhton/core';
 
@@ -244,7 +249,42 @@ function isDegenerateFrame(rgba: Uint8Array, width: number, height: number): boo
 }
 
 /**
- * Center-crop & bilinear-resize RGBA image to 224x224 NCHW Float32Array normalized for BioCLIP.
+ * Extract a 1:1 square crop (clamped safely inside source RGBA) and write normalized
+ * NCHW Float32 values into `out` starting at `outOffset` (supports batched inference).
+ */
+function preprocessRgbaCropToNchw(
+  rgba: Uint8Array,
+  srcW: number,
+  srcH: number,
+  cropX: number,
+  cropY: number,
+  cropSide: number,
+  out: Float32Array,
+  outOffset = 0,
+): void {
+  const size = BUNDLE.imageSize;
+  const side = Math.max(1, Math.min(Math.min(srcW, srcH), Math.round(cropSide)));
+  const startX = Math.max(0, Math.min(srcW - side, Math.round(cropX)));
+  const startY = Math.max(0, Math.min(srcH - side, Math.round(cropY)));
+  const [meanR, meanG, meanB] = BUNDLE.mean;
+  const [stdR, stdG, stdB] = BUNDLE.std;
+  const plane = size * size;
+
+  for (let y = 0; y < size; y++) {
+    const sy = Math.min(srcH - 1, startY + Math.floor(((y + 0.5) * side) / size));
+    for (let x = 0; x < size; x++) {
+      const sx = Math.min(srcW - 1, startX + Math.floor(((x + 0.5) * side) / size));
+      const p = (sy * srcW + sx) * 4;
+      const idx = y * size + x;
+      out[outOffset + idx] = (rgba[p]! / 255 - meanR) / stdR;
+      out[outOffset + plane + idx] = (rgba[p + 1]! / 255 - meanG) / stdG;
+      out[outOffset + 2 * plane + idx] = (rgba[p + 2]! / 255 - meanB) / stdB;
+    }
+  }
+}
+
+/**
+ * Center-crop & resize RGBA image to 224x224 NCHW Float32Array normalized for BioCLIP.
  */
 function preprocessRgbaToNchw(
   rgba: Uint8Array,
@@ -255,22 +295,8 @@ function preprocessRgbaToNchw(
   const side = Math.min(srcW, srcH);
   const startX = Math.floor((srcW - side) / 2);
   const startY = Math.floor((srcH - side) / 2);
-  const [meanR, meanG, meanB] = BUNDLE.mean;
-  const [stdR, stdG, stdB] = BUNDLE.std;
-  const plane = size * size;
-  const out = new Float32Array(3 * plane);
-
-  for (let y = 0; y < size; y++) {
-    const sy = Math.min(srcH - 1, startY + Math.floor(((y + 0.5) * side) / size));
-    for (let x = 0; x < size; x++) {
-      const sx = Math.min(srcW - 1, startX + Math.floor(((x + 0.5) * side) / size));
-      const p = (sy * srcW + sx) * 4;
-      const idx = y * size + x;
-      out[idx] = (rgba[p]! / 255 - meanR) / stdR;
-      out[plane + idx] = (rgba[p + 1]! / 255 - meanG) / stdG;
-      out[2 * plane + idx] = (rgba[p + 2]! / 255 - meanB) / stdB;
-    }
-  }
+  const out = new Float32Array(3 * size * size);
+  preprocessRgbaCropToNchw(rgba, srcW, srcH, startX, startY, side, out, 0);
   return out;
 }
 
@@ -402,7 +428,144 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       throw new Error(`ONNX output tensor '${BUNDLE.outputName}' missing`);
     }
     const imgEmb = l2Normalize(outTensor.data as Float32Array);
+    return this.classifyEmbedding(imgEmb, reqId, imageHash, request.organHint);
+  }
 
+  /**
+   * Frameless wide-field multi-object inference:
+   * 1. Proposes up to `maxRegions` foreground objects inside the visible viewport.
+   * 2. Packs all K square crops into one dynamic `[K, 3, 224, 224]` ONNX batch
+   *    (falling back cleanly to sequential `[1, 3, 224, 224]` if runtime refuses batch > 1).
+   * 3. Routes every crop embedding through domain OOD + `evaluateScanSafetyGates`.
+   */
+  async identifyMultiObjects(params: {
+    imageBase64: string;
+    organHint?: ScanOrganHint;
+    viewWidth?: number;
+    viewHeight?: number;
+    maxRegions?: number;
+    exifStripped?: boolean;
+  }): Promise<{
+    frameWidth: number;
+    frameHeight: number;
+    viewport: VisibleViewportRect;
+    detections: MultiObjectFrameDetection[];
+  }> {
+    await this.ensureInitialized();
+    const session = this.session!;
+    const reqBase = `rtm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const imageHash = fastPseudoHash(params.imageBase64);
+
+    const rawBytes = decodeBase64ToBytes(params.imageBase64);
+    const decoded = decodeJpeg(rawBytes, { useTArray: true, formatAsRGBA: true });
+    const viewport = computeFillCenterViewport(
+      decoded.width,
+      decoded.height,
+      params.viewWidth ?? 0,
+      params.viewHeight ?? 0,
+    );
+
+    if (isDegenerateFrame(decoded.data, decoded.width, decoded.height)) {
+      return {
+        frameWidth: decoded.width,
+        frameHeight: decoded.height,
+        viewport,
+        detections: [],
+      };
+    }
+
+    const regions = proposeObjectRegions(decoded.data, decoded.width, decoded.height, {
+      maxRegions: params.maxRegions ?? 3,
+      viewport,
+    });
+    if (regions.length === 0) {
+      return {
+        frameWidth: decoded.width,
+        frameHeight: decoded.height,
+        viewport,
+        detections: [],
+      };
+    }
+
+    const ort = getOrtModule();
+    const size = BUNDLE.imageSize;
+    const perCrop = 3 * size * size;
+    const k = regions.length;
+    const dim = BUNDLE.embedDim;
+    const batchEmbeddings: Float32Array[] = [];
+
+    try {
+      const batchInput = new Float32Array(k * perCrop);
+      for (let i = 0; i < k; i++) {
+        const r = regions[i]!;
+        preprocessRgbaCropToNchw(
+          decoded.data,
+          decoded.width,
+          decoded.height,
+          r.cropX,
+          r.cropY,
+          r.cropSide,
+          batchInput,
+          i * perCrop,
+        );
+      }
+      const tensor = new ort.Tensor('float32', batchInput, [k, 3, size, size]);
+      const outputs = await session.run({ [BUNDLE.inputName]: tensor });
+      const outTensor = outputs[BUNDLE.outputName];
+      const outData = outTensor?.data as Float32Array | undefined;
+      if (!outData || outData.length < k * dim) {
+        throw new Error('Unexpected batched ONNX output size');
+      }
+      for (let i = 0; i < k; i++) {
+        batchEmbeddings.push(l2Normalize(outData.subarray(i * dim, (i + 1) * dim)));
+      }
+    } catch {
+      // Fallback: run each square crop sequentially with batch=1
+      for (let i = 0; i < k; i++) {
+        const r = regions[i]!;
+        const single = new Float32Array(perCrop);
+        preprocessRgbaCropToNchw(
+          decoded.data,
+          decoded.width,
+          decoded.height,
+          r.cropX,
+          r.cropY,
+          r.cropSide,
+          single,
+          0,
+        );
+        const tensor = new ort.Tensor('float32', single, [1, 3, size, size]);
+        const outputs = await session.run({ [BUNDLE.inputName]: tensor });
+        const outTensor = outputs[BUNDLE.outputName];
+        if (!outTensor) throw new Error(`ONNX output tensor '${BUNDLE.outputName}' missing`);
+        batchEmbeddings.push(l2Normalize(outTensor.data as Float32Array));
+      }
+    }
+
+    const detections: MultiObjectFrameDetection[] = regions.map((region, i) => ({
+      region,
+      response: this.classifyEmbedding(
+        batchEmbeddings[i]!,
+        `${reqBase}_${i}`,
+        imageHash,
+        params.organHint,
+      ),
+    }));
+
+    return {
+      frameWidth: decoded.width,
+      frameHeight: decoded.height,
+      viewport,
+      detections,
+    };
+  }
+
+  private classifyEmbedding(
+    imgEmb: Float32Array,
+    reqId: string,
+    imageHash: string,
+    organHint: ScanOrganHint | undefined,
+  ): ScanResponse {
     const cal = BUNDLE.calibration;
     const fungiScores = BUNDLE.fungiSentinels
       .map((vec) => dotProduct(imgEmb, vec))
@@ -418,7 +581,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     // -------------------------------------------------------------------------
     // Branch A: Outdoor Gear / Tool (`organHint === 'gear_tool'`)
     // -------------------------------------------------------------------------
-    if (request.organHint === 'gear_tool') {
+    if (organHint === 'gear_tool') {
       const gearCos = BUNDLE.gear.map((g) => dotProduct(imgEmb, g.vec));
       const maxGearCos = Math.max(...gearCos);
       const jointProbs = softmax([...gearCos, ...oodCos], cal.gearTemperature);
@@ -434,7 +597,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           requestId: reqId,
           imageSha256: imageHash,
           provider: 'local_model_harness',
-          organHint: request.organHint,
+          organHint,
           candidates: [],
           catalogEntriesById: ENTRIES_BY_ID,
           detectedFungi: true,
@@ -449,7 +612,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           requestId: reqId,
           imageSha256: imageHash,
           provider: 'local_model_harness',
-          organHint: request.organHint,
+          organHint,
           candidates: [],
           catalogEntriesById: ENTRIES_BY_ID,
         });
@@ -467,7 +630,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
         requestId: reqId,
         imageSha256: imageHash,
         provider: 'local_model_harness',
-        organHint: request.organHint,
+        organHint,
         candidates,
         catalogEntriesById: ENTRIES_BY_ID,
         matchedGearId: candidates[0]?.matchedGearId,
@@ -478,7 +641,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     // -------------------------------------------------------------------------
     // Branch B: Natural Materials (`organHint === 'whole_material'`)
     // -------------------------------------------------------------------------
-    if (request.organHint === 'whole_material') {
+    if (organHint === 'whole_material') {
       const matCos = BUNDLE.materials.map((m) => dotProduct(imgEmb, m.vec));
       const maxMatCos = Math.max(...matCos);
       const jointProbs = softmax([...matCos, ...oodCos], cal.materialTemperature);
@@ -494,7 +657,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           requestId: reqId,
           imageSha256: imageHash,
           provider: 'local_model_harness',
-          organHint: request.organHint,
+          organHint,
           candidates: [],
           catalogEntriesById: ENTRIES_BY_ID,
           detectedFungi: true,
@@ -509,7 +672,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
           requestId: reqId,
           imageSha256: imageHash,
           provider: 'local_model_harness',
-          organHint: request.organHint,
+          organHint,
           candidates: [],
           catalogEntriesById: ENTRIES_BY_ID,
         });
@@ -530,7 +693,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
         requestId: reqId,
         imageSha256: imageHash,
         provider: 'local_model_harness',
-        organHint: request.organHint,
+        organHint,
         candidates,
         catalogEntriesById: ENTRIES_BY_ID,
         materialCategorySlug: candidates[0]?.materialCategorySlug,
@@ -542,9 +705,9 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     // Branch C: Biological Plants & Wild Fungi (default real-time mode)
     // -------------------------------------------------------------------------
     const bioCos = BUNDLE.entries.map((e) => dotProduct(imgEmb, e.vec));
-    const matCos = BUNDLE.materials.map((m) => dotProduct(imgEmb, m.vec));
     const gearCos = BUNDLE.gear.map((g) => dotProduct(imgEmb, g.vec));
-    const nonBioCos = [...oodCos, ...matCos, ...gearCos];
+    // Exclude plant-derived `materials` (bark/fiber/wood) so spices like cinnamon/ginger/turmeric aren't suppressed
+    const nonBioCos = [...oodCos, ...gearCos];
     const bestNonBio = nonBioCos.reduce((max, v) => Math.max(max, v), -1);
 
     let topBioIdx = 0;
@@ -564,7 +727,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     }
     const topBio = BUNDLE.entries[topBioIdx];
 
-    // Joint-softmax across biological catalog + non-biological distractors (desk/indoor/tools/substrates)
+    // Joint-softmax across biological catalog + non-biological distractors (desk/indoor/tools)
     const jointProbs = softmax([...bioCos, ...nonBioCos], cal.speciesTemperature);
     const probs = jointProbs.slice(0, bioCos.length);
     const distractorProbSum = jointProbs.slice(bioCos.length).reduce((a, b) => a + b, 0);
@@ -611,7 +774,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
         requestId: reqId,
         imageSha256: imageHash,
         provider: 'local_model_harness',
-        organHint: request.organHint,
+        organHint,
         candidates: [],
         catalogEntriesById: ENTRIES_BY_ID,
       });
@@ -635,7 +798,7 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       requestId: reqId,
       imageSha256: imageHash,
       provider: 'local_model_harness',
-      organHint: request.organHint,
+      organHint,
       candidates,
       catalogEntriesById: ENTRIES_BY_ID,
       detectedFungi: isFungi,

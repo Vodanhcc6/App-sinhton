@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "description": "Ảnh chụp catalog đã duyệt (status=approved, không quarantine) + gear seed cho máy chủ LAN Tier-2 chạy chỉ bằng Python (Windows không cần Node/npm/WSL). Sinh tự động bằng `npm run vision:lan-snapshot` — KHÔNG sửa tay.",
- "contentSha256": "9a3bacb82f8cc0e3141a9970ec456e66f7eead6fc5fd02583c935aa0642093ba",
+ "contentSha256": "db9eb03b2ef0826756aef4a2a9e3b1b1ce5e3ffedd13098004ed8b734faf5bea",
  "entries": [
   {
    "id": "cymbopogon_citratus",
@@ -4697,6 +4697,724 @@
    "isQuarantined": false,
    "createdAt": "2026-12-19T14:40:00Z",
    "updatedAt": "2026-12-19T14:40:00Z"
+  },
+  {
+   "id": "citrullus_lanatus",
+   "entryType": "plant",
+   "scientificName": "Citrullus lanatus",
+   "commonNameVi": "Dưa hấu",
+   "aliasesVi": [
+    "Tây qua",
+    "Dưa đỏ"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Dây leo thân thảo thuộc họ Bầu bí, quả lớn vỏ xanh đậm có sọc nhạt, ruột đỏ mọng nước ngọt thanh giàu nước và điện giải tự nhiên. Rất phổ biến trong sinh hoạt và dã ngoại tại Việt Nam để bổ sung nước nhanh khi thời tiết nóng.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá xẻ thuỳ sâu hình lông chim 3–5 thuỳ, có lông mềm thưa, màu xanh xám nhạt.",
+    "stemBarkVi": "Thân dây leo bò sát đất có cạnh mờ, phủ lông tơ ngắn và tua cuốn phân nhánh.",
+    "odorVi": "Ruột cắt mới có mùi thơm thanh mát đặc trưng, dịu ngọt, hoàn toàn không đắng hắc.",
+    "habitatVi": "Đất cát pha tơi xốp giàu nắng, ruộng bãi ven sông và vườn trồng khắp cả nước.",
+    "textureVi": "Vỏ ngoài cứng nhẵn bóng; ruột giòn xốp mọng nước, hạt đen dẹt hoặc trắng nhỏ.",
+    "tasteAndAromaVi": "Vị ngọt thanh dịu mát, nhiều nước (trên 90%), hương thơm nhẹ sảng khoái không đắng.",
+    "culinaryPrepNoteVi": "Rửa sạch vỏ ngoài bằng nước sạch trước khi bổ để tránh nhiễm bẩn từ dao; chỉ ăn phần ruột thơm ngọt, bỏ ngay nếu nếm thấy vị đắng lạ. Không dùng quả đã dập nát hoặc lên men chua."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Quả bầu bí / dưa rừng vị đắng",
+     "scientificName": "Cucurbitaceae spp.",
+     "keyDifferencesVi": "Các giống bầu bí/dưa hoang có ruột trắng/xanh nhạt, mùi hăng và vị ĐẮNG gắt rõ rệt (chứa cucurbitacin gây ngộ độc tiêu hoá).",
+     "toxicitySummaryVi": "Độc tố cucurbitacin gây nôn mửa, đau bụng dữ dội và tiêu chảy — tuyệt đối không ăn quả có vị đắng."
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển I)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Citrullus lanatus",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/2874621",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Citrullus lanatus",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Citrullus+lanatus",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "mangifera_indica",
+   "entryType": "plant",
+   "scientificName": "Mangifera indica",
+   "commonNameVi": "Xoài",
+   "aliasesVi": [
+    "Cây xoài",
+    "Trái xoài"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây gỗ lớn tán rậm xanh quanh năm, lá thuôn dài nhọn đầu có mùi nhựa thơm nhẹ đặc trưng, quả hạch hình thận/bầu dục vỏ xanh hoặc vàng chín ngọt. Quả xoài xanh có vị chua dịu dùng làm gỏi/gia vị; xoài chín giàu năng lượng.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá đơn thuôn mũi mác dài 15–30 cm, mép nguyên hơi gợn sóng, lá non màu đỏ nâu đồng hoặc xanh bóng.",
+    "stemBarkVi": "Thân gỗ lớn vỏ xám nâu nứt dọc thô; cuống lá và quả tiết nhựa trong mùi nhựa thông/xoài nhẹ (không có mủ trắng dày).",
+    "odorVi": "Vò lá hoặc cắt cuống quả có mùi nhựa xoài thơm đặc trưng rất dễ nhận biết.",
+    "habitatVi": "Vườn cây, ven đường làng, vùng đồi trung du và đồng bằng nắng ấm khắp Việt Nam.",
+    "textureVi": "Lá dai bóng gân phụ song song hình xương cá; thịt quả xoài chín mềm vàng, hột dẹt lớn xơ cứng.",
+    "tasteAndAromaVi": "Xoài xanh giòn chua thanh làm gia vị chấm/gỏi; xoài chín thơm nồng ngọt đậm, hậu hơi chua nhẹ.",
+    "culinaryPrepNoteVi": "Rửa sạch vỏ và gọt kỹ phần cuống chứa nhựa vì nhựa vỏ xoài có thể gây rát/dị ứng môi ở người nhạy cảm; tuyệt đối tránh nhầm với quả Mướp xác có mủ trắng sữa cực độc."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Mướp xác (Hải đường độc)",
+     "scientificName": "Cerbera odollam",
+     "keyDifferencesVi": "Mướp xác có quả xanh hình trứng rất giống xoài non nhưng mọc dọc kênh rạch ngập lợ và BẺ CÀNH/QUẢ CÓ MỦ TRẮNG SỮA DÀY, lá dày bóng xếp chụm đầu cành không có mùi xoài.",
+     "toxicitySummaryVi": "CỰC ĐỘC (chứa cerberin gây ngừng tim) — KHÔNG chạm nhựa hoặc nếm thử quả xanh không rõ nguồn gốc.",
+     "relatedEntryId": "cerbera_odollam"
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển II)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Mangifera indica",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/3190638",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Mangifera indica",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Mangifera+indica",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "selenicereus_undatus",
+   "entryType": "plant",
+   "scientificName": "Selenicereus undatus",
+   "commonNameVi": "Thanh long",
+   "aliasesVi": [
+    "Thanh long ruột trắng",
+    "Hylocereus undatus"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây họ Xương rồng thân leo 3 cạnh mọng nước có rễ bám, quả hình bầu dục vỏ hồng đỏ phủ vảy tai xanh dày, ruột trắng điểm nhiều hạt đen nhỏ li ti. Phổ biến tại Bình Thuận, Nam Bộ và trồng vườn toàn quốc.",
+   "identificationTraits": {
+    "leafShapeVi": "Không có lá thật; thân biến đổi thành bản xanh 3 cạnh lượn sóng mang chùm gai nhỏ thưa.",
+    "stemBarkVi": "Thân mọng nước xanh đậm 3 cạnh có rễ khí sinh bám trụ đá hoặc thân cây.",
+    "odorVi": "Quả chín mùi dịu mát nhẹ, không hăng hoặc chua gắt.",
+    "habitatVi": "Vườn cây nắng nhiều, vùng đất cát ven biển Nam Trung Bộ và Đông/Tây Nam Bộ.",
+    "textureVi": "Vỏ dai bóc dễ dàng; ruột trắng mềm mọng nước xen hạt đen giòn nhỏ.",
+    "tasteAndAromaVi": "Vị ngọt dịu thanh mát, hơi chua nhẹ tự nhiên, giải khát tốt khi trời nóng.",
+    "culinaryPrepNoteVi": "Rửa sạch vỏ, bổ đôi hoặc bóc bỏ toàn bộ lớp vỏ hồng ngoài trước khi ăn ruột; thận trọng gai nhỏ ở mép thân khi hái quả trên giàn."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Xương rồng cảnh có gai móc",
+     "scientificName": "Cactaceae spp.",
+     "keyDifferencesVi": "Các loài xương rồng cảnh khác có thân trụ/dẹt dày gai dài hoặc chùm gai móc li ti (glochids) bám da; không phải quả thanh long vỏ vảy tai xanh mềm.",
+     "toxicitySummaryVi": "Không dùng quả xương rồng lạ chưa xác định loài; gai nhỏ gây ngứa rát và viêm da."
+    }
+   ],
+   "regionCodes": [
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển I)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Selenicereus undatus",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/7290935",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Hylocereus undatus",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Hylocereus+undatus",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "nephelium_lappaceum",
+   "entryType": "plant",
+   "scientificName": "Nephelium lappaceum",
+   "commonNameVi": "Chôm chôm",
+   "aliasesVi": [
+    "Chôm chôm nhãn",
+    "Chôm chôm tróc"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây ăn quả nhiệt đới thân gỗ trung bình họ Bồ hòn (Sapindaceae), quả mọc thành chùm hình bầu dục vỏ đỏ tươi/vàng cam phủ nhiều râu gai mềm dài, cùi trắng trong mọng nước vị ngọt thanh.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá kép lông chim chẵn gồm 2–4 cặp lá chét hình thuôn bầu dục bóng, mép nguyên.",
+    "stemBarkVi": "Thân gỗ phân cành rậm tán rộng, vỏ xám nâu sần nhẹ.",
+    "odorVi": "Cùi quả thơm dịu ngọt đặc trưng của nhóm vải/chôm chôm.",
+    "habitatVi": "Vườn cây ăn quả nhiệt đới ẩm ấm miền Nam, Tây Nguyên và vùng phù sa ven sông.",
+    "textureVi": "Vỏ dai có gai mềm dài không đâm thủng da; thịt cùi giòn chắc mọng nước ôm hạt bầu dục.",
+    "tasteAndAromaVi": "Vị ngọt thanh pha chua nhẹ sảng khoái; phần hạt sống hơi chát đắng không ăn sống.",
+    "culinaryPrepNoteVi": "Rửa sạch chùm quả trước khi tách vỏ bằng tay (không dùng răng cắn vỏ để tránh bẩn miệng); chỉ ăn cùi trắng trong, bỏ vỏ và hạt."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Thầu dầu (quả nang có gai)",
+     "scientificName": "Ricinus communis",
+     "keyDifferencesVi": "Thầu dầu là cây bụi nhỏ lá chia thuỳ răng cưa lớn hình bàn tay; quả nang 3 múi nhỏ phủ gai ngắn màu xanh/đỏ nâu chứa hạt vân cẩm thạch, KHÔNG có cùi trắng mọng nước.",
+     "toxicitySummaryVi": "CỰC ĐỘC (hạt chứa ricin gây tử vong) — KHÔNG nhầm quả có gai mọc hoang với chôm chôm.",
+     "relatedEntryId": "ricinus_communis"
+    }
+   ],
+   "regionCodes": [
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển II)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Nephelium lappaceum",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/5421077",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Nephelium lappaceum",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Nephelium+lappaceum",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "carica_papaya",
+   "entryType": "plant",
+   "scientificName": "Carica papaya",
+   "commonNameVi": "Đu đủ",
+   "aliasesVi": [
+    "Cà lào",
+    "Đu đủ chín"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây thân thảo lớn mềm rỗng ruột không phân nhánh, lá cực lớn chia thuỳ sâu xếp chụm ở đỉnh thân, quả lớn mọc sát thân vỏ xanh khi non chuyển vàng cam khi chín, ruột cam đỏ ngọt mềm nhiều hạt đen.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá đơn rất to (30–70 cm), xẻ 7–9 thuỳ sâu hình chân vịt, cuống lá dài rỗng ruột.",
+    "stemBarkVi": "Thân thẳng không gỗ hoá nhiều, có sẹo lá rõ, tiết nhựa mủ trắng chứa enzym papain.",
+    "odorVi": "Quả chín thơm ngọt đặc trưng dịu nhẹ; nhựa xanh hơi hăng nhẹ.",
+    "habitatVi": "Vườn nhà, đất bãi ven sông, nương rẫy khắp các tỉnh Việt Nam.",
+    "textureVi": "Quả chín vỏ mỏng mềm, ruột cam đỏ mịn ít xơ, khoang giữa chứa nhiều hạt tròn đen nhớt.",
+    "tasteAndAromaVi": "Quả chín ngọt mềm thanh mát; quả xanh giòn nhạt dùng nấu chín hoặc nạo sợi.",
+    "culinaryPrepNoteVi": "Tránh để nhựa trắng của quả/thân xanh dính vào mắt hoặc vết thương hở (gây kích ứng mạnh); gọt sạch vỏ và bỏ hạt trước khi ăn."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Thầu dầu non",
+     "scientificName": "Ricinus communis",
+     "keyDifferencesVi": "Lá thầu dầu non cũng xẻ thuỳ chân vịt nhưng mép lá có răng cưa nhọn đều, thân cứng hơn không có sẹo lá lớn dạng vòng và kết chùm quả nang có gai nhỏ thay vì quả mọng trơn bám thân.",
+     "toxicitySummaryVi": "CỰC ĐỘC (chứa ricin đặc biệt ở hạt) — kiểm tra kỹ thân sẹo lá rỗng ruột và quả mọng trơn.",
+     "relatedEntryId": "ricinus_communis"
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển I)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Carica papaya",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/2874484",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Carica papaya",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Carica+papaya",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "litchi_chinensis",
+   "entryType": "plant",
+   "scientificName": "Litchi chinensis",
+   "commonNameVi": "Vải thiều",
+   "aliasesVi": [
+    "Cây vải",
+    "Lệ chi"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây gỗ lớn họ Bồ hòn (Sapindaceae), quả tròn mọc thành chùm vỏ đỏ hồng sần gai thấp đều, cùi trắng trong mọng nước vị ngọt thơm nồng rất đặc trưng vùng trung du và đồng bằng Bắc Bộ.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá kép lông chim chẵn gồm 2–4 cặp lá chét hình mác thuôn dài bóng mượt, xanh đậm.",
+    "stemBarkVi": "Thân gỗ phân tán tròn dày, vỏ màu nâu xám nứt nhẹ.",
+    "odorVi": "Cùi quả chín có mùi thơm hoa ngọt đậm đặc trưng của vải thiều.",
+    "habitatVi": "Vùng đồi trung du Bắc Bộ (Bắc Giang, Hải Dương), vườn cây cả nước.",
+    "textureVi": "Vỏ giòn mỏng màu đỏ hồng có gai tù nhỏ; cùi trắng mềm mọng ôm hạt nâu bóng.",
+    "tasteAndAromaVi": "Vị ngọt đậm thơm hương mật, hậu mát.",
+    "culinaryPrepNoteVi": "Chỉ ăn quả đã CHÍN đỏ khi không quá đói bụng; không ăn quả vải xanh/non và tuyệt đối bỏ vỏ, bỏ hạt."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Quả vải xanh / chưa chín",
+     "scientificName": "Litchi chinensis (unripe)",
+     "keyDifferencesVi": "Vải xanh hoặc non còn vỏ xanh/hồng nhạt, cùi cứng vị chua chát chứa nồng độ cao hypoglycin A / MCPG.",
+     "toxicitySummaryVi": "Không ăn vải xanh/non đặc biệt khi bụng đói (nguy cơ hạ đường huyết cấp ở trẻ nhỏ)."
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển II)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Litchi chinensis",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/3190021",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Litchi chinensis",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Litchi+chinensis",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "citrus_maxima",
+   "entryType": "plant",
+   "scientificName": "Citrus maxima",
+   "commonNameVi": "Bưởi",
+   "aliasesVi": [
+    "Cây bưởi",
+    "Bưởi da xanh",
+    "Bưởi diễn"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây gỗ nhỏ có gai thuộc họ Cam chanh (Rutaceae), lá lớn có cánh cuống rộng hình tim rõ, quả tròn rất to vỏ dày giàu tinh dầu thơm, tép bưởi mọng nước ngọt thanh hoặc chua dịu.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá đơn hình bầu dục lớn dài 10–20 cm, cuống lá có cánh rộng nổi bật dạng trái tim.",
+    "stemBarkVi": "Thân gỗ nhỏ phân cành thấp, cành non đôi khi có gai nhọn dài 1–3 cm.",
+    "odorVi": "Bấm nhẹ vỏ quả hoặc vò lá toả mùi tinh dầu bưởi tươi thơm mát đặc trưng.",
+    "habitatVi": "Vườn cây gia đình, đất phù sa ven sông và trung du khắp Việt Nam.",
+    "textureVi": "Vỏ ngoài dày xốp có túi tinh dầu; lớp cùi trắng dày ôm các múi tép mọng.",
+    "tasteAndAromaVi": "Tép bưởi ngọt thanh hoặc chua nhẹ giải khát; vỏ xanh đắng cay giàu tinh dầu.",
+    "culinaryPrepNoteVi": "Rửa vỏ sạch, gọt bỏ lớp vỏ ngoài và màng lụa trắng đắng trước khi tách múi; vỏ khô phơi ráo có thể đốt tạo khói thơm xua muỗi nhẹ (để xa ngọn lửa lớn vì tinh dầu dễ bắt lửa)."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Cam / bưởi rừng vị đắng",
+     "scientificName": "Citrus spp.",
+     "keyDifferencesVi": "Một số loài họ Cam hoang quả nhỏ hơn, vỏ sần cứng, tép khô và vị đắng gắt khó ăn.",
+     "toxicitySummaryVi": "Ít độc cấp tính nhưng vị đắng gây buồn nôn; tránh ăn quả nhỏ lạ chưa xác định loài.",
+     "relatedEntryId": "citrus_hystrix"
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển II)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Citrus maxima",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/3190171",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Citrus maxima",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Citrus+maxima",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "citrus_aurantiifolia",
+   "entryType": "plant",
+   "scientificName": "Citrus aurantiifolia",
+   "commonNameVi": "Chanh ta",
+   "aliasesVi": [
+    "Chanh giấy",
+    "Chanh chua"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây bụi/gỗ nhỏ họ Cam chanh rất quen thuộc tại Việt Nam, quả nhỏ tròn vỏ mỏng xanh nhẵn mịn giàu nước cốt chua thanh làm gia vị pha chế, nước chấm và khử mùi tanh.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá đơn hình bầu dục nhỏ dài 5–8 cm, cánh cuống lá rất hẹp (khác lá thắt eo số 8 của chanh chúc).",
+    "stemBarkVi": "Thân gỗ nhỏ phân nhiều nhánh thấp, có gai ngắn sắc ở nách lá.",
+    "odorVi": "Vò lá hoặc bấm vỏ quả toả mùi tinh dầu chanh tươi chua sáng quen thuộc.",
+    "habitatVi": "Vườn nhà, đất tơi xốp đủ nắng trên khắp cả nước.",
+    "textureVi": "Vỏ quả mỏng NHẴN bóng (không sần sùi nhăn nheo như chanh chúc), ruột mọng nước xanh nhạt.",
+    "tasteAndAromaVi": "Vị chua gắt thanh sáng rất ít vị đắng khi vắt nhẹ, hương thơm tươi mát.",
+    "culinaryPrepNoteVi": "Rửa sạch vỏ, cắt đôi vắt nhẹ lấy nước cốt bỏ hạt; không bóp nát vỏ quá mạnh vào nước ấm để tránh đắng tinh dầu. Tránh dây nước chanh lên da rồi phơi nắng gắt (dễ sạm da quang học)."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Chanh chúc (Chanh kaffir)",
+     "scientificName": "Citrus hystrix",
+     "keyDifferencesVi": "Chanh chúc có lá kép thắt eo rõ thành hình SỐ 8 và quả vỏ XANH ĐẬM SẦN SÙI dày cộm, mùi tinh dầu nồng gắt hơn chanh ta vỏ mỏng nhẵn.",
+     "toxicitySummaryVi": "Không độc (cũng nằm trong whitelist) nhưng khác công dụng: chanh chúc thiên về lá/vỏ tạo hương.",
+     "relatedEntryId": "citrus_hystrix"
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển II)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Citrus aurantiifolia",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/3190159",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Citrus aurantiifolia",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Citrus+aurantiifolia",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "capsicum_frutescens",
+   "entryType": "plant",
+   "scientificName": "Capsicum frutescens",
+   "commonNameVi": "Ớt hiểm",
+   "aliasesVi": [
+    "Ớt chỉ thiên",
+    "Ớt đỏ",
+    "Ớt xiêm"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây bụi nhỏ họ Cà (Solanaceae), quả thon nhỏ mọc dựng đứng hướng lên trời, xanh khi non chuyển đỏ rực khi chín, vị cay nồng rất đặc trưng nhờ capsaicin. Dùng làm gia vị phổ biến khắp Việt Nam.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá đơn hình trứng nhọn đầu dài 4–8 cm, mép nguyên xanh đậm.",
+    "stemBarkVi": "Thân gỗ mềm phân nhánh rậm cao 0,5–1,2 m, cuống quả dài thanh mảnh.",
+    "odorVi": "Cắt đôi quả chín có mùi cay nồng hăng đặc trưng của ớt (capsaicin), khác hoàn toàn quả cà dại.",
+    "habitatVi": "Vườn nhà, nương rẫy vùng nắng thoáng trên toàn quốc.",
+    "textureVi": "Quả dài 2–5 cm đầu thon nhọn, vỏ bóng cứng giòn, bên trong có nhiều hạt vàng nhạt phẳng.",
+    "tasteAndAromaVi": "Vị cay nồng mạnh rõ nét, hậu thơm ấm.",
+    "culinaryPrepNoteVi": "Rửa sạch quả, đeo găng hoặc dùng dao kẹp khi thái bỏ hạt để tránh nóng rát da; tuyệt đối rửa tay kỹ bằng xà phòng trước khi chạm vào mắt/mũi. Dùng lượng nhỏ gia vị."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Quả mọng họ Cà hoang (Lu lu đực / Cà dại)",
+     "scientificName": "Solanum nigrum",
+     "keyDifferencesVi": "Các loài cà hoang có quả TRÒN nhỏ mọc thành chùm rủ xuống (chuyển tím đen khi chín) và KHÔNG có hình thon nhọn hay mùi cay nồng đặc trưng của ớt.",
+     "toxicitySummaryVi": "Chứa solanin/glycoalkaloid gây đau bụng, chóng mặt, ngộ độc nếu ăn quả hoang không rõ loài."
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển II)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Capsicum frutescens",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/2932945",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Capsicum frutescens",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Capsicum+frutescens",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
+  },
+  {
+   "id": "allium_fistulosum",
+   "entryType": "plant",
+   "scientificName": "Allium fistulosum",
+   "commonNameVi": "Hành lá",
+   "aliasesVi": [
+    "Hành hoa",
+    "Hành hương",
+    "Hành tươi"
+   ],
+   "safetyLabel": "safe_whitelist",
+   "edibleWhitelist": true,
+   "isProtected": false,
+   "descriptionVi": "Cây thảo sống thành bụi thuộc họ Hành tỏi (Amaryllidaceae), lá xanh hình ỐNG TRÒN RỖNG RUỘT (khác hẳn lá dẹt đặc của Hẹ), gốc trắng thon có rễ chùm mịn, mùi hành thơm hăng đặc trưng.",
+   "identificationTraits": {
+    "leafShapeVi": "Lá hình ỐNG TRỤ TRÒN RỖNG bên trong, nhẵn xanh đậm, đầu nhọn thon.",
+    "stemBarkVi": "Bẹ gốc trắng thon dài không phình củ tròn lớn, chùm rễ sợi mảnh màu trắng nâu.",
+    "odorVi": "Bẻ hoặc vò nhẹ lá/gốc toả MÙI HÀNH cay hăng rõ rệt đặc trưng — dấu hiệu phân biệt bắt buộc.",
+    "habitatVi": "Vườn rau, đất tơi xốp đủ ẩm nắng nhẹ khắp Việt Nam.",
+    "textureVi": "Ống lá mềm giòn mọng nước, bề mặt hơi phấn mờ nhẹ.",
+    "tasteAndAromaVi": "Vị hăng cay dịu, khi nấu chín chuyển ngọt thơm đặc trưng.",
+    "culinaryPrepNoteVi": "Cắt bỏ rễ bẩn và lá úa, rửa sạch bẹ đất bằng nước an toàn rồi thái nhỏ nấu canh/xào hoặc nướng kèm; BẮT BUỘC có mùi hành rõ (không mùi là cây khác, bỏ ngay)."
+   },
+   "lookalikeWarnings": [
+    {
+     "nameVi": "Hẹ (cùng chi Allium)",
+     "scientificName": "Allium odorum",
+     "keyDifferencesVi": "Hẹ có lá DẸT ĐẶC ruột hình dải (không rỗng ống tròn như hành lá) và mùi hẹ dịu pha tỏi khác hành lá.",
+     "toxicitySummaryVi": "Không độc (cũng nằm trong whitelist) khi đúng là chi Allium có mùi hành/tỏi rõ.",
+     "relatedEntryId": "allium_odorum"
+    },
+    {
+     "nameVi": "Cây họ Thuỷ tiên / Loa kèn độc",
+     "scientificName": "Amaryllidaceae / Liliaceae",
+     "keyDifferencesVi": "Các loài cây cảnh/dại lá dài hoặc ống tương tự nhưng VÒ NÁT KHÔNG CÓ MÙI HÀNH TỎI ĐẶC TRƯNG.",
+     "toxicitySummaryVi": "Có thể chứa alkaloid độc gây nôn mửa, tiêu chảy nặng và rối loạn tim mạch."
+    }
+   ],
+   "regionCodes": [
+    "tay_bac",
+    "dong_bac",
+    "bac_trung_bo_truong_son",
+    "tay_nguyen",
+    "dong_nam_bo",
+    "ngap_man_tram_nam_bo"
+   ],
+   "media": [],
+   "status": "approved",
+   "reviewLevel": "peer_reviewed",
+   "reviewedBy": "app-sinhton-curation-team",
+   "reviewedAt": "2026-12-20T07:00:00Z",
+   "sources": [
+    {
+     "title": "Cây cỏ Việt Nam (Quyển III)",
+     "author": "Phạm Hoàng Hộ",
+     "url": "https://www.worldcat.org/title/cay-co-viet-nam/oclc/46670289",
+     "licenseTag": "academic-only",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "GBIF Backbone Taxonomy — Allium fistulosum",
+     "author": "GBIF Secretariat",
+     "url": "https://www.gbif.org/species/2857191",
+     "licenseTag": "CC-BY",
+     "accessedAt": "2026-12-20"
+    },
+    {
+     "title": "Useful Tropical Plants — Allium fistulosum",
+     "author": "Ken Fern",
+     "url": "https://tropical.theferns.info/viewtropical.php?id=Allium+fistulosum",
+     "licenseTag": "CC-BY-NC",
+     "accessedAt": "2026-12-20"
+    }
+   ],
+   "licenseTag": "self-authored",
+   "isQuarantined": false,
+   "createdAt": "2026-12-20T07:00:00Z",
+   "updatedAt": "2026-12-20T07:00:00Z"
   }
  ],
  "gear": [

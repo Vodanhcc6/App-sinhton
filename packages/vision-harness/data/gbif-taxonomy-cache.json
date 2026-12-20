@@ -1581,5 +1581,131 @@
       "Gymnopus nebularis",
       "Lepista nebularis"
     ]
+  },
+  "Citrullus lanatus": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Cucurbitales",
+    "family": "Cucurbitaceae",
+    "genus": "Citrullus",
+    "species": "Citrullus lanatus",
+    "canonicalName": "Citrullus lanatus",
+    "englishName": "watermelon",
+    "synonyms": [
+      "Cucurbita citrullus"
+    ]
+  },
+  "Mangifera indica": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Sapindales",
+    "family": "Anacardiaceae",
+    "genus": "Mangifera",
+    "species": "Mangifera indica",
+    "canonicalName": "Mangifera indica",
+    "englishName": "mango",
+    "synonyms": []
+  },
+  "Selenicereus undatus": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Caryophyllales",
+    "family": "Cactaceae",
+    "genus": "Selenicereus",
+    "species": "Selenicereus undatus",
+    "canonicalName": "Selenicereus undatus",
+    "englishName": "dragon fruit, white-fleshed pitahaya",
+    "synonyms": [
+      "Hylocereus undatus"
+    ]
+  },
+  "Nephelium lappaceum": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Sapindales",
+    "family": "Sapindaceae",
+    "genus": "Nephelium",
+    "species": "Nephelium lappaceum",
+    "canonicalName": "Nephelium lappaceum",
+    "englishName": "rambutan",
+    "synonyms": []
+  },
+  "Carica papaya": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Brassicales",
+    "family": "Caricaceae",
+    "genus": "Carica",
+    "species": "Carica papaya",
+    "canonicalName": "Carica papaya",
+    "englishName": "papaya",
+    "synonyms": []
+  },
+  "Litchi chinensis": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Sapindales",
+    "family": "Sapindaceae",
+    "genus": "Litchi",
+    "species": "Litchi chinensis",
+    "canonicalName": "Litchi chinensis",
+    "englishName": "lychee",
+    "synonyms": []
+  },
+  "Citrus maxima": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Sapindales",
+    "family": "Rutaceae",
+    "genus": "Citrus",
+    "species": "Citrus maxima",
+    "canonicalName": "Citrus maxima",
+    "englishName": "pomelo, shaddock",
+    "synonyms": [
+      "Citrus grandis"
+    ]
+  },
+  "Citrus aurantiifolia": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Sapindales",
+    "family": "Rutaceae",
+    "genus": "Citrus",
+    "species": "Citrus aurantiifolia",
+    "canonicalName": "Citrus aurantiifolia",
+    "englishName": "key lime, Mexican lime",
+    "synonyms": []
+  },
+  "Capsicum frutescens": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Magnoliopsida",
+    "order": "Solanales",
+    "family": "Solanaceae",
+    "genus": "Capsicum",
+    "species": "Capsicum frutescens",
+    "canonicalName": "Capsicum frutescens",
+    "englishName": "bird's eye chili pepper, Tabasco pepper",
+    "synonyms": []
+  },
+  "Allium fistulosum": {
+    "kingdom": "Plantae",
+    "phylum": "Tracheophyta",
+    "class": "Liliopsida",
+    "order": "Asparagales",
+    "family": "Amaryllidaceae",
+    "genus": "Allium",
+    "species": "Allium fistulosum",
+    "canonicalName": "Allium fistulosum",
+    "englishName": "Welsh onion, green scallion, spring onion",
+    "synonyms": []
   }
 }

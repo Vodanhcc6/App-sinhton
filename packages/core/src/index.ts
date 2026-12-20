@@ -600,6 +600,22 @@ export {
 } from './matching/recipe-engine';
 
 export {
+  computeFillCenterViewport,
+  proposeObjectRegions,
+  type ProposedObjectRegion,
+  type ProposeRegionsOptions,
+  type VisibleViewportRect,
+} from './vision/multi-object-region-proposer';
+
+export {
+  MultiObjectSpatialTracker,
+  type MultiObjectFrameDetection,
+  type MultiObjectTrackerOptions,
+  type TrackedObjectState,
+  type TrackedObjectStatus,
+} from './vision/multi-object-tracker';
+
+export {
   ALL_CURATED_RECIPES,
   BUSHCRAFT_RECIPES_SEED,
   CULINARY_RECIPES_SEED,
@@ -611,5 +627,3 @@ export {
   MATERIAL_TAGS_SEED,
   SURVIVAL_KNOWLEDGE_GUIDES,
 } from './data/index';
-
-
