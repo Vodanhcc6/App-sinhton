@@ -15,7 +15,9 @@ import {
   type SeasonCode,
 } from '@app-sinhton/core';
 import type { ThemeMode } from '../theme/outdoor-theme';
-import { TRIP_PRESETS } from '../theme/outdoor-theme';
+import { DEMO_SCENARIOS, TRIP_PRESETS } from '../theme/outdoor-theme';
+
+export type AppTabKey = 'scan' | 'recipes' | 'loadout' | 'region' | 'dict';
 
 const STORAGE_KEY = 'app_sinhton_state_v1';
 
@@ -56,11 +58,17 @@ const DEFAULT_STATE: PersistedState = {
 
 export interface AppStoreValue extends PersistedState {
   hydrated: boolean;
+  activeTab: AppTabKey;
+  focusedEntryId: string | null;
   entriesById: Map<string, CatalogEntry>;
   approvedEntries: CatalogEntry[];
   tagLabelsById: Map<string, string>;
+  setActiveTab: (tab: AppTabKey) => void;
+  openEntryInEncyclopedia: (entryId: string) => void;
+  clearFocusedEntry: () => void;
   toggleGear: (gearId: string) => void;
   applyPreset: (presetId: string) => void;
+  applyDemoScenario: (scenarioId: string) => void;
   addFoundMaterial: (input: {
     entryId: string;
     part: PartType;
@@ -72,6 +80,7 @@ export interface AppStoreValue extends PersistedState {
   }) => { ok: boolean; errorVi?: string };
   toggleMaterialState: (localId: string) => void;
   removeFoundMaterial: (localId: string) => void;
+  clearFoundMaterials: () => void;
   setRegionCode: (code: string) => void;
   setSeason: (season: Exclude<SeasonCode, 'all'>) => void;
   setBlurredGrid: (grid: BlurredCoordinateGrid | null) => void;
@@ -87,6 +96,17 @@ const AppStoreContext = createContext<AppStoreValue | null>(null);
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [activeTab, setActiveTab] = useState<AppTabKey>('scan');
+  const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
+
+  const openEntryInEncyclopedia = useCallback((entryId: string) => {
+    setFocusedEntryId(entryId);
+    setActiveTab('dict');
+  }, []);
+
+  const clearFocusedEntry = useCallback(() => {
+    setFocusedEntryId(null);
+  }, []);
 
   const approvedEntries = useMemo(
     () => CURATED_CATALOG_ENTRIES.filter((e) => e.status === 'approved' && !e.isQuarantined),
@@ -165,6 +185,56 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const applyDemoScenario = useCallback(
+    (scenarioId: string) => {
+      const scenario = DEMO_SCENARIOS.find((s) => s.id === scenarioId);
+      if (!scenario) return;
+      const now = new Date().toISOString();
+      const stamp = Date.now();
+      const safeMaterials: MobileFoundMaterial[] = [];
+
+      for (let i = 0; i < scenario.materials.length; i += 1) {
+        const m = scenario.materials[i]!;
+        const entry = entriesById.get(m.entryId);
+        // Defense-in-depth: never populate toxic, fungi, protected, or unapproved entries.
+        if (
+          !entry ||
+          entry.status !== 'approved' ||
+          entry.isQuarantined ||
+          entry.isProtected ||
+          entry.entryType === 'fungi' ||
+          entry.safetyLabel === 'prohibited_fungi' ||
+          entry.safetyLabel === 'toxic'
+        ) {
+          continue;
+        }
+        safeMaterials.push({
+          localId: `mat_demo_${stamp}_${i}`,
+          entryId: m.entryId,
+          part: m.part,
+          state: m.state,
+          quantityLevel: 'medium',
+          acquiredAt: now,
+          source: 'manual',
+          confidence: null,
+          confirmedChecklist: m.confirmedChecklist,
+          userConfirmedTraits: true,
+          notesVi: m.notesVi,
+          isActive: true,
+          lifecycleStatus: 'active',
+        });
+      }
+
+      setState((prev) => ({
+        ...prev,
+        heldGearIds: [...scenario.gearIds],
+        activePresetId: scenario.presetId,
+        foundMaterials: safeMaterials,
+      }));
+    },
+    [entriesById],
+  );
+
   const addFoundMaterial = useCallback<AppStoreValue['addFoundMaterial']>(
     (input) => {
       const entry = entriesById.get(input.entryId);
@@ -222,6 +292,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const clearFoundMaterials = useCallback(() => {
+    setState((prev) => ({ ...prev, foundMaterials: [] }));
+  }, []);
+
   const setRegionCode = useCallback((regionCode: string) => {
     setState((prev) => ({ ...prev, regionCode }));
   }, []);
@@ -258,14 +332,21 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ...state,
       hydrated,
+      activeTab,
+      focusedEntryId,
       entriesById,
       approvedEntries,
       tagLabelsById,
+      setActiveTab,
+      openEntryInEncyclopedia,
+      clearFocusedEntry,
       toggleGear,
       applyPreset,
+      applyDemoScenario,
       addFoundMaterial,
       toggleMaterialState,
       removeFoundMaterial,
+      clearFoundMaterials,
       setRegionCode,
       setSeason,
       setBlurredGrid,
@@ -278,14 +359,20 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       hydrated,
+      activeTab,
+      focusedEntryId,
       entriesById,
       approvedEntries,
       tagLabelsById,
+      openEntryInEncyclopedia,
+      clearFocusedEntry,
       toggleGear,
       applyPreset,
+      applyDemoScenario,
       addFoundMaterial,
       toggleMaterialState,
       removeFoundMaterial,
+      clearFoundMaterials,
       setRegionCode,
       setSeason,
       setBlurredGrid,

@@ -421,12 +421,16 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of Calamus rotang spiny climbing rattan palm pinnate fronds.",
     ],
     "Cinnamomum cassia": [
-        "a photo of Chinese cassia cinnamon tree.",
-        "a photo of Cinnamomum aromaticum glossy three-veined cinnamon leaves and aromatic bark.",
+        "a photo of Cinnamomum cassia, Cinnamomum aromaticum Chinese cassia cinnamon.",
+        "a photo of dried rolled brown cassia cinnamon bark quills and sticks.",
+        "a photo of Cinnamomum aromaticum glossy narrow-elliptic three-veined cinnamon leaves.",
+        "a photo of Cinnamomum cassia aromatic tree branch with three-nerved leaves.",
     ],
     "Cinnamomum aromaticum": [
-        "a photo of Chinese cassia cinnamon tree.",
-        "a photo of Cinnamomum aromaticum glossy three-veined cinnamon leaves and aromatic bark.",
+        "a photo of Cinnamomum cassia, Cinnamomum aromaticum Chinese cassia cinnamon.",
+        "a photo of dried rolled brown cassia cinnamon bark quills and sticks.",
+        "a photo of Cinnamomum aromaticum glossy narrow-elliptic three-veined cinnamon leaves.",
+        "a photo of Cinnamomum cassia aromatic tree branch with three-nerved leaves.",
     ],
     "Zanthoxylum rhetsa": [
         "a photo of Indian prickly ash, mulilam spice tree.",
@@ -481,9 +485,12 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of Mangifera indica mango tree and hanging fruit.",
     ],
     "Selenicereus undatus": [
-        "a photo of dragon fruit, white-fleshed pitaya with pink scaly skin.",
-        "a photo of climbing Hylocereus cactus stem with dragon fruit.",
+        "a photo of Hylocereus undatus.",
+        "a photo of Hylocereus undatus dragon fruit pitaya cactus.",
+        "a photo of dragon fruit, white-fleshed pitaya with pink scaly skin and green tips.",
         "a photo of cut dragon fruit showing white flesh and tiny black seeds.",
+        "a photo of climbing three-ribbed green Hylocereus undatus succulent cactus stems.",
+        "a photo of Selenicereus undatus triangular green wavy-edged epiphytic cactus.",
     ],
     "Nephelium lappaceum": [
         "a photo of red hairy rambutan fruit cluster.",
@@ -495,16 +502,21 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of Carica papaya tree with large lobed leaves.",
     ],
     "Litchi chinensis": [
-        "a photo of red bumpy lychee fruit cluster.",
-        "a photo of Litchi chinensis lychee branch with fruit.",
+        "a photo of red bumpy textured lychee fruit cluster on a branch.",
+        "a photo of Litchi chinensis rough tubercled red-pink lychee fruits.",
+        "a photo of Litchi chinensis twig with glossy pinnate leaves and round bumpy red fruit.",
     ],
     "Citrus maxima": [
-        "a photo of large green or yellow pomelo fruit, shaddock.",
-        "a photo of Citrus maxima pomelo tree branch and thick-skinned citrus fruit.",
+        "a photo of Citrus grandis.",
+        "a photo of Citrus grandis large round green or yellow pomelo fruit, shaddock.",
+        "a photo of Citrus maxima thick-skinned pomelo citrus fruit.",
+        "a photo of Citrus maxima pomelo branch with broad glossy ovate leaves and winged petioles.",
+        "a photo of Citrus grandis thorny citrus shoot with wide pale-green leaves.",
     ],
     "Citrus aurantiifolia": [
-        "a photo of small smooth green key lime fruit.",
-        "a photo of Citrus aurantiifolia lime tree with smooth green limes.",
+        "a photo of small smooth green key lime fruit on a citrus branch.",
+        "a photo of Citrus aurantiifolia lime tree with white five-petal citrus flowers and small green limes.",
+        "a photo of Citrus aurantiifolia glossy oval leaves, thorns, and round green key limes.",
     ],
     "Capsicum frutescens": [
         "a photo of red bird's eye chili peppers.",
@@ -512,12 +524,14 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of Capsicum frutescens chili plant with upright small red pods.",
     ],
     "Allium fistulosum": [
-        "a photo of fresh green scallions, Welsh onion, spring onion bunch with white roots.",
-        "a photo of Allium fistulosum hollow tubular green onion stalks.",
+        "a photo of harvested bunch of fresh green scallions, Welsh onion, spring onion.",
+        "a photo of Allium fistulosum hollow green onion stalks with slender white bulbs and roots.",
+        "a photo of bundled white-stemmed green bunching onions, Allium fistulosum.",
     ],
     "Averrhoa carambola": [
-        "a photo of yellow starfruit carambola fruit whole and sliced in star shape.",
-        "a photo of Averrhoa carambola tree with hanging five-ridged yellow-green fruit.",
+        "a photo of Averrhoa carambola yellow starfruit whole fruit hanging on a tree.",
+        "a photo of ripe yellow starfruit cross-section slices shaped like a five-pointed star.",
+        "a photo of Averrhoa carambola five-ridged waxy yellow-green carambola fruit.",
     ],
     "Artocarpus heterophyllus": [
         "a photo of spiky green jackfruit hanging on tree trunk.",
@@ -532,10 +546,14 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of Curcuma longa broad pleated green leaves and bright flower.",
     ],
     "Piper sarmentosum": [
-        "a photo of Piper sarmentosum glossy heart-shaped lolot betel leaves growing low on ground.",
+        "a photo of Piper lolot.",
+        "a photo of Piper lolot, Piper sarmentosum glossy cordate wild betel leaves.",
+        "a photo of Piper sarmentosum heart-shaped aromatic leaves with prominent palmate veins.",
+        "a photo of Piper sarmentosum low-growing herb with upright small white cylindrical flower spike.",
     ],
     "Piper betle": [
-        "a photo of Piper betle climbing betel vine heart-shaped leaves.",
+        "a photo of Piper betle climbing betel pepper vine with glossy heart-shaped leaves.",
+        "a photo of Piper betle cordate pointed betel leaves on a climbing woody stem.",
     ],
 }
 

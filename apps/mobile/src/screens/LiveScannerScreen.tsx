@@ -132,6 +132,7 @@ export function LiveScannerScreen() {
     tier2LiveAssist,
     addFoundMaterial,
     toggleGear,
+    setActiveTab,
   } = useAppStore();
   const palette = getPalette(themeMode);
 
@@ -172,6 +173,7 @@ export function LiveScannerScreen() {
   const [selectedPart, setSelectedPart] = useState<PartType>('leaf');
   const [selectedState, setSelectedState] = useState<MaterialState>('fresh');
   const [foodChecks, setFoodChecks] = useState<boolean[]>([false, false, false]);
+  const [addedBannerVi, setAddedBannerVi] = useState<string | null>(null);
 
   // Continuous horizontal sweep bar animation while scanning live
   const sweepAnim = useRef(new Animated.Value(0)).current;
@@ -528,6 +530,7 @@ export function LiveScannerScreen() {
   const openFrozenCapture = useCallback(
     async (capture: FrozenCapture, autoVerify = true) => {
       frozenRef.current = true;
+      setAddedBannerVi(null);
       setFrozenCapture(capture);
       const activeItem = capture.items[capture.selectedIndex];
       if (activeItem) syncPartStateDefaults(activeItem.response);
@@ -540,7 +543,13 @@ export function LiveScannerScreen() {
 
   const closeFreezeSheet = () => {
     frozenRef.current = false;
+    setAddedBannerVi(null);
     setFrozenCapture(null);
+  };
+
+  const handleOpenSuggestedRecipes = () => {
+    closeFreezeSheet();
+    setActiveTab('recipes');
   };
 
   const handleTapTrack = async (tapped: TrackedObjectState) => {
@@ -770,6 +779,7 @@ export function LiveScannerScreen() {
   };
 
   const handleSelectFrozenTab = (idx: number) => {
+    setAddedBannerVi(null);
     setFrozenCapture((prev) => {
       if (!prev || idx < 0 || idx >= prev.items.length) return prev;
       const item = prev.items[idx]!;
@@ -824,7 +834,9 @@ export function LiveScannerScreen() {
       confidence: frozenResponse.confidence,
       confirmedChecklist: frozenResponse.requiresFoodChecklist ? foodChecks.every(Boolean) : false,
     });
-    Alert.alert('Đã thêm vào túi', `Đã lưu "${entry.commonNameVi}" (${PART_LABELS_VI[selectedPart]} • ${STATE_LABELS_VI[selectedState]}).`);
+    setAddedBannerVi(
+      `Đã lưu "${entry.commonNameVi}" (${PART_LABELS_VI[selectedPart]} • ${STATE_LABELS_VI[selectedState]}) vào túi đồ.`,
+    );
   };
 
   // Format Tier-2 server live status line
@@ -1462,6 +1474,27 @@ export function LiveScannerScreen() {
               </Text>
             </ScrollView>
 
+            {addedBannerVi ? (
+              <View
+                style={[
+                  styles.confirmBanner,
+                  { backgroundColor: palette.safeBg, borderColor: palette.safeBorder },
+                ]}
+              >
+                <Text style={{ color: palette.safeText, fontSize: 14, fontWeight: '800' }}>
+                  ✓ {addedBannerVi}
+                </Text>
+                <Pressable
+                  onPress={handleOpenSuggestedRecipes}
+                  style={[styles.primaryModalBtn, { backgroundColor: palette.accent }]}
+                >
+                  <Text style={{ color: palette.accentText, fontSize: 15, fontWeight: '900' }}>
+                    🛠 Xem ngay công thức gợi ý →
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
             <View style={[styles.modalFooter, { backgroundColor: palette.surface, borderColor: palette.border }]}>
               <Pressable
                 onPress={closeFreezeSheet}
@@ -1666,6 +1699,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  confirmBanner: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderTopWidth: 1.5,
+    gap: 8,
   },
   modalFooter: { padding: 14, borderTopWidth: 1 },
 });

@@ -25,7 +25,7 @@
    - một **mã QR** ngay trong cửa sổ đen;
    - trình duyệt trên máy tính cũng tự mở trang `✅ Máy chủ đang chạy`.
 6. **Kiểm tra từ điện thoại:** mở **Camera** điện thoại quét mã QR (hoặc gõ đúng địa chỉ trên vào Chrome, **phải có cả `http://` và `:8765`**). Thấy trang **"✅ Máy chủ đang chạy"** là điện thoại đã thông. Trang đó cũng in sẵn đúng địa chỉ cần dán.
-7. Mở app (bản **v0.1.4** trở lên — hỗ trợ quét rộng đa vật thể & 79 mục từ điển), vào **Từ điển → Cài đặt → Hybrid Tier 2**, nhập IP (chỉ cần `192.168.x.x`, app tự thêm `http://` và `:8765`) rồi bấm **Lưu & kiểm tra kết nối**. Thấy dòng `✅ Đã kết nối` là xong. Sang tab **Quét Live**, ô dưới cùng hiện dòng **`🖥️ Máy chủ: …`** cập nhật khoảng 1,5 giây một lần, và góc trên hiện `Quét rộng + LAN`. Bấm **📸 Khóa toàn cảnh** (hoặc chạm vào vòng tròn vật thể) để xem ảnh chụp kèm ghim số & đối chiếu sâu Tier 2.
+7. Mở app (bản **v0.2.0** trở lên — hỗ trợ quét rộng đa vật thể gộp nhãn trùng, 79 mục từ điển `approved`, 46 công thức & kịch bản demo 5 tab), vào **Từ điển → Cài đặt → Hybrid Tier 2**, nhập IP (chỉ cần `192.168.x.x`, app tự thêm `http://` và `:8765`) rồi bấm **Lưu & kiểm tra kết nối**. Thấy dòng `✅ Đã kết nối` là xong. Sang tab **Quét Live**, ô dưới cùng hiện dòng **`🖥️ Máy chủ: …`** cập nhật khoảng 1,5 giây một lần, và góc trên hiện `Quét rộng + LAN`. Bấm **📸 Khóa toàn cảnh** (hoặc chạm vào vòng tròn vật thể) để xem ảnh chụp kèm ghim số & đối chiếu sâu Tier 2.
 8. Muốn tắt máy chủ: nhấn **Ctrl + C** trong cửa sổ đen, hoặc đóng cửa sổ.
 
 ## Xử lý lỗi thường gặp

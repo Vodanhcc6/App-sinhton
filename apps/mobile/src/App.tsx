@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Modal,
   Pressable,
@@ -8,8 +8,15 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { EMERGENCY_NUMBER } from '@app-sinhton/core';
-import { AppStoreProvider, useAppStore } from './state/app-store';
+import {
+  ALL_CURATED_RECIPES,
+  CURATED_ENTRY_PART_STATE_TAGS,
+  CURATED_REGION_AVAILABILITY,
+  EMERGENCY_NUMBER,
+  MATERIAL_TAGS_SEED,
+  recommendRecipes,
+} from '@app-sinhton/core';
+import { AppStoreProvider, useAppStore, type AppTabKey } from './state/app-store';
 import { TOUCH_TARGET_MIN, getPalette } from './theme/outdoor-theme';
 import { LiveScannerScreen } from './screens/LiveScannerScreen';
 import { RecipesScreen } from './screens/RecipesScreen';
@@ -17,9 +24,7 @@ import { LoadoutScreen } from './screens/LoadoutScreen';
 import { RegionMapScreen } from './screens/RegionMapScreen';
 import { EncyclopediaScreen } from './screens/EncyclopediaScreen';
 
-type TabKey = 'scan' | 'recipes' | 'loadout' | 'region' | 'dict';
-
-const TABS: Array<{ key: TabKey; icon: string; labelVi: string }> = [
+const TABS: Array<{ key: AppTabKey; icon: string; labelVi: string }> = [
   { key: 'scan', icon: '📷', labelVi: 'Quét Live' },
   { key: 'recipes', icon: '🛠', labelVi: 'Gợi ý' },
   { key: 'loadout', icon: '🎒', labelVi: 'Túi đồ' },
@@ -27,10 +32,58 @@ const TABS: Array<{ key: TabKey; icon: string; labelVi: string }> = [
   { key: 'dict', icon: '📖', labelVi: 'Từ điển' },
 ];
 
+const EDIBLE_TAG_IDS = new Set<string>(
+  MATERIAL_TAGS_SEED.filter((t) => t.isEdibleTag).map((t) => t.id),
+);
+
 function AppShell() {
-  const { themeMode, acceptedDisclaimer, acceptDisclaimer } = useAppStore();
+  const {
+    themeMode,
+    acceptedDisclaimer,
+    acceptDisclaimer,
+    activeTab,
+    setActiveTab,
+    heldGearIds,
+    foundMaterials,
+    entriesById,
+    tagLabelsById,
+    regionCode,
+    season,
+  } = useAppStore();
   const palette = getPalette(themeMode);
-  const [activeTab, setActiveTab] = useState<TabKey>('scan');
+
+  const partStateTags = useMemo(
+    () =>
+      CURATED_ENTRY_PART_STATE_TAGS.map((m) => {
+        const entry = entriesById.get(m.entryId);
+        return {
+          ...m,
+          displayPhraseVi: `${entry?.commonNameVi ?? m.entryId} (${m.state})`,
+        };
+      }),
+    [entriesById],
+  );
+
+  const readyNowCount = useMemo(() => {
+    return recommendRecipes({
+      recipes: ALL_CURATED_RECIPES,
+      heldGearIds: new Set(heldGearIds),
+      foundMaterials,
+      entriesById,
+      partStateTags,
+      tagLabelsById,
+      edibleTagIds: EDIBLE_TAG_IDS,
+      availability: CURATED_REGION_AVAILABILITY,
+      regionCode,
+      season,
+    }).readyNow.length;
+  }, [heldGearIds, foundMaterials, entriesById, partStateTags, tagLabelsById, regionCode, season]);
+
+  const badgeCountForTab = (key: AppTabKey): number => {
+    if (key === 'recipes') return readyNowCount;
+    if (key === 'loadout') return foundMaterials.length;
+    return 0;
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top', 'bottom']}>
@@ -54,13 +107,49 @@ function AppShell() {
       >
         {TABS.map((tab) => {
           const active = activeTab === tab.key;
+          const badgeCount = badgeCountForTab(tab.key);
           return (
             <Pressable
               key={tab.key}
               onPress={() => setActiveTab(tab.key)}
               style={styles.tabItem}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={
+                badgeCount > 0 ? `${tab.labelVi}, ${badgeCount}` : tab.labelVi
+              }
             >
-              <Text style={{ fontSize: 20 }}>{tab.icon}</Text>
+              <View style={styles.iconWrap}>
+                <Text style={{ fontSize: 20 }}>{tab.icon}</Text>
+                {badgeCount > 0 ? (
+                  <View
+                    style={[
+                      styles.tabBadge,
+                      {
+                        backgroundColor:
+                          tab.key === 'recipes' ? palette.accent : palette.craftBorder,
+                        borderColor: palette.surface,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.tabBadgeText,
+                        {
+                          color:
+                            tab.key === 'recipes'
+                              ? palette.accentText
+                              : themeMode === 'daylight'
+                                ? '#FFFFFF'
+                                : '#03110A',
+                        },
+                      ]}
+                    >
+                      {badgeCount > 99 ? '99+' : badgeCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
               <Text
                 style={{
                   fontSize: 11,
@@ -90,7 +179,7 @@ function AppShell() {
               Trong tình huống nguy hiểm tại Việt Nam, hãy gọi {EMERGENCY_NUMBER}.
             </Text>
             <Text style={{ color: palette.textMuted, fontSize: 12, marginTop: 6 }}>
-              Phiên bản thử nghiệm v0.1.4 (Quét rộng đa vật thể + 79 mục từ điển + LAN live)
+              Phiên bản thử nghiệm v0.2.0 (79 mục từ điển • 46 công thức • quét đa vật thể gộp nhãn)
             </Text>
             <Pressable
               onPress={acceptDisclaimer}
@@ -167,6 +256,30 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET_MIN,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  iconWrap: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 36,
+    height: 26,
+  },
+  tabBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tabBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    lineHeight: 12,
   },
   modalBackdrop: {
     flex: 1,

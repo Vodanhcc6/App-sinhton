@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -6,9 +6,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { resolveActiveTags } from '@app-sinhton/core';
+import { ALL_CURATED_RECIPES, resolveActiveTags } from '@app-sinhton/core';
 import { STATIC_CATALOG_REFS, useAppStore } from '../state/app-store';
 import {
+  DEMO_SCENARIOS,
   PART_LABELS_VI,
   STATE_LABELS_VI,
   TOUCH_TARGET_MIN,
@@ -27,10 +28,14 @@ export function LoadoutScreen() {
     tagLabelsById,
     toggleGear,
     applyPreset,
+    applyDemoScenario,
+    clearFoundMaterials,
+    setActiveTab,
     toggleMaterialState,
     removeFoundMaterial,
   } = useAppStore();
   const palette = getPalette(themeMode);
+  const [appliedScenarioNoteVi, setAppliedScenarioNoteVi] = useState<string | null>(null);
 
   const activeTags = useMemo(() => {
     const resolved = resolveActiveTags(
@@ -47,6 +52,15 @@ export function LoadoutScreen() {
     };
   }, [foundMaterials, entriesById, tagLabelsById]);
 
+  const handleApplyScenario = (scenarioId: string) => {
+    const scenario = DEMO_SCENARIOS.find((s) => s.id === scenarioId);
+    if (!scenario) return;
+    applyDemoScenario(scenarioId);
+    setAppliedScenarioNoteVi(
+      `Đã nạp "${scenario.labelVi}" (${scenario.gearIds.length} dụng cụ • ${scenario.materials.length} nguyên liệu).`,
+    );
+  };
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: palette.bg }]}
@@ -54,8 +68,83 @@ export function LoadoutScreen() {
     >
       <Text style={[styles.title, { color: palette.text }]}>Túi đồ & Nguyên liệu</Text>
       <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-        Lưu tự động trên máy. Dùng để xếp hạng 46 công thức theo độ sẵn sàng.
+        Lưu tự động trên máy. Dùng để xếp hạng {ALL_CURATED_RECIPES.length} công thức theo độ sẵn sàng.
       </Text>
+
+      {/* Classroom Presentation Demo Scenarios */}
+      <View
+        style={[
+          styles.demoCard,
+          { backgroundColor: palette.surface, borderColor: palette.craftBorder },
+        ]}
+      >
+        <Text style={[styles.demoTitle, { color: palette.craftText }]}>
+          🎬 Kịch bản Demo nhanh (Thuyết trình)
+        </Text>
+        <View style={styles.demoList}>
+          {DEMO_SCENARIOS.map((scenario) => (
+            <Pressable
+              key={scenario.id}
+              onPress={() => handleApplyScenario(scenario.id)}
+              accessibilityRole="button"
+              style={[
+                styles.demoBtn,
+                {
+                  backgroundColor: palette.surfaceAlt,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <Text style={[styles.demoBtnTitle, { color: palette.text }]}>
+                {scenario.labelVi}
+              </Text>
+              <Text style={[styles.demoBtnDesc, { color: palette.textMuted }]}>
+                {scenario.summaryVi}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {appliedScenarioNoteVi ? (
+          <View
+            style={[
+              styles.demoNotice,
+              { backgroundColor: palette.safeBg, borderColor: palette.safeBorder },
+            ]}
+          >
+            <Text style={{ color: palette.safeText, fontSize: 13, fontWeight: '700' }}>
+              ✓ {appliedScenarioNoteVi}
+            </Text>
+          </View>
+        ) : null}
+        <View style={styles.demoActionsRow}>
+          <Pressable
+            onPress={() => setActiveTab('recipes')}
+            accessibilityRole="button"
+            style={[styles.ctaBtn, { backgroundColor: palette.accent, flex: 1 }]}
+          >
+            <Text style={{ color: palette.accentText, fontWeight: '800', fontSize: 15 }}>
+              🛠 Mở Gợi ý công thức →
+            </Text>
+          </Pressable>
+          {foundMaterials.length > 0 ? (
+            <Pressable
+              onPress={() => {
+                clearFoundMaterials();
+                setAppliedScenarioNoteVi('Đã xoá toàn bộ nguyên liệu tự nhiên trong túi đồ.');
+              }}
+              accessibilityRole="button"
+              style={[
+                styles.clearAllBtn,
+                { backgroundColor: palette.dangerBg, borderColor: palette.dangerBorder },
+              ]}
+            >
+              <Text style={{ color: palette.dangerText, fontWeight: '800', fontSize: 13 }}>
+                Xoá hết nguyên liệu
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
 
       {/* Trip Presets */}
       <Text style={[styles.sectionTitle, { color: palette.text }]}>Bộ preset chuyến đi</Text>
@@ -238,6 +327,52 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '800' },
   subtitle: { fontSize: 15, lineHeight: 21, marginBottom: 4 },
   sectionTitle: { fontSize: 18, fontWeight: '700', marginTop: 10, marginBottom: 4 },
+  demoCard: {
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    gap: 10,
+    marginTop: 4,
+  },
+  demoTitle: { fontSize: 17, fontWeight: '800' },
+  demoList: { gap: 8 },
+  demoBtn: {
+    minHeight: TOUCH_TARGET_MIN,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+  },
+  demoBtnTitle: { fontSize: 15, fontWeight: '800' },
+  demoBtnDesc: { fontSize: 13, lineHeight: 18, marginTop: 2 },
+  demoNotice: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  demoActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'center',
+  },
+  ctaBtn: {
+    minHeight: TOUCH_TARGET_MIN + 4,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  clearAllBtn: {
+    minHeight: TOUCH_TARGET_MIN + 4,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   presetChip: {
     minHeight: TOUCH_TARGET_MIN,

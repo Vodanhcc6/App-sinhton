@@ -5,6 +5,8 @@
  * Target contrast >= 7:1 on primary text & safety banners; touch targets >= 48dp.
  */
 
+import type { MaterialState, PartType } from '@app-sinhton/core';
+
 export type ThemeMode = 'dark' | 'daylight';
 
 export interface OutdoorPalette {
@@ -153,6 +155,75 @@ export const TRIP_PRESETS: Array<{ id: string; labelVi: string; gearIds: string[
     id: 'minimal',
     labelVi: 'Tối giản',
     gearIds: ['dao_gam', 'da_lua', 'ca_inox'],
+  },
+];
+
+export interface DemoScenarioMaterial {
+  entryId: string;
+  part: PartType;
+  state: MaterialState;
+  confirmedChecklist: boolean;
+  notesVi?: string;
+}
+
+export interface DemoScenario {
+  id: 'camp_fire_water' | 'field_kitchen_whitelist' | 'empty_reset';
+  labelVi: string;
+  summaryVi: string;
+  presetId: string | null;
+  gearIds: string[];
+  materials: DemoScenarioMaterial[];
+}
+
+export const DEMO_SCENARIOS: DemoScenario[] = [
+  {
+    id: 'camp_fire_water',
+    labelVi: 'Trại rừng: Nhóm lửa & Lọc nước',
+    summaryVi: 'Đồ cắm trại qua đêm + tre, bùi nhùi, nhựa thông, than, cát sỏi, củi khô.',
+    presetId: 'overnight_camp',
+    gearIds: [
+      'dao_gam',
+      'bat_lua',
+      'da_lua',
+      'ca_inox',
+      'day_du',
+      'binh_nuoc',
+      'vai_loc_tho',
+      'tam_bat_nho',
+      'den_pin',
+    ],
+    materials: [
+      { entryId: 'ong_tre_kho', part: 'wood_culm', state: 'any', confirmedChecklist: false },
+      { entryId: 'xo_kho_bui_nhui', part: 'fiber_husk', state: 'dry', confirmedChecklist: false },
+      { entryId: 'nhua_thong_kho', part: 'resin_sap', state: 'dry', confirmedChecklist: false },
+      { entryId: 'than_cui_rung', part: 'whole_material', state: 'dry', confirmedChecklist: false },
+      { entryId: 'cat_soi_suoi', part: 'whole_material', state: 'raw', confirmedChecklist: false },
+      { entryId: 'cui_kho_nho', part: 'wood_culm', state: 'dry', confirmedChecklist: false },
+    ],
+  },
+  {
+    id: 'field_kitchen_whitelist',
+    labelVi: 'Bếp thực địa: Gia vị & Trái cây Whitelist',
+    summaryVi: 'Dụng cụ nấu nướng + sả, lá lốt, gừng, me, chanh ta (đã xác nhận checklist).',
+    presetId: null,
+    gearIds: ['dao_gam', 'bat_lua', 'ca_inox', 'binh_nuoc', 'day_du', 'den_pin'],
+    materials: [
+      { entryId: 'cymbopogon_citratus', part: 'stem', state: 'fresh', confirmedChecklist: true },
+      { entryId: 'cymbopogon_citratus', part: 'leaf', state: 'fresh', confirmedChecklist: true },
+      { entryId: 'cymbopogon_citratus', part: 'leaf', state: 'dry', confirmedChecklist: true },
+      { entryId: 'piper_sarmentosum', part: 'leaf', state: 'fresh', confirmedChecklist: true },
+      { entryId: 'zingiber_officinale', part: 'rhizome_root', state: 'fresh', confirmedChecklist: true },
+      { entryId: 'tamarindus_indica', part: 'fruit_seed', state: 'raw', confirmedChecklist: true },
+      { entryId: 'citrus_aurantiifolia', part: 'fruit_seed', state: 'fresh', confirmedChecklist: true },
+    ],
+  },
+  {
+    id: 'empty_reset',
+    labelVi: 'Túi trống (Tự quét Live từ đầu)',
+    summaryVi: 'Đặt lại dụng cụ dã ngoại trong ngày và xoá sạch nguyên liệu.',
+    presetId: 'day_hike',
+    gearIds: ['dao_gam', 'bat_lua', 'binh_nuoc', 'day_du', 'den_pin'],
+    materials: [],
   },
 ];
 

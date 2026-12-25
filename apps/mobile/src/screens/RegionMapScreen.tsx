@@ -38,6 +38,7 @@ export function RegionMapScreen() {
     setRegionCode,
     setSeason,
     setBlurredGrid,
+    openEntryInEncyclopedia,
   } = useAppStore();
   const palette = getPalette(themeMode);
 
@@ -78,7 +79,14 @@ export function RegionMapScreen() {
       if (row.regionCode !== regionCode) continue;
       if (row.season !== season && row.season !== 'all') continue;
       const entry = entriesById.get(row.entryId);
-      if (!entry || entry.isProtected || entry.entryType === 'fungi' || entry.safetyLabel === 'toxic') {
+      if (
+        !entry ||
+        entry.status !== 'approved' ||
+        entry.isQuarantined ||
+        entry.isProtected ||
+        entry.entryType === 'fungi' ||
+        entry.safetyLabel === 'toxic'
+      ) {
         continue;
       }
       const prev = byEntry.get(row.entryId);
@@ -251,8 +259,10 @@ export function RegionMapScreen() {
       </View>
 
       {regionRows.map((item) => (
-        <View
+        <Pressable
           key={item.entryId}
+          onPress={() => openEntryInEncyclopedia(item.entryId)}
+          accessibilityRole="button"
           style={[styles.itemCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
         >
           <View style={styles.itemHeader}>
@@ -267,10 +277,13 @@ export function RegionMapScreen() {
             Sinh cảnh: {item.biome} •{' '}
             {item.tags.map((t) => tagLabelsById.get(t) ?? t).join(', ') || 'Chế tạo đa dụng'}
           </Text>
-          <View style={{ marginTop: 6 }}>
+          <View style={styles.itemFooter}>
             <SafetyBadge safetyLabel={item.entry.safetyLabel} palette={palette} compact />
+            <Text style={{ color: palette.accent, fontWeight: '800', fontSize: 13 }}>
+              Xem hồ sơ →
+            </Text>
           </View>
-        </View>
+        </Pressable>
       ))}
       <View style={{ height: 28 }} />
     </ScrollView>
@@ -300,14 +313,21 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: 18, fontWeight: '800', marginTop: 8 },
   regionGrid: { gap: 8 },
-  regionCard: { padding: 12, borderRadius: 12, borderWidth: 1.5 },
+  regionCard: { minHeight: TOUCH_TARGET_MIN, padding: 12, borderRadius: 12, borderWidth: 1.5 },
   tagChip: {
-    minHeight: TOUCH_TARGET_MIN - 4,
+    minHeight: TOUCH_TARGET_MIN,
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1.5,
     justifyContent: 'center',
   },
-  itemCard: { padding: 12, borderRadius: 12, borderWidth: 1.2 },
+  itemCard: { minHeight: TOUCH_TARGET_MIN, padding: 12, borderRadius: 12, borderWidth: 1.2 },
   itemHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  itemFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 8,
+  },
 });

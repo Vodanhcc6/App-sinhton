@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -32,12 +32,36 @@ import {
 import { SafetyBadge } from '../components/SafetyBadge';
 
 type SubTab = 'dict' | 'guides' | 'settings';
+type SafetyFilter = 'all' | 'safe_whitelist' | 'craft' | 'restricted';
+
+const ALL_PART_TYPES: PartType[] = [
+  'leaf',
+  'stem',
+  'bark',
+  'wood_culm',
+  'resin_sap',
+  'fiber_husk',
+  'rhizome_root',
+  'fruit_seed',
+  'flower',
+  'whole_material',
+];
+
+const ALL_MATERIAL_STATES: MaterialState[] = ['fresh', 'dry', 'aged', 'raw', 'any'];
+
+const WHITELIST_MANUAL_CHECKLIST_VI = [
+  'Đã đối chiếu hình thái thực tế & mùi tinh dầu đặc trưng của mẫu',
+  'Đã kiểm tra loại trừ toàn bộ loài độc dễ nhầm ở mục cảnh báo',
+  'Xác nhận không thu hái ở vùng ô nhiễm hoá chất hoặc khu bảo tồn',
+] as const;
 
 export function EncyclopediaScreen() {
   const {
     themeMode,
     approvedEntries,
     tagLabelsById,
+    focusedEntryId,
+    clearFocusedEntry,
     tier2ServerUrl,
     tier2AutoVerifyOnFreeze,
     tier2LiveAssist,
@@ -51,12 +75,55 @@ export function EncyclopediaScreen() {
 
   const [subTab, setSubTab] = useState<SubTab>('dict');
   const [query, setQuery] = useState('');
+  const [safetyFilter, setSafetyFilter] = useState<SafetyFilter>('all');
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   const [selectedPart, setSelectedPart] = useState<PartType>('leaf');
   const [selectedState, setSelectedState] = useState<MaterialState>('fresh');
+  const [whitelistChecks, setWhitelistChecks] = useState<boolean[]>([false, false, false]);
   const [urlDraft, setUrlDraft] = useState(tier2ServerUrl);
   const [checkingServer, setCheckingServer] = useState(false);
   const [serverCheckVi, setServerCheckVi] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const approvedById = useMemo(
+    () => new Map(approvedEntries.map((e) => [e.id, e])),
+    [approvedEntries],
+  );
+
+  const approvedBySciName = useMemo(() => {
+    const map = new Map<string, CatalogEntry>();
+    for (const e of approvedEntries) {
+      if (e.scientificName) {
+        map.set(e.scientificName.trim().toLowerCase(), e);
+      }
+    }
+    return map;
+  }, [approvedEntries]);
+
+  const handleOpenEntry = useCallback((entry: CatalogEntry) => {
+    const mappings = CURATED_ENTRY_PART_STATE_TAGS.filter((t) => t.entryId === entry.id);
+    setSelectedPart(
+      mappings[0]?.part ?? (entry.entryType === 'natural_material' ? 'whole_material' : 'leaf'),
+    );
+    setSelectedState(mappings[0]?.state ?? 'fresh');
+    setWhitelistChecks([false, false, false]);
+    setSelectedEntry(entry);
+  }, []);
+
+  // Reset checklist defensively whenever the displayed entry changes.
+  useEffect(() => {
+    setWhitelistChecks([false, false, false]);
+  }, [selectedEntry?.id]);
+
+  // Cross-tab navigation jump (e.g., from RegionMapScreen or lookalikes).
+  useEffect(() => {
+    if (!focusedEntryId) return;
+    const target = approvedById.get(focusedEntryId);
+    setSubTab('dict');
+    if (target) {
+      handleOpenEntry(target);
+    }
+    clearFocusedEntry();
+  }, [focusedEntryId, approvedById, handleOpenEntry, clearFocusedEntry]);
 
   const saveAndTestTier2 = async () => {
     const normalized = normalizeTier2ServerUrl(urlDraft);
@@ -88,40 +155,136 @@ export function EncyclopediaScreen() {
     );
   };
 
+  const safetyCounts = useMemo(() => {
+    let whitelist = 0;
+    let craft = 0;
+    let restricted = 0;
+    for (const e of approvedEntries) {
+      const isRestricted =
+        e.isProtected ||
+        e.entryType === 'fungi' ||
+        e.safetyLabel === 'toxic' ||
+        e.safetyLabel === 'prohibited_fungi';
+      if (isRestricted) restricted += 1;
+      else if (e.safetyLabel === 'safe_whitelist') whitelist += 1;
+      else craft += 1;
+    }
+    return { all: approvedEntries.length, whitelist, craft, restricted };
+  }, [approvedEntries]);
+
   const filteredEntries = useMemo(() => {
     const q = normalizeViSearch(query);
-    if (!q) return approvedEntries;
     return approvedEntries.filter((e) => {
+      const isRestricted =
+        e.isProtected ||
+        e.entryType === 'fungi' ||
+        e.safetyLabel === 'toxic' ||
+        e.safetyLabel === 'prohibited_fungi';
+      if (safetyFilter === 'restricted' && !isRestricted) return false;
+      if (safetyFilter === 'safe_whitelist' && (isRestricted || e.safetyLabel !== 'safe_whitelist')) {
+        return false;
+      }
+      if (
+        safetyFilter === 'craft' &&
+        (isRestricted || e.safetyLabel === 'safe_whitelist')
+      ) {
+        return false;
+      }
+      if (!q) return true;
       const hay = normalizeViSearch(
         [e.commonNameVi, e.scientificName ?? '', ...e.aliasesVi, e.descriptionVi].join(' '),
       );
       return hay.includes(q);
     });
-  }, [approvedEntries, query]);
+  }, [approvedEntries, query, safetyFilter]);
 
-  const handleOpenEntry = (entry: CatalogEntry) => {
-    const mappings = CURATED_ENTRY_PART_STATE_TAGS.filter((t) => t.entryId === entry.id);
-    setSelectedPart(mappings[0]?.part ?? (entry.entryType === 'natural_material' ? 'whole_material' : 'leaf'));
-    setSelectedState(mappings[0]?.state === 'dry' ? 'dry' : 'fresh');
-    setSelectedEntry(entry);
+  const selectedEntryMappings = useMemo(() => {
+    if (!selectedEntry) return [];
+    return CURATED_ENTRY_PART_STATE_TAGS.filter((t) => t.entryId === selectedEntry.id);
+  }, [selectedEntry]);
+
+  const needsWhitelistChecklist = selectedEntry?.safetyLabel === 'safe_whitelist';
+  const whitelistChecklistComplete = whitelistChecks.every(Boolean);
+  const canAddManual = !needsWhitelistChecklist || whitelistChecklistComplete;
+
+  const toggleWhitelistCheck = (index: number) => {
+    setWhitelistChecks((prev) => {
+      const next = [...prev];
+      next[index] = !next[index];
+      return next;
+    });
   };
 
   const handleAddManual = () => {
     if (!selectedEntry) return;
+    if (selectedEntry.safetyLabel === 'safe_whitelist' && !whitelistChecklistComplete) {
+      Alert.alert(
+        'Chưa hoàn tất xác minh an toàn',
+        'Vui lòng tích đủ 3 bước kiểm tra trước khi thêm loài gia vị Whitelist vào túi nguyên liệu.',
+      );
+      return;
+    }
     const res = addFoundMaterial({
       entryId: selectedEntry.id,
       part: selectedPart,
       state: selectedState,
       source: 'manual',
       confidence: null,
-      confirmedChecklist: selectedEntry.safetyLabel === 'safe_whitelist',
+      confirmedChecklist: selectedEntry.safetyLabel === 'safe_whitelist' && whitelistChecklistComplete,
     });
     if (!res.ok) {
       Alert.alert('Bị chặn an toàn', res.errorVi ?? 'Không thể thêm mục này.');
       return;
     }
-    Alert.alert('Đã thêm vào túi đồ', `${selectedEntry.commonNameVi} (${PART_LABELS_VI[selectedPart]} • ${STATE_LABELS_VI[selectedState]}).`);
+    Alert.alert(
+      'Đã thêm vào túi đồ',
+      `${selectedEntry.commonNameVi} (${PART_LABELS_VI[selectedPart]} • ${STATE_LABELS_VI[selectedState]}).`,
+    );
     setSelectedEntry(null);
+  };
+
+  const resolveLookalikeTarget = (w: CatalogEntry['lookalikeWarnings'][number]): CatalogEntry | null => {
+    if (w.relatedEntryId) {
+      const byId = approvedById.get(w.relatedEntryId);
+      if (byId) return byId;
+    }
+    if (w.scientificName) {
+      const bySci = approvedBySciName.get(w.scientificName.trim().toLowerCase());
+      if (bySci) return bySci;
+    }
+    return null;
+  };
+
+  const renderIdentificationTraits = (entry: CatalogEntry) => {
+    const t = entry.identificationTraits;
+    const rows: Array<{ label: string; value?: string }> = [
+      { label: 'Lá', value: t.leafShapeVi },
+      { label: 'Thân / Vỏ', value: t.stemBarkVi },
+      { label: 'Nhựa / Mủ', value: t.sapResinVi },
+      { label: 'Mùi', value: t.odorVi },
+      { label: 'Bề mặt / Kết cấu', value: t.textureVi },
+      { label: 'Sinh cảnh', value: t.habitatVi },
+    ].filter((r) => Boolean(r.value && r.value.trim().length > 0));
+
+    if (rows.length === 0) return null;
+    return (
+      <View
+        style={[
+          styles.infoBox,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
+        <Text style={{ color: palette.text, fontWeight: '800', fontSize: 15 }}>
+          Đặc điểm nhận diện thực địa
+        </Text>
+        {rows.map((r) => (
+          <Text key={r.label} style={{ color: palette.textMuted, fontSize: 14, lineHeight: 20, marginTop: 2 }}>
+            <Text style={{ color: palette.text, fontWeight: '700' }}>{r.label}: </Text>
+            {r.value}
+          </Text>
+        ))}
+      </View>
+    );
   };
 
   return (
@@ -143,6 +306,7 @@ export function EncyclopediaScreen() {
               <Pressable
                 key={key}
                 onPress={() => setSubTab(key)}
+                accessibilityRole="button"
                 style={[
                   styles.subTabBtn,
                   {
@@ -167,43 +331,138 @@ export function EncyclopediaScreen() {
 
         {subTab === 'dict' ? (
           <View style={{ gap: 10 }}>
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Tìm tên Việt, không dấu, tên khoa học..."
-              placeholderTextColor={palette.textMuted}
-              style={[
-                styles.searchInput,
-                { backgroundColor: palette.surface, borderColor: palette.border, color: palette.text },
-              ]}
-            />
-            {filteredEntries.map((entry) => (
-              <Pressable
-                key={entry.id}
-                onPress={() => handleOpenEntry(entry)}
-                style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
-              >
-                <View style={styles.cardHeader}>
-                  <Text style={{ color: palette.text, fontSize: 17, fontWeight: '800', flex: 1 }}>
-                    {entry.commonNameVi}
-                  </Text>
-                  <SafetyBadge
-                    safetyLabel={entry.safetyLabel}
-                    isProtected={entry.isProtected}
-                    palette={palette}
-                    compact
-                  />
-                </View>
-                {entry.scientificName ? (
-                  <Text style={{ color: palette.textMuted, fontSize: 13, fontStyle: 'italic' }}>
-                    {entry.scientificName}
-                  </Text>
-                ) : null}
-                <Text style={{ color: palette.textMuted, fontSize: 14, marginTop: 3 }} numberOfLines={2}>
-                  {entry.descriptionVi}
+            <View style={styles.searchRow}>
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Tìm tên Việt, không dấu, tên khoa học..."
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.searchInput,
+                  {
+                    flex: 1,
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                    color: palette.text,
+                  },
+                ]}
+              />
+              {query.length > 0 ? (
+                <Pressable
+                  onPress={() => setQuery('')}
+                  accessibilityRole="button"
+                  style={[
+                    styles.clearSearchBtn,
+                    { backgroundColor: palette.surfaceAlt, borderColor: palette.border },
+                  ]}
+                >
+                  <Text style={{ color: palette.text, fontWeight: '700', fontSize: 13 }}>Xoá</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* Safety Filter Pills */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.safetyFilterRow}
+            >
+              {(
+                [
+                  ['all', `Tất cả (${safetyCounts.all})`],
+                  ['safe_whitelist', `Gia vị Whitelist (${safetyCounts.whitelist})`],
+                  ['craft', `Chế tạo (${safetyCounts.craft})`],
+                  ['restricted', `Độc / Nấm / Bảo tồn (${safetyCounts.restricted})`],
+                ] as Array<[SafetyFilter, string]>
+              ).map(([key, label]) => {
+                const active = safetyFilter === key;
+                const activeBg =
+                  key === 'restricted'
+                    ? palette.dangerBg
+                    : key === 'safe_whitelist'
+                      ? palette.safeBg
+                      : key === 'craft'
+                        ? palette.craftBg
+                        : palette.accent;
+                const activeBorder =
+                  key === 'restricted'
+                    ? palette.dangerBorder
+                    : key === 'safe_whitelist'
+                      ? palette.safeBorder
+                      : key === 'craft'
+                        ? palette.craftBorder
+                        : palette.accent;
+                const activeText =
+                  key === 'restricted'
+                    ? palette.dangerText
+                    : key === 'safe_whitelist'
+                      ? palette.safeText
+                      : key === 'craft'
+                        ? palette.craftText
+                        : palette.accentText;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setSafetyFilter(key)}
+                    accessibilityRole="button"
+                    style={[
+                      styles.filterPill,
+                      {
+                        backgroundColor: active ? activeBg : palette.surface,
+                        borderColor: active ? activeBorder : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? activeText : palette.text,
+                        fontWeight: '700',
+                        fontSize: 13,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {filteredEntries.length === 0 ? (
+              <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+                <Text style={{ color: palette.textMuted, fontSize: 15 }}>
+                  Không tìm thấy mục từ điển phù hợp với bộ lọc hiện tại.
                 </Text>
-              </Pressable>
-            ))}
+              </View>
+            ) : (
+              filteredEntries.map((entry) => (
+                <Pressable
+                  key={entry.id}
+                  onPress={() => handleOpenEntry(entry)}
+                  accessibilityRole="button"
+                  style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                >
+                  <View style={styles.cardHeader}>
+                    <Text style={{ color: palette.text, fontSize: 17, fontWeight: '800', flex: 1 }}>
+                      {entry.commonNameVi}
+                    </Text>
+                    <SafetyBadge
+                      safetyLabel={entry.safetyLabel}
+                      isProtected={entry.isProtected}
+                      palette={palette}
+                      compact
+                    />
+                  </View>
+                  {entry.scientificName ? (
+                    <Text style={{ color: palette.textMuted, fontSize: 13, fontStyle: 'italic' }}>
+                      {entry.scientificName}
+                    </Text>
+                  ) : null}
+                  <Text style={{ color: palette.textMuted, fontSize: 14, marginTop: 3 }} numberOfLines={2}>
+                    {entry.descriptionVi}
+                  </Text>
+                </Pressable>
+              ))
+            )}
           </View>
         ) : null}
 
@@ -297,6 +556,7 @@ export function EncyclopediaScreen() {
               <Pressable
                 onPress={saveAndTestTier2}
                 disabled={checkingServer}
+                accessibilityRole="button"
                 style={[styles.saveBtn, { backgroundColor: palette.accent }]}
               >
                 {checkingServer ? (
@@ -327,7 +587,7 @@ export function EncyclopediaScreen() {
                 Giới thiệu & Giấy phép
               </Text>
               <Text style={{ color: palette.textMuted, fontSize: 14, marginTop: 4, lineHeight: 20 }}>
-                App-sinhton v0.1.4 (Quét rộng đa vật thể + 79 mục từ điển + máy chủ LAN live) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu + đề xuất vùng trọng tâm đa vật thể. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
+                App-sinhton v0.2.0 ({approvedEntries.length} mục từ điển • 46 công thức • quét đa vật thể gộp nhãn) — Đồ án môn học. Mô hình on-device: `imageomics/bioclip` (ONNX int8, MIT license) + bộ lọc vật lạ OOD 55 mẫu + đề xuất vùng trọng tâm đa vật thể. Mọi công thức và cảnh báo an toàn lấy từ cơ sở dữ liệu `peer_reviewed` (≥ 2 nguồn uy tín), không do LLM sinh trực tiếp.
               </Text>
             </View>
           </View>
@@ -369,16 +629,21 @@ export function EncyclopediaScreen() {
                 </View>
               ) : null}
 
-              {selectedEntry.identificationTraits.tasteAndAromaVi ? (
+              {renderIdentificationTraits(selectedEntry)}
+
+              {selectedEntry.identificationTraits.tasteAndAromaVi ||
+              selectedEntry.identificationTraits.culinaryPrepNoteVi ? (
                 <View style={[styles.infoBox, { backgroundColor: palette.safeBg, borderColor: palette.safeBorder }]}>
                   <Text style={{ color: palette.safeText, fontWeight: '800', fontSize: 15 }}>
                     Vị & Mùi tinh dầu
                   </Text>
-                  <Text style={{ color: palette.safeText, fontSize: 14, marginTop: 4 }}>
-                    {selectedEntry.identificationTraits.tasteAndAromaVi}
-                  </Text>
+                  {selectedEntry.identificationTraits.tasteAndAromaVi ? (
+                    <Text style={{ color: palette.safeText, fontSize: 14, lineHeight: 20, marginTop: 4 }}>
+                      {selectedEntry.identificationTraits.tasteAndAromaVi}
+                    </Text>
+                  ) : null}
                   {selectedEntry.identificationTraits.culinaryPrepNoteVi ? (
-                    <Text style={{ color: palette.safeText, fontSize: 14, marginTop: 4 }}>
+                    <Text style={{ color: palette.safeText, fontSize: 14, lineHeight: 20, marginTop: 4 }}>
                       Sơ chế: {selectedEntry.identificationTraits.culinaryPrepNoteVi}
                     </Text>
                   ) : null}
@@ -390,35 +655,114 @@ export function EncyclopediaScreen() {
                   <Text style={{ color: palette.cautionText, fontWeight: '800', fontSize: 15 }}>
                     ⚠ So sánh loài dễ nhầm
                   </Text>
-                  {selectedEntry.lookalikeWarnings.map((w, i) => (
-                    <View key={i} style={{ marginTop: 6 }}>
-                      <Text style={{ color: palette.cautionText, fontWeight: '700', fontSize: 14 }}>
-                        • {w.nameVi} {w.scientificName ? `(${w.scientificName})` : ''}
-                      </Text>
-                      <Text style={{ color: palette.cautionText, fontSize: 13 }}>
-                        Phân biệt: {w.keyDifferencesVi}
-                      </Text>
-                      <Text style={{ color: palette.cautionText, fontSize: 13 }}>
-                        Rủi ro: {w.toxicitySummaryVi}
-                      </Text>
-                    </View>
-                  ))}
+                  {selectedEntry.lookalikeWarnings.map((w, i) => {
+                    const target = resolveLookalikeTarget(w);
+                    if (target) {
+                      return (
+                        <Pressable
+                          key={i}
+                          onPress={() => handleOpenEntry(target)}
+                          accessibilityRole="button"
+                          style={[
+                            styles.lookalikeCard,
+                            { borderColor: palette.cautionBorder, backgroundColor: palette.surface },
+                          ]}
+                        >
+                          <View style={styles.lookalikeHeader}>
+                            <Text style={{ color: palette.cautionText, fontWeight: '800', fontSize: 14, flex: 1 }}>
+                              • {w.nameVi} {w.scientificName ? `(${w.scientificName})` : ''}
+                            </Text>
+                            <Text style={{ color: palette.accent, fontWeight: '800', fontSize: 13 }}>
+                              Xem hồ sơ →
+                            </Text>
+                          </View>
+                          <Text style={{ color: palette.text, fontSize: 13, marginTop: 2 }}>
+                            Phân biệt: {w.keyDifferencesVi}
+                          </Text>
+                          <Text style={{ color: palette.cautionText, fontSize: 13, marginTop: 2 }}>
+                            Rủi ro: {w.toxicitySummaryVi}
+                          </Text>
+                        </Pressable>
+                      );
+                    }
+                    return (
+                      <View key={i} style={{ marginTop: 6 }}>
+                        <Text style={{ color: palette.cautionText, fontWeight: '700', fontSize: 14 }}>
+                          • {w.nameVi} {w.scientificName ? `(${w.scientificName})` : ''}
+                        </Text>
+                        <Text style={{ color: palette.cautionText, fontSize: 13 }}>
+                          Phân biệt: {w.keyDifferencesVi}
+                        </Text>
+                        <Text style={{ color: palette.cautionText, fontSize: 13 }}>
+                          Rủi ro: {w.toxicitySummaryVi}
+                        </Text>
+                      </View>
+                    );
+                  })}
                 </View>
               ) : null}
 
-              {/* Tags */}
+              {/* Manual Add Section */}
               {!selectedEntry.isProtected &&
               selectedEntry.entryType !== 'fungi' &&
+              selectedEntry.safetyLabel !== 'prohibited_fungi' &&
               selectedEntry.safetyLabel !== 'toxic' ? (
                 <View style={[styles.infoBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                   <Text style={{ color: palette.text, fontWeight: '800', fontSize: 15 }}>
                     Thêm thủ công vào túi nguyên liệu
                   </Text>
+
+                  {selectedEntryMappings.length > 0 ? (
+                    <View style={{ marginTop: 6, gap: 6 }}>
+                      <Text style={{ color: palette.textMuted, fontSize: 13, fontWeight: '700' }}>
+                        Chọn nhanh bộ phận & trạng thái khớp Tag:
+                      </Text>
+                      <View style={styles.chipRow}>
+                        {selectedEntryMappings.map((m, idx) => {
+                          const active = selectedPart === m.part && selectedState === m.state;
+                          const tagLabel = tagLabelsById.get(m.tagId) ?? m.tagId;
+                          return (
+                            <Pressable
+                              key={`${m.part}_${m.state}_${m.tagId}_${idx}`}
+                              onPress={() => {
+                                setSelectedPart(m.part);
+                                setSelectedState(m.state);
+                              }}
+                              accessibilityRole="button"
+                              style={[
+                                styles.quickMapChip,
+                                {
+                                  backgroundColor: active ? palette.safeBg : palette.surfaceAlt,
+                                  borderColor: active ? palette.safeBorder : palette.border,
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={{
+                                  color: active ? palette.safeText : palette.text,
+                                  fontSize: 13,
+                                  fontWeight: '700',
+                                }}
+                              >
+                                {PART_LABELS_VI[m.part] ?? m.part} •{' '}
+                                {STATE_LABELS_VI[m.state] ?? m.state} → {tagLabel}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <Text style={{ color: palette.textMuted, fontSize: 13, fontWeight: '700', marginTop: 8 }}>
+                    Hoặc tự chọn bộ phận:
+                  </Text>
                   <View style={styles.chipRow}>
-                    {(['leaf', 'stem', 'bark', 'wood_culm', 'resin_sap', 'fiber_husk', 'rhizome_root', 'whole_material'] as PartType[]).map((part) => (
+                    {ALL_PART_TYPES.map((part) => (
                       <Pressable
                         key={part}
                         onPress={() => setSelectedPart(part)}
+                        accessibilityRole="button"
                         style={[
                           styles.smallChip,
                           {
@@ -427,17 +771,28 @@ export function EncyclopediaScreen() {
                           },
                         ]}
                       >
-                        <Text style={{ color: selectedPart === part ? palette.accentText : palette.text, fontSize: 12, fontWeight: '700' }}>
+                        <Text
+                          style={{
+                            color: selectedPart === part ? palette.accentText : palette.text,
+                            fontSize: 13,
+                            fontWeight: '700',
+                          }}
+                        >
                           {PART_LABELS_VI[part]}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
+
+                  <Text style={{ color: palette.textMuted, fontSize: 13, fontWeight: '700', marginTop: 8 }}>
+                    Trạng thái mẫu:
+                  </Text>
                   <View style={styles.chipRow}>
-                    {(['fresh', 'dry', 'raw'] as MaterialState[]).map((st) => (
+                    {ALL_MATERIAL_STATES.map((st) => (
                       <Pressable
                         key={st}
                         onPress={() => setSelectedState(st)}
+                        accessibilityRole="button"
                         style={[
                           styles.smallChip,
                           {
@@ -446,19 +801,96 @@ export function EncyclopediaScreen() {
                           },
                         ]}
                       >
-                        <Text style={{ color: selectedState === st ? palette.accentText : palette.text, fontSize: 12, fontWeight: '700' }}>
+                        <Text
+                          style={{
+                            color: selectedState === st ? palette.accentText : palette.text,
+                            fontSize: 13,
+                            fontWeight: '700',
+                          }}
+                        >
                           {STATE_LABELS_VI[st]}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
-                  <Pressable onPress={handleAddManual} style={[styles.saveBtn, { backgroundColor: palette.accent, marginTop: 8 }]}>
-                    <Text style={{ color: palette.accentText, fontWeight: '800', fontSize: 15 }}>
-                      + Ghi vào túi nguyên liệu
+
+                  {/* Rule 4: Mandatory 3-step verification checklist for safe_whitelist */}
+                  {needsWhitelistChecklist ? (
+                    <View
+                      style={[
+                        styles.checklistBox,
+                        { backgroundColor: palette.cautionBg, borderColor: palette.cautionBorder },
+                      ]}
+                    >
+                      <Text style={{ color: palette.cautionText, fontWeight: '800', fontSize: 14 }}>
+                        Xác minh bắt buộc (Gia vị Whitelist — Quy tắc 4):
+                      </Text>
+                      {WHITELIST_MANUAL_CHECKLIST_VI.map((label, idx) => {
+                        const checked = Boolean(whitelistChecks[idx]);
+                        return (
+                          <Pressable
+                            key={idx}
+                            onPress={() => toggleWhitelistCheck(idx)}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked }}
+                            style={[
+                              styles.checklistRow,
+                              {
+                                borderColor: palette.cautionBorder,
+                                backgroundColor: checked ? palette.safeBg : 'transparent',
+                              },
+                            ]}
+                          >
+                            <Text style={{ fontSize: 20, color: checked ? palette.safeText : palette.cautionText }}>
+                              {checked ? '☑' : '☐'}
+                            </Text>
+                            <Text
+                              style={{
+                                flex: 1,
+                                fontSize: 14,
+                                color: checked ? palette.safeText : palette.cautionText,
+                                fontWeight: '600',
+                              }}
+                            >
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+
+                  <Pressable
+                    onPress={handleAddManual}
+                    disabled={!canAddManual}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !canAddManual }}
+                    style={[
+                      styles.saveBtn,
+                      {
+                        backgroundColor: canAddManual ? palette.accent : palette.surfaceAlt,
+                        borderWidth: canAddManual ? 0 : 1.5,
+                        borderColor: palette.border,
+                        opacity: canAddManual ? 1 : 0.6,
+                        marginTop: 10,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: canAddManual ? palette.accentText : palette.textMuted,
+                        fontWeight: '800',
+                        fontSize: 15,
+                      }}
+                    >
+                      {canAddManual
+                        ? '+ Ghi vào túi nguyên liệu'
+                        : 'Tích đủ 3 mục xác minh để thêm'}
                     </Text>
                   </Pressable>
                   <Text style={{ color: palette.textMuted, fontSize: 12, marginTop: 6 }}>
-                    Tags: {CURATED_ENTRY_PART_STATE_TAGS.filter((t) => t.entryId === selectedEntry.id)
+                    Tags:{' '}
+                    {selectedEntryMappings
                       .map((t) => tagLabelsById.get(t.tagId) ?? t.tagId)
                       .join(', ') || 'Không có tag trực tiếp'}
                   </Text>
@@ -472,7 +904,11 @@ export function EncyclopediaScreen() {
             </ScrollView>
 
             <View style={[styles.modalFooter, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-              <Pressable onPress={() => setSelectedEntry(null)} style={[styles.saveBtn, { backgroundColor: palette.accent }]}>
+              <Pressable
+                onPress={() => setSelectedEntry(null)}
+                accessibilityRole="button"
+                style={[styles.saveBtn, { backgroundColor: palette.accent }]}
+              >
                 <Text style={{ color: palette.accentText, fontWeight: '800', fontSize: 16 }}>
                   Đóng hồ sơ
                 </Text>
@@ -498,12 +934,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  searchRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   searchInput: {
     minHeight: TOUCH_TARGET_MIN,
     paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1.5,
     fontSize: 15,
+  },
+  clearSearchBtn: {
+    minHeight: TOUCH_TARGET_MIN,
+    minWidth: TOUCH_TARGET_MIN,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  safetyFilterRow: { gap: 8, paddingVertical: 2 },
+  filterPill: {
+    minHeight: TOUCH_TARGET_MIN,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   card: { padding: 14, borderRadius: 12, borderWidth: 1.5 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -519,7 +974,50 @@ const styles = StyleSheet.create({
   modalContent: { padding: 18, gap: 10, paddingBottom: 32 },
   modalTitle: { fontSize: 24, fontWeight: '800' },
   infoBox: { padding: 14, borderRadius: 12, borderWidth: 1.5, gap: 4 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  smallChip: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1 },
+  lookalikeCard: {
+    minHeight: TOUCH_TARGET_MIN,
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  lookalikeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  quickMapChip: {
+    minHeight: TOUCH_TARGET_MIN,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+  },
+  smallChip: {
+    minHeight: TOUCH_TARGET_MIN,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1.2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checklistBox: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    gap: 6,
+  },
+  checklistRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: TOUCH_TARGET_MIN,
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
   modalFooter: { padding: 14, borderTopWidth: 1 },
 });

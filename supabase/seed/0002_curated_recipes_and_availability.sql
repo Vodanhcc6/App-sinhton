@@ -1,8 +1,8 @@
 -- =============================================================================
 -- App-sinhton Curated Recipes & Regional Availability Seed
--- Generated from packages/core/src/data/*.ts (46 recipes: 36 bushcraft + 10 culinary, 392 availability rows)
+-- Generated from packages/core/src/data/*.ts (46 recipes: 36 bushcraft + 10 culinary, 464 availability rows)
 -- Safe to re-run: uses INSERT ... ON CONFLICT DO UPDATE throughout.
--- Exact alignment with SPEC-00 DDL (0001_initial_core_schema.sql).
+-- Exact alignment with SPEC-00 DDL (0001_initial_schema_and_rls.sql).
 -- =============================================================================
 
 BEGIN;
@@ -1842,7 +1842,7 @@ ON CONFLICT (recipe_id, tag_id) DO UPDATE SET
   is_safety_critical = EXCLUDED.is_safety_critical,
   substitute_hint_vi = EXCLUDED.substitute_hint_vi;
 
--- 4. entry_region_availability (392 curated baseline rows)
+-- 4. entry_region_availability (464 curated baseline rows)
 INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
 VALUES ('cymbopogon_citratus', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'all', 0.810, 0, 'curated_baseline', '2026-12-19T14:40:00Z')
 ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
@@ -5364,6 +5364,654 @@ ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
   updated_at = EXCLUDED.updated_at;
 INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
 VALUES ('ong_tre_kho', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'rung_tre_nua', 'all', 0.820, 0, 'curated_baseline', '2026-12-19T14:40:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'dry', 0.620, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'wet', 0.450, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'dry', 0.680, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'wet', 0.460, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'dry', 0.780, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'wet', 0.500, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'dry', 0.800, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'wet', 0.520, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'dry', 0.880, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'wet', 0.580, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'dry', 0.920, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrullus_lanatus', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'wet', 0.600, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'dry', 0.640, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'wet', 0.520, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'dry', 0.680, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'wet', 0.540, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'dry', 0.760, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'wet', 0.580, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'dry', 0.840, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'wet', 0.640, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'dry', 0.920, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'wet', 0.720, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'dry', 0.930, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('mangifera_indica', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'wet', 0.740, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('selenicereus_undatus', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'all', 0.720, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('selenicereus_undatus', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'all', 0.740, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('selenicereus_undatus', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'all', 0.900, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('selenicereus_undatus', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'all', 0.920, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('nephelium_lappaceum', 'tay_nguyen', 'grid_11p75_108p25', 'ven_suoi_am', 'dry', 0.520, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('nephelium_lappaceum', 'tay_nguyen', 'grid_11p75_108p25', 'ven_suoi_am', 'wet', 0.760, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('nephelium_lappaceum', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_suoi_am', 'dry', 0.620, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('nephelium_lappaceum', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_suoi_am', 'wet', 0.900, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('nephelium_lappaceum', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_suoi_am', 'dry', 0.640, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('nephelium_lappaceum', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_suoi_am', 'wet', 0.920, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('carica_papaya', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'all', 0.760, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('carica_papaya', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'all', 0.780, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('carica_papaya', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'all', 0.820, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('carica_papaya', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'all', 0.860, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('carica_papaya', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'all', 0.910, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('carica_papaya', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'all', 0.900, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'tay_bac', 'grid_22p25_103p75', 'rung_thu_sinh', 'dry', 0.520, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'tay_bac', 'grid_22p25_103p75', 'rung_thu_sinh', 'wet', 0.760, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'dong_bac', 'grid_21p50_105p75', 'rung_thu_sinh', 'dry', 0.620, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'dong_bac', 'grid_21p50_105p75', 'rung_thu_sinh', 'wet', 0.930, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'rung_thu_sinh', 'dry', 0.480, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'rung_thu_sinh', 'wet', 0.660, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'tay_nguyen', 'grid_11p75_108p25', 'rung_thu_sinh', 'dry', 0.450, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('litchi_chinensis', 'tay_nguyen', 'grid_11p75_108p25', 'rung_thu_sinh', 'wet', 0.620, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_maxima', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'all', 0.740, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_maxima', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'all', 0.840, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_maxima', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'all', 0.800, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_maxima', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'all', 0.780, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_maxima', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'all', 0.880, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_maxima', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'all', 0.910, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_aurantiifolia', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'all', 0.760, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_aurantiifolia', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'all', 0.800, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_aurantiifolia', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'all', 0.820, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_aurantiifolia', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'all', 0.840, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_aurantiifolia', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'all', 0.900, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('citrus_aurantiifolia', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'all', 0.920, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('capsicum_frutescens', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'all', 0.840, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('capsicum_frutescens', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'all', 0.820, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('capsicum_frutescens', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'all', 0.860, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('capsicum_frutescens', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'all', 0.880, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('capsicum_frutescens', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'all', 0.900, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('capsicum_frutescens', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'all', 0.860, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('allium_fistulosum', 'tay_bac', 'grid_22p25_103p75', 'ven_duong_bui_ram', 'all', 0.840, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('allium_fistulosum', 'dong_bac', 'grid_21p50_105p75', 'ven_duong_bui_ram', 'all', 0.860, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('allium_fistulosum', 'bac_trung_bo_truong_son', 'grid_18p50_105p50', 'ven_duong_bui_ram', 'all', 0.820, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('allium_fistulosum', 'tay_nguyen', 'grid_11p75_108p25', 'ven_duong_bui_ram', 'all', 0.880, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('allium_fistulosum', 'dong_nam_bo', 'grid_11p25_107p25', 'ven_duong_bui_ram', 'all', 0.800, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
+ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
+  region_code = EXCLUDED.region_code,
+  biome = EXCLUDED.biome,
+  availability_score = EXCLUDED.availability_score,
+  observation_count = EXCLUDED.observation_count,
+  source_type = EXCLUDED.source_type,
+  updated_at = EXCLUDED.updated_at;
+INSERT INTO entry_region_availability (entry_id, region_code, grid_cell_id, biome, season, availability_score, observation_count, source_type, updated_at)
+VALUES ('allium_fistulosum', 'ngap_man_tram_nam_bo', 'grid_09p25_105p00', 'ven_duong_bui_ram', 'all', 0.780, 0, 'curated_baseline', '2026-12-25T10:00:00Z')
 ON CONFLICT (entry_id, grid_cell_id, season) DO UPDATE SET
   region_code = EXCLUDED.region_code,
   biome = EXCLUDED.biome,

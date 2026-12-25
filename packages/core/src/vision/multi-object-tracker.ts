@@ -55,6 +55,8 @@ export interface MultiObjectTrackerOptions {
   windowSize?: number;
   consensusMinCount?: number;
   maxMatchDistance?: number;
+  sameTargetMergeDistance?: number;
+  sameTargetMergeIou?: number;
   emaAlpha?: number;
   maxMissedFrames?: number;
   entriesById?: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>;
@@ -78,6 +80,39 @@ interface InternalTrack {
   unidStreak: number;
   source: 'tier1' | 'tier2';
   state?: TrackedObjectState;
+}
+
+const DEFAULT_SAME_TARGET_MERGE_DISTANCE = 0.34;
+const DEFAULT_SAME_TARGET_MERGE_IOU = 0.12;
+
+function computeBboxIou(
+  a: ProposedObjectRegion['bboxNorm'],
+  b: ProposedObjectRegion['bboxNorm'],
+): number {
+  const ix1 = Math.max(a.x, b.x);
+  const iy1 = Math.max(a.y, b.y);
+  const ix2 = Math.min(a.x + a.width, b.x + b.width);
+  const iy2 = Math.min(a.y + a.height, b.y + b.height);
+  if (ix2 <= ix1 || iy2 <= iy1) return 0;
+  const inter = (ix2 - ix1) * (iy2 - iy1);
+  const union = a.width * a.height + b.width * b.height - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+function unionBboxNorm(
+  a: ProposedObjectRegion['bboxNorm'],
+  b: ProposedObjectRegion['bboxNorm'],
+): ProposedObjectRegion['bboxNorm'] {
+  const x1 = Math.min(a.x, b.x);
+  const y1 = Math.min(a.y, b.y);
+  const x2 = Math.max(a.x + a.width, b.x + b.width);
+  const y2 = Math.max(a.y + a.height, b.y + b.height);
+  return {
+    x: Number(x1.toFixed(4)),
+    y: Number(y1.toFixed(4)),
+    width: Number((x2 - x1).toFixed(4)),
+    height: Number((y2 - y1).toFixed(4)),
+  };
 }
 
 function lookupEntry(
@@ -125,10 +160,23 @@ function checkHazard(
   return { isHazard: false };
 }
 
+function resolveMergeTargetKey(
+  response: ScanResponse,
+  entriesById: MultiObjectTrackerOptions['entriesById'],
+): { key?: string; isHazard: boolean } {
+  const hazard = checkHazard(response, entriesById);
+  if (hazard.isHazard) {
+    return { key: hazard.reasonKey, isHazard: true };
+  }
+  return { key: extractTargetKey(response), isHazard: false };
+}
+
 export class MultiObjectSpatialTracker {
   private readonly windowSize: number;
   private readonly consensusMinCount: number;
   private readonly maxMatchDistance: number;
+  private readonly sameTargetMergeDistance: number;
+  private readonly sameTargetMergeIou: number;
   private readonly emaAlpha: number;
   private readonly maxMissedFrames: number;
   private entriesById: MultiObjectTrackerOptions['entriesById'];
@@ -139,6 +187,8 @@ export class MultiObjectSpatialTracker {
     this.windowSize = Math.max(1, options.windowSize ?? 3);
     this.consensusMinCount = Math.max(1, Math.min(this.windowSize, options.consensusMinCount ?? 2));
     this.maxMatchDistance = options.maxMatchDistance ?? 0.22;
+    this.sameTargetMergeDistance = options.sameTargetMergeDistance ?? DEFAULT_SAME_TARGET_MERGE_DISTANCE;
+    this.sameTargetMergeIou = options.sameTargetMergeIou ?? DEFAULT_SAME_TARGET_MERGE_IOU;
     this.emaAlpha = options.emaAlpha ?? 0.60;
     this.maxMissedFrames = options.maxMissedFrames ?? 2;
     this.entriesById = options.entriesById;
@@ -371,14 +421,202 @@ export class MultiObjectSpatialTracker {
     };
   }
 
+  private mergeFrameDetections(
+    detections: readonly MultiObjectFrameDetection[],
+  ): MultiObjectFrameDetection[] {
+    if (detections.length <= 1) return [...detections];
+
+    const annotated = detections.map((det) => {
+      const meta = resolveMergeTargetKey(det.response, this.entriesById);
+      return { det, key: meta.key, isHazard: meta.isHazard };
+    });
+
+    // Anchor clusters on hazard alerts first, then highest confidence detection.
+    annotated.sort((a, b) => {
+      if (a.isHazard !== b.isHazard) return a.isHazard ? -1 : 1;
+      return b.det.response.confidence - a.det.response.confidence;
+    });
+
+    interface Cluster {
+      anchor: MultiObjectFrameDetection;
+      key?: string;
+      isHazard: boolean;
+      bboxNorm: ProposedObjectRegion['bboxNorm'];
+      weightSum: number;
+      wxSum: number;
+      wySum: number;
+      saliencyScore: number;
+      areaRatio: number;
+    }
+
+    const clusters: Cluster[] = [];
+    for (const item of annotated) {
+      const { det, key, isHazard } = item;
+      const r = det.region;
+      const w = Math.max(0.01, det.response.confidence);
+
+      let target: Cluster | undefined;
+      if (key) {
+        for (const c of clusters) {
+          if (c.key !== key) continue;
+          const cx = c.wxSum / c.weightSum;
+          const cy = c.wySum / c.weightSum;
+          const dist = Math.hypot(r.centroidNormX - cx, r.centroidNormY - cy);
+          const iou = computeBboxIou(r.bboxNorm, c.bboxNorm);
+          if (dist <= this.sameTargetMergeDistance || iou >= this.sameTargetMergeIou) {
+            target = c;
+            break;
+          }
+        }
+      }
+
+      if (target) {
+        target.bboxNorm = unionBboxNorm(target.bboxNorm, r.bboxNorm);
+        target.weightSum += w;
+        target.wxSum += r.centroidNormX * w;
+        target.wySum += r.centroidNormY * w;
+        target.saliencyScore = Math.max(target.saliencyScore, r.saliencyScore);
+        target.areaRatio = Math.max(target.areaRatio, r.areaRatio);
+        // Never let a non-hazard overwrite a hazard anchor (defensive invariant).
+        if (isHazard && !target.isHazard) {
+          target.anchor = det;
+          target.isHazard = true;
+        }
+      } else {
+        clusters.push({
+          anchor: det,
+          key,
+          isHazard,
+          bboxNorm: r.bboxNorm,
+          weightSum: w,
+          wxSum: r.centroidNormX * w,
+          wySum: r.centroidNormY * w,
+          saliencyScore: r.saliencyScore,
+          areaRatio: r.areaRatio,
+        });
+      }
+    }
+
+    return clusters.map((c) => {
+      if (c.weightSum === Math.max(0.01, c.anchor.response.confidence) &&
+          c.bboxNorm === c.anchor.region.bboxNorm) {
+        return c.anchor;
+      }
+      return {
+        region: {
+          ...c.anchor.region,
+          centroidNormX: Number((c.wxSum / c.weightSum).toFixed(4)),
+          centroidNormY: Number((c.wySum / c.weightSum).toFixed(4)),
+          bboxNorm: c.bboxNorm,
+          saliencyScore: c.saliencyScore,
+          areaRatio: c.areaRatio,
+        },
+        response: c.anchor.response,
+      };
+    });
+  }
+
+  private mergeDuplicateActiveTracks(): void {
+    if (this.tracks.length <= 1) return;
+
+    const rankTrack = (tr: InternalTrack): number => {
+      const s = tr.state;
+      if (!s) return 0;
+      if (s.status === 'hazard_alert') return 30;
+      if (s.status === 'locked_match') return 20;
+      if (s.status === 'loading') return 10;
+      return 5;
+    };
+
+    const ordered = [...this.tracks].sort((a, b) => {
+      const ra = rankTrack(a);
+      const rb = rankTrack(b);
+      if (ra !== rb) return rb - ra;
+      const ca = a.state?.smoothedConfidence ?? 0;
+      const cb = b.state?.smoothedConfidence ?? 0;
+      if (ca !== cb) return cb - ca;
+      return a.missedFrames - b.missedFrames;
+    });
+
+    interface TrackCluster {
+      primary: InternalTrack;
+      key?: string;
+      weightSum: number;
+      wxSum: number;
+      wySum: number;
+    }
+
+    const kept: TrackCluster[] = [];
+    for (const tr of ordered) {
+      const st = tr.state;
+      const key = st?.targetKey;
+      const w = Math.max(0.01, st?.smoothedConfidence ?? 0.01);
+
+      let match: TrackCluster | undefined;
+      if (st && key) {
+        for (const c of kept) {
+          if (c.key !== key || !c.primary.state) continue;
+          const cx = c.wxSum / c.weightSum;
+          const cy = c.wySum / c.weightSum;
+          const dist = Math.hypot(tr.centroidNormX - cx, tr.centroidNormY - cy);
+          const iou = computeBboxIou(tr.bboxNorm, c.primary.bboxNorm);
+          if (dist <= this.sameTargetMergeDistance || iou >= this.sameTargetMergeIou) {
+            match = c;
+            break;
+          }
+        }
+      }
+
+      if (match && match.primary.state && st) {
+        const p = match.primary;
+        const pState = match.primary.state;
+        p.bboxNorm = unionBboxNorm(p.bboxNorm, tr.bboxNorm);
+        p.saliencyScore = Math.max(p.saliencyScore, tr.saliencyScore);
+        p.missedFrames = Math.min(p.missedFrames, tr.missedFrames);
+        match.weightSum += w;
+        match.wxSum += tr.centroidNormX * w;
+        match.wySum += tr.centroidNormY * w;
+        const mergedCx = Number((match.wxSum / match.weightSum).toFixed(4));
+        const mergedCy = Number((match.wySum / match.weightSum).toFixed(4));
+        p.centroidNormX = mergedCx;
+        p.centroidNormY = mergedCy;
+        const haptic =
+          pState.triggerHaptic === 'error' || st.triggerHaptic === 'error'
+            ? 'error'
+            : pState.triggerHaptic;
+        p.state = {
+          ...pState,
+          centroidNormX: mergedCx,
+          centroidNormY: mergedCy,
+          bboxNorm: p.bboxNorm,
+          saliencyScore: p.saliencyScore,
+          missedFrames: p.missedFrames,
+          triggerHaptic: haptic,
+        };
+      } else {
+        kept.push({
+          primary: tr,
+          key,
+          weightSum: w,
+          wxSum: tr.centroidNormX * w,
+          wySum: tr.centroidNormY * w,
+        });
+      }
+    }
+
+    const keptIds = new Set(kept.map((c) => c.primary.trackId));
+    this.tracks = this.tracks.filter((tr) => keptIds.has(tr.trackId));
+  }
+
   pushFrame(
     detections: readonly MultiObjectFrameDetection[],
     options?: { immediateLock?: boolean },
   ): TrackedObjectState[] {
     const immediateLock = Boolean(options?.immediateLock);
+    const mergedDetections = this.mergeFrameDetections(detections);
     const matchedTrackIds = new Set<string>();
 
-    for (const det of detections) {
+    for (const det of mergedDetections) {
       const r = det.region;
       // Find nearest unmatched track within `maxMatchDistance`
       let bestTrack: InternalTrack | null = null;
@@ -454,6 +692,9 @@ export class MultiObjectSpatialTracker {
     }
     this.tracks = alive;
 
+    // Deduplicate active tracks that converged to the same targetKey nearby
+    this.mergeDuplicateActiveTracks();
+
     return this.tracks
       .map((t) => t.state)
       .filter((s): s is TrackedObjectState => s !== undefined);
@@ -515,6 +756,7 @@ export class MultiObjectSpatialTracker {
     if (nextState) {
       bestTrack.state = { ...nextState, source: 'tier2' };
     }
+    this.mergeDuplicateActiveTracks();
     return this.tracks
       .map((t) => t.state)
       .filter((s): s is TrackedObjectState => s !== undefined);
