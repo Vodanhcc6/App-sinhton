@@ -17,8 +17,6 @@ import {
 import type { ThemeMode } from '../theme/outdoor-theme';
 import { DEMO_SCENARIOS, TRIP_PRESETS } from '../theme/outdoor-theme';
 
-export type AppTabKey = 'scan' | 'recipes' | 'loadout' | 'region' | 'dict';
-
 const STORAGE_KEY = 'app_sinhton_state_v1';
 
 export interface MobileFoundMaterial extends FoundMaterialRecord {
@@ -58,14 +56,9 @@ const DEFAULT_STATE: PersistedState = {
 
 export interface AppStoreValue extends PersistedState {
   hydrated: boolean;
-  activeTab: AppTabKey;
-  focusedEntryId: string | null;
   entriesById: Map<string, CatalogEntry>;
   approvedEntries: CatalogEntry[];
   tagLabelsById: Map<string, string>;
-  setActiveTab: (tab: AppTabKey) => void;
-  openEntryInEncyclopedia: (entryId: string) => void;
-  clearFocusedEntry: () => void;
   toggleGear: (gearId: string) => void;
   applyPreset: (presetId: string) => void;
   applyDemoScenario: (scenarioId: string) => void;
@@ -96,17 +89,6 @@ const AppStoreContext = createContext<AppStoreValue | null>(null);
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
   const [hydrated, setHydrated] = useState(false);
-  const [activeTab, setActiveTab] = useState<AppTabKey>('scan');
-  const [focusedEntryId, setFocusedEntryId] = useState<string | null>(null);
-
-  const openEntryInEncyclopedia = useCallback((entryId: string) => {
-    setFocusedEntryId(entryId);
-    setActiveTab('dict');
-  }, []);
-
-  const clearFocusedEntry = useCallback(() => {
-    setFocusedEntryId(null);
-  }, []);
 
   const approvedEntries = useMemo(
     () => CURATED_CATALOG_ENTRIES.filter((e) => e.status === 'approved' && !e.isQuarantined),
@@ -332,14 +314,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ...state,
       hydrated,
-      activeTab,
-      focusedEntryId,
       entriesById,
       approvedEntries,
       tagLabelsById,
-      setActiveTab,
-      openEntryInEncyclopedia,
-      clearFocusedEntry,
       toggleGear,
       applyPreset,
       applyDemoScenario,
@@ -359,13 +336,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       hydrated,
-      activeTab,
-      focusedEntryId,
       entriesById,
       approvedEntries,
       tagLabelsById,
-      openEntryInEncyclopedia,
-      clearFocusedEntry,
       toggleGear,
       applyPreset,
       applyDemoScenario,

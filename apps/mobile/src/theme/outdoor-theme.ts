@@ -5,7 +5,13 @@
  * Target contrast >= 7:1 on primary text & safety banners; touch targets >= 48dp.
  */
 
-import type { MaterialState, PartType } from '@app-sinhton/core';
+import type {
+  MaterialState,
+  PartType,
+  ReviewLevel,
+  RiskLevel,
+  SafetyLabel,
+} from '@app-sinhton/core';
 
 export type ThemeMode = 'dark' | 'daylight';
 
@@ -14,12 +20,17 @@ export interface OutdoorPalette {
   bg: string;
   surface: string;
   surfaceAlt: string;
+  /** Quiet separator for cards. */
   border: string;
+  /** High-contrast outline for controls (inputs, unselected chips, secondary buttons). */
+  borderStrong: string;
   text: string;
   textMuted: string;
   accent: string;
   accentText: string;
-  // Semantic safety badges
+  emergencyBg: string;
+  emergencyText: string;
+  // Semantic safety colours (SPEC-07 section 3.2). Use them for safety meaning only.
   safeBg: string;
   safeBorder: string;
   safeText: string;
@@ -32,6 +43,9 @@ export interface OutdoorPalette {
   dangerBg: string;
   dangerBorder: string;
   dangerText: string;
+  fungiBg: string;
+  fungiBorder: string;
+  fungiText: string;
   protectedBg: string;
   protectedBorder: string;
   protectedText: string;
@@ -39,56 +53,68 @@ export interface OutdoorPalette {
 
 export const DARK_PALETTE: OutdoorPalette = {
   mode: 'dark',
-  bg: '#050A07',
-  surface: '#0F1A14',
-  surfaceAlt: '#16261E',
-  border: '#2B4636',
-  text: '#F3F7F4',
-  textMuted: '#B2C5B8',
-  accent: '#34D399',
-  accentText: '#03110A',
-  safeBg: '#063222',
-  safeBorder: '#34D399',
+  bg: '#000000',
+  surface: '#0F1317',
+  surfaceAlt: '#1B2128',
+  border: '#334155',
+  borderStrong: '#94A3B8',
+  text: '#F8FAFC',
+  textMuted: '#CBD5E1',
+  accent: '#86EFAC',
+  accentText: '#052E16',
+  emergencyBg: '#FCA5A5',
+  emergencyText: '#450A0A',
+  safeBg: '#052E16',
+  safeBorder: '#6EE7B7',
   safeText: '#A7F3D0',
-  craftBg: '#0C2B3B',
-  craftBorder: '#38BDF8',
-  craftText: '#BAE6FD',
-  cautionBg: '#3B2805',
-  cautionBorder: '#FBBF24',
+  craftBg: '#0F1E3D',
+  craftBorder: '#93C5FD',
+  craftText: '#BFDBFE',
+  cautionBg: '#2E1A04',
+  cautionBorder: '#FCD34D',
   cautionText: '#FDE68A',
-  dangerBg: '#450A0A',
-  dangerBorder: '#F87171',
+  dangerBg: '#3B0A0A',
+  dangerBorder: '#FCA5A5',
   dangerText: '#FECACA',
-  protectedBg: '#3B1128',
-  protectedBorder: '#F472B6',
-  protectedText: '#FBCFE8',
+  fungiBg: '#240B47',
+  fungiBorder: '#C4B5FD',
+  fungiText: '#DDD6FE',
+  protectedBg: '#042F2E',
+  protectedBorder: '#5EEAD4',
+  protectedText: '#99F6E4',
 };
 
 export const DAYLIGHT_PALETTE: OutdoorPalette = {
   mode: 'daylight',
   bg: '#FFFFFF',
-  surface: '#F1F5F2',
-  surfaceAlt: '#E2EBE4',
-  border: '#243B2E',
-  text: '#07120C',
-  textMuted: '#243B2E',
-  accent: '#065F46',
+  surface: '#F1F5F9',
+  surfaceAlt: '#E2E8F0',
+  border: '#CBD5E1',
+  borderStrong: '#475569',
+  text: '#0F172A',
+  textMuted: '#334155',
+  accent: '#14532D',
   accentText: '#FFFFFF',
-  safeBg: '#DCFCE7',
+  emergencyBg: '#991B1B',
+  emergencyText: '#FFFFFF',
+  safeBg: '#ECFDF5',
   safeBorder: '#065F46',
-  safeText: '#052E16',
-  craftBg: '#E0F2FE',
-  craftBorder: '#075985',
-  craftText: '#082F49',
+  safeText: '#064E3B',
+  craftBg: '#EFF6FF',
+  craftBorder: '#1E40AF',
+  craftText: '#1E3A8A',
   cautionBg: '#FEF3C7',
-  cautionBorder: '#92400E',
+  cautionBorder: '#78350F',
   cautionText: '#451A03',
-  dangerBg: '#FEE2E2',
+  dangerBg: '#FEF2F2',
   dangerBorder: '#991B1B',
-  dangerText: '#450A0A',
-  protectedBg: '#FCE7F3',
-  protectedBorder: '#9D174D',
-  protectedText: '#500724',
+  dangerText: '#7F1D1D',
+  fungiBg: '#F5F3FF',
+  fungiBorder: '#5B21B6',
+  fungiText: '#4C1D95',
+  protectedBg: '#F0FDFA',
+  protectedBorder: '#115E59',
+  protectedText: '#0F3D3E',
 };
 
 export function getPalette(mode: ThemeMode): OutdoorPalette {
@@ -96,13 +122,57 @@ export function getPalette(mode: ThemeMode): OutdoorPalette {
 }
 
 export const TOUCH_TARGET_MIN = 48;
+/** Critical field actions: capture, 112, checklist rows, confirm add. */
+export const TOUCH_TARGET_CRITICAL = 56;
 
-export const SAFETY_LABEL_VI: Record<string, string> = {
-  safe_whitelist: 'Gia vị Whitelist',
-  craft_only: 'Chỉ chế tạo',
-  caution_lookalike: 'Thận trọng dễ nhầm',
-  toxic: 'CỰC ĐỘC',
-  prohibited_fungi: 'NẤM CẤM',
+export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
+export const RADIUS = { sm: 10, md: 14, pill: 999 } as const;
+
+/** SPEC-07 section 3.3. `caption` must never carry a toxicity warning. */
+export const TYPE = {
+  warning: { fontSize: 23, lineHeight: 29, fontWeight: '800' },
+  screen: { fontSize: 25, lineHeight: 32, fontWeight: '700' },
+  section: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
+  field: { fontSize: 18, lineHeight: 27, fontWeight: '400' },
+  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
+  bodyStrong: { fontSize: 16, lineHeight: 23, fontWeight: '700' },
+  action: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  caption: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+} as const;
+
+/** Standard badge text and geometric symbol per safety state (SPEC-07 section 3.2). */
+export const SAFETY_BADGE_VI: Record<SafetyLabel | 'protected', { symbol: string; label: string }> = {
+  safe_whitelist: { symbol: '✓', label: 'WHITELIST — CẦN XÁC MINH' },
+  craft_only: { symbol: '⚒', label: 'CHỈ CHẾ TẠO — KHÔNG ĂN' },
+  caution_lookalike: { symbol: '▲', label: 'CẨN TRỌNG — DỄ NHẦM LOÀI ĐỘC' },
+  toxic: { symbol: '✖', label: 'CÓ ĐỘC — TRÁNH TIẾP XÚC' },
+  prohibited_fungi: { symbol: '⊘', label: 'NẤM HOANG DÃ — CHẶN TUYỆT ĐỐI' },
+  protected: { symbol: '◆', label: 'BẢO TỒN — KHÔNG THU HÁI' },
+};
+
+export const RISK_LABELS_VI: Record<RiskLevel, string> = {
+  low: 'thấp',
+  medium: 'trung bình',
+  high: 'cao',
+};
+
+export const REVIEW_LEVEL_LABELS_VI: Record<ReviewLevel, string> = {
+  unreviewed: 'Chưa kiểm duyệt',
+  peer_reviewed: 'Nhóm đối chiếu chéo nội bộ',
+  expert_verified: 'Chuyên gia đã thẩm định',
+};
+
+export const BIOME_LABELS_VI: Record<string, string> = {
+  doi_co_tranh: 'Đồi cỏ tranh',
+  rung_kho_ban_rung_la: 'Rừng khô bán rụng lá',
+  rung_ngap_man: 'Rừng ngập mặn',
+  rung_thong_cao_nguyen: 'Rừng thông cao nguyên',
+  rung_thu_sinh: 'Rừng thứ sinh',
+  rung_thuong_xanh_nui_da: 'Rừng thường xanh núi đá',
+  rung_tram_ngap_nuoc: 'Rừng tràm ngập nước',
+  rung_tre_nua: 'Rừng tre nứa',
+  ven_duong_bui_ram: 'Ven đường, bụi rậm',
+  ven_suoi_am: 'Ven suối ẩm',
 };
 
 export const PART_LABELS_VI: Record<string, string> = {
