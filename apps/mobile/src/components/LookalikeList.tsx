@@ -1,0 +1,91 @@
+import React, { useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { CatalogEntry, LookalikeWarning } from '@app-sinhton/core';
+import { useAppStore } from '../state/app-store';
+import { RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
+import { Banner, usePalette } from './ui';
+
+function findTarget(
+  warning: LookalikeWarning,
+  approvedEntries: readonly CatalogEntry[],
+): CatalogEntry | undefined {
+  const sci = warning.scientificName?.trim().toLowerCase();
+  return (
+    approvedEntries.find((e) => e.id === warning.relatedEntryId) ??
+    (sci ? approvedEntries.find((e) => e.scientificName?.trim().toLowerCase() === sci) : undefined)
+  );
+}
+
+/** Lookalike warnings (Rule 4). Always fully visible; a known species links to its profile. */
+export function LookalikeList({
+  entry,
+  onOpenEntry,
+}: {
+  entry: CatalogEntry;
+  onOpenEntry?: (entryId: string) => void;
+}) {
+  const palette = usePalette();
+  const { approvedEntries } = useAppStore();
+  const rows = useMemo(
+    () =>
+      entry.lookalikeWarnings.map((warning) => ({
+        warning,
+        target: findTarget(warning, approvedEntries),
+      })),
+    [entry, approvedEntries],
+  );
+  if (rows.length === 0) return null;
+  return (
+    <Banner tone="caution" title="▲ Loài dễ nhầm">
+      {rows.map(({ warning, target }, i) => {
+        const body = (
+          <>
+            <Text style={[TYPE.bodyStrong, { color: palette.cautionText }]}>
+              {warning.nameVi}
+              {warning.scientificName ? ` (${warning.scientificName})` : ''}
+            </Text>
+            <Text style={[TYPE.body, { color: palette.cautionText }]}>
+              <Text style={styles.strong}>Rủi ro: </Text>
+              {warning.toxicitySummaryVi}
+            </Text>
+            <Text style={[TYPE.body, { color: palette.cautionText }]}>
+              <Text style={styles.strong}>Phân biệt: </Text>
+              {warning.keyDifferencesVi}
+            </Text>
+          </>
+        );
+        return target && onOpenEntry && target.id !== entry.id ? (
+          <Pressable
+            key={i}
+            onPress={() => onOpenEntry(target.id)}
+            accessibilityRole="button"
+            accessibilityHint={`Mở hồ sơ ${target.commonNameVi}`}
+            style={[styles.item, { borderColor: palette.cautionBorder }]}
+          >
+            {body}
+            <Text style={[TYPE.action, styles.link, { color: palette.cautionText }]}>
+              Xem hồ sơ ›
+            </Text>
+          </Pressable>
+        ) : (
+          <View key={i} style={[styles.item, { borderColor: palette.cautionBorder }]}>
+            {body}
+          </View>
+        );
+      })}
+    </Banner>
+  );
+}
+
+const styles = StyleSheet.create({
+  item: {
+    minHeight: TOUCH_TARGET_MIN,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    padding: SPACE.md,
+    marginTop: SPACE.xs,
+    gap: SPACE.xs,
+  },
+  strong: { fontWeight: '700' },
+  link: { textDecorationLine: 'underline', marginTop: SPACE.xs },
+});

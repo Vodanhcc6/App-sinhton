@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "node scripts/run-lint.mjs",
-    "test": "tsx --test packages/core/src/__tests__/*.test.ts packages/vision-harness/src/__tests__/*.test.ts",
+    "test": "tsx --test packages/core/src/__tests__/*.test.ts packages/vision-harness/src/__tests__/*.test.ts apps/mobile/src/navigation/__tests__/*.test.ts apps/mobile/src/safety/__tests__/*.test.ts",
     "seed:audit": "tsx packages/core/src/safety/run-seed-audit.ts",
     "seed:sql": "tsx supabase/scripts/generate-sql-seeds.ts",
     "vision:benchmark": "tsx packages/vision-eval/src/run-benchmark.ts",

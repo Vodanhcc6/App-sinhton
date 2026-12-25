@@ -172,9 +172,9 @@ export function CentroidLoadMarker({
           </View>
           <Text style={[styles.cardMeta, { color: colors.text }]} numberOfLines={1}>
             {track.status === 'hazard_alert'
-              ? '⛔ Chạm xem cảnh báo (112)'
+              ? '⛔ Chạm xem cảnh báo'
               : track.status === 'locked_unidentified'
-                ? 'Chạm chụp/đối chiếu máy chủ'
+                ? 'Chạm để xem ảnh'
                 : `${colors.badge} • ${track.source === 'tier2' ? 'LAN' : 'ONNX'}`}
           </Text>
         </View>
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '900',
   },
   cardPct: {
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   cardMeta: {
-    fontSize: 11,
+    fontSize: 14,
     opacity: 0.9,
     marginTop: 1,
   },
