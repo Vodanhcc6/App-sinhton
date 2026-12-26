@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { CURATED_ENTRY_PART_STATE_TAGS, CURATED_REGION_AVAILABILITY } from '@app-sinhton/core';
 import { SafetyBadge } from '../../components/SafetyBadge';
 import {
@@ -7,14 +7,18 @@ import {
   Caption,
   ChipRow,
   EmptyState,
+  ListGroup,
+  ListGroupItem,
   ListRow,
   Screen,
   SegmentedControl,
-  contentStyle,
+  listContentStyle,
+  listHeaderStyle,
 } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
+import { canAddManually } from '../../safety/ui-gates';
 import { useAppStore } from '../../state/app-store';
-import { BIOME_LABELS_VI, SPACE, VIETNAM_REGIONS } from '../../theme/outdoor-theme';
+import { BIOME_LABELS_VI, VIETNAM_REGIONS } from '../../theme/outdoor-theme';
 
 export function RegionScreen() {
   const { regionCode, season, entriesById, tagLabelsById, setSeason } = useAppStore();
@@ -29,16 +33,7 @@ export function RegionScreen() {
       if (row.season !== season && row.season !== 'all') continue;
       const entry = entriesById.get(row.entryId);
       // Never suggest searching for toxic, fungi, protected or unreviewed entries.
-      if (
-        !entry ||
-        entry.status !== 'approved' ||
-        entry.isQuarantined ||
-        entry.isProtected ||
-        entry.entryType === 'fungi' ||
-        entry.safetyLabel === 'toxic'
-      ) {
-        continue;
-      }
+      if (!canAddManually(entry)) continue;
       const prev = byEntry.get(row.entryId);
       if (!prev || row.availabilityScore > prev.score) {
         byEntry.set(row.entryId, { score: row.availabilityScore, biome: row.biome });
@@ -71,14 +66,17 @@ export function RegionScreen() {
       <FlatList
         data={rows}
         keyExtractor={(item) => item.entry.id}
-        contentContainerStyle={contentStyle}
+        contentContainerStyle={listContentStyle}
         ListHeaderComponent={
-          <View style={styles.controls}>
-            <ListRow
-              title={`Vùng: ${region?.nameVi ?? regionCode}`}
-              subtitle={`${region?.hintVi ?? ''}\nChạm để đổi vùng`}
-              onPress={() => push({ name: 'regionPicker' })}
-            />
+          <View style={listHeaderStyle}>
+            <ListGroup>
+              <ListRow
+                icon="map-marker-radius"
+                title={`Vùng: ${region?.nameVi ?? regionCode}`}
+                subtitle={`${region?.hintVi ?? ''}\nChạm để đổi vùng`}
+                onPress={() => push({ name: 'regionPicker' })}
+              />
+            </ListGroup>
             <SegmentedControl
               options={[
                 { key: 'dry', label: 'Mùa khô' },
@@ -103,20 +101,20 @@ export function RegionScreen() {
             body="Thử bỏ bộ lọc công dụng, đổi mùa hoặc đổi vùng."
           />
         }
-        renderItem={({ item }) => (
-          <ListRow
-            title={item.entry.commonNameVi}
-            subtitle={`Dễ gặp ${Math.round(item.score * 100)}% · ${BIOME_LABELS_VI[item.biome] ?? item.biome}\n${
-              item.tags.map((t) => tagLabelsById.get(t) ?? t).join(', ') || 'Chế tạo đa dụng'
-            }`}
-            onPress={() => push({ name: 'entryDetail', entryId: item.entry.id })}
-          >
-            <SafetyBadge safetyLabel={item.entry.safetyLabel} />
-          </ListRow>
+        renderItem={({ item, index }) => (
+          <ListGroupItem index={index} count={rows.length}>
+            <ListRow
+              title={item.entry.commonNameVi}
+              subtitle={`Dễ gặp ${Math.round(item.score * 100)}% · ${BIOME_LABELS_VI[item.biome] ?? item.biome}\n${
+                item.tags.map((t) => tagLabelsById.get(t) ?? t).join(', ') || 'Chế tạo đa dụng'
+              }`}
+              onPress={() => push({ name: 'entryDetail', entryId: item.entry.id })}
+            >
+              <SafetyBadge safetyLabel={item.entry.safetyLabel} />
+            </ListRow>
+          </ListGroupItem>
         )}
       />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({ controls: { gap: SPACE.md } });

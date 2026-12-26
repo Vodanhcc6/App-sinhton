@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Alert,
   Animated,
   Pressable,
@@ -19,6 +20,7 @@ import {
   Button,
   Caption,
   EmergencyButton,
+  Icon,
   Screen,
   contentStyle,
 } from '../../components/ui';
@@ -35,7 +37,10 @@ import { useLiveScanLoop } from '../../features/scan-session/useLiveScanLoop';
 import { useTier2Server } from '../../features/scan-session/useTier2Server';
 import { useNavigation } from '../../navigation/navigation';
 import { useAppStore } from '../../state/app-store';
-import { RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from '../../theme/outdoor-theme';
+import {
+  RADIUS, SCAN_OVERLAY as overlay, SCAN_SIZE, SPACE, STROKE, TOUCH_TARGET_CRITICAL,
+  TOUCH_TARGET_MIN, TYPE,
+} from '../../theme/outdoor-theme';
 
 const ZOOM_PRESETS = [
   { label: '1×', value: 0 },
@@ -43,22 +48,35 @@ const ZOOM_PRESETS = [
   { label: '2×', value: 0.12 },
 ];
 
-/** Overlay colours are fixed: they sit on the camera image, not on the themed background. */
-const OVERLAY = 'rgba(0,0,0,0.78)';
-const ACCENT = '#86EFAC';
-const ON_ACCENT = '#052E16';
-const HAZARD = '#B91C1C';
+function useReduceMotion() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    let pending = true;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
+      pending = false;
+      setReduced(value);
+    });
+    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (pending) setReduced(value);
+    }).catch(() => {});
+    return () => {
+      pending = false;
+      subscription.remove();
+    };
+  }, []);
+  return reduced;
+}
 
 function trackBorder(track: TrackedObjectState): string {
   switch (track.status) {
     case 'hazard_alert':
-      return '#F87171';
+      return overlay.hazardBorder;
     case 'locked_match':
-      return ACCENT;
+      return overlay.accent;
     case 'loading':
-      return '#FCD34D';
+      return overlay.caution;
     case 'locked_unidentified':
-      return '#94A3B8';
+      return overlay.outline;
   }
 }
 
@@ -108,11 +126,11 @@ export function ScannerScreen() {
     };
   }, []);
 
-  // Moving bar while scanning live.
+  const reduceMotion = useReduceMotion();
   const sweep = useRef(new Animated.Value(0)).current;
   const scanning = enabled && modelReady;
   useEffect(() => {
-    if (!scanning) return;
+    if (!scanning || reduceMotion) return;
     sweep.setValue(0);
     const loop = Animated.loop(
       Animated.sequence([
@@ -122,7 +140,7 @@ export function ScannerScreen() {
     );
     loop.start();
     return () => loop.stop();
-  }, [scanning, sweep]);
+  }, [scanning, sweep, reduceMotion]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -251,6 +269,37 @@ export function ScannerScreen() {
   }
 
   const hazardTracks = tracks.filter((t) => t.status === 'hazard_alert');
+  const hasHazards = hazardTracks.length > 0;
+  const chipTracks = tracks.filter((t) => t.status !== 'hazard_alert');
+  const chips = chipTracks.length > 0 && (
+    <ScrollView
+      horizontal
+      style={hasHazards ? styles.inlineChips : styles.chipScroll}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.chips}
+    >
+      {chipTracks.map((track) => (
+        <Pressable
+          key={track.trackId}
+          onPress={() => openTrack(track)}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.chip, { borderColor: trackBorder(track) }, pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.chipText}>
+            {track.isLoaded
+              ? scanTitleVi(track.response, entriesById)
+              : `Đang nhận diện ${Math.round(track.progress * 100)}%`}
+            {track.status === 'locked_match'
+              ? ` ${Math.round(track.smoothedConfidence * 100)}%`
+              : ''}
+          </Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+
   const serverLine = describeServer(
     tier2ServerUrl,
     tier2LiveAssist,
@@ -261,6 +310,7 @@ export function ScannerScreen() {
       : null,
   );
   const zoom = ZOOM_PRESETS[zoomIndex]!;
+  const latency = lastLatencyMs && !hasHazards ? ` (${lastLatencyMs} ms)` : '';
 
   return (
     <View style={styles.root} onLayout={onLayout}>
@@ -284,6 +334,7 @@ export function ScannerScreen() {
             <CentroidLoadMarker
               key={track.trackId}
               track={track}
+              reduceMotion={reduceMotion}
               viewWidth={viewSize.width}
               viewHeight={viewSize.height}
               entry={entryOf(track.response, entriesById)}
@@ -294,25 +345,27 @@ export function ScannerScreen() {
         </View>
       ) : null}
 
-      <View pointerEvents="box-none" style={styles.top}>
-        <View style={styles.topRow}>
+      <View pointerEvents="box-none" style={[styles.top, hasHazards && styles.compactTop]}>
+        <View pointerEvents="box-none" style={styles.topRow}>
           <Pressable
             onPress={server.refresh}
             disabled={!tier2ServerUrl}
             accessibilityLabel={`Trạng thái: ${modelReady ? 'sẵn sàng quét' : modelStatusVi}${serverLine ? `. ${serverLine.text}` : ''}`}
             style={styles.status}
           >
-            <Text style={styles.statusText} numberOfLines={2}>
-              <Text style={{ color: modelReady ? ACCENT : '#FCD34D' }}>● </Text>
-              {!modelReady
-                ? modelStatusVi
-                : paused
-                  ? 'Đang tạm dừng'
-                  : `Đang quét, ${tracks.length} vật thể${lastLatencyMs ? ` (${lastLatencyMs} ms)` : ''}`}
+            <Text style={[styles.statusText, hasHazards && TYPE.overlay]} numberOfLines={2}>
+              <Text style={{ color: modelReady ? overlay.accent : overlay.caution }}>● </Text>
+              {freezing
+                ? 'Đang nhận diện ảnh...'
+                : !modelReady
+                  ? modelStatusVi
+                  : paused
+                    ? 'Đang tạm dừng'
+                    : `Đang quét, ${tracks.length} vật thể${latency}`}
             </Text>
             {serverLine ? (
               <Text
-                style={[styles.serverText, { color: serverLine.failed ? '#FCA5A5' : '#CBD5E1' }]}
+                style={[styles.serverText, { color: serverLine.failed ? overlay.error : overlay.muted }]}
                 numberOfLines={2}
               >
                 {serverLine.text}
@@ -334,27 +387,35 @@ export function ScannerScreen() {
                 }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
-                style={[styles.domain, selected ? { backgroundColor: ACCENT } : null]}
+                style={({ pressed }) => [
+                  styles.domain,
+                  selected && { backgroundColor: overlay.accent },
+                  pressed && { backgroundColor: selected ? overlay.caution : overlay.pressed },
+                ]}
               >
-                <Text style={[styles.domainText, { color: selected ? ON_ACCENT : '#FFF' }]}>
+                <Text style={[
+                  styles.domainText,
+                  hasHazards && TYPE.overlay,
+                  { color: selected ? overlay.onAccent : overlay.white },
+                ]}>
                   {mode.label}
                 </Text>
               </Pressable>
             );
           })}
         </View>
-        <View style={styles.sweepTrack}>
-          {scanning ? (
+        <View pointerEvents="none" style={styles.sweepTrack}>
+          {scanning && !reduceMotion ? (
             <Animated.View
               style={[
                 styles.sweepThumb,
                 {
-                  backgroundColor: hazardTracks.length > 0 ? '#F87171' : ACCENT,
+                  backgroundColor: hasHazards ? overlay.hazardBorder : overlay.accent,
                   transform: [
                     {
                       translateX: sweep.interpolate({
                         inputRange: [0, 1],
-                        outputRange: [0, Math.max(120, viewSize.width - 120)],
+                        outputRange: [0, Math.max(0, viewSize.width - SCAN_SIZE.sweep - 2 * SPACE.md)],
                       }),
                     },
                   ],
@@ -366,12 +427,43 @@ export function ScannerScreen() {
       </View>
 
       <View pointerEvents="box-none" style={styles.bottom}>
+        {hasHazards && (
+          <ScrollView
+            key={hazardTracks[0]?.trackId}
+            style={styles.hazards}
+            contentContainerStyle={styles.hazardList}
+            showsVerticalScrollIndicator
+            persistentScrollbar
+          >
+            {hazardTracks.map((track) => (
+              <Pressable
+                key={track.trackId}
+                onPress={() => openTrack(track)}
+                accessibilityRole="button"
+                accessibilityLiveRegion="assertive"
+                style={styles.hazard}
+              >
+                <Text style={[TYPE.warning, styles.white]}>
+                  <Icon name="alert" color={overlay.white} /> NGUY HIỂM:{' '}
+                  {scanTitleVi(track.response, entriesById)}
+                </Text>
+                <Text style={[TYPE.bodyStrong, styles.white]}>Không chạm. Chạm đây xem cảnh báo ›</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+
         <View pointerEvents="box-none" style={styles.side}>
+          {hasHazards && chips}
           <Pressable
             onPress={() => setZoomIndex((i) => (i + 1) % ZOOM_PRESETS.length)}
             accessibilityRole="button"
             accessibilityLabel={`Thu phóng, đang ở ${zoom.label}`}
-            style={styles.round}
+            style={({ pressed }) => [
+              styles.round,
+              hasHazards && styles.compactControl,
+              pressed && styles.pressed,
+            ]}
           >
             <Text style={styles.roundText}>{zoom.label}</Text>
           </Pressable>
@@ -380,63 +472,34 @@ export function ScannerScreen() {
             accessibilityRole="switch"
             accessibilityState={{ checked: torchOn }}
             accessibilityLabel="Đèn pin"
-            style={[styles.round, torchOn ? { backgroundColor: '#FCD34D' } : null]}
+            style={({ pressed }) => [
+              styles.round,
+              hasHazards && styles.compactControl,
+              pressed && styles.pressed,
+              torchOn && { backgroundColor: pressed ? overlay.white : overlay.caution },
+            ]}
           >
-            <Text style={[styles.roundText, torchOn ? { color: '#000' } : null]}>Đèn</Text>
+            <Icon
+              name={torchOn ? 'flashlight' : 'flashlight-off'}
+              color={torchOn ? overlay.black : overlay.white}
+            />
+            <Text style={[styles.roundText, torchOn ? { color: overlay.black } : null]}>Đèn</Text>
           </Pressable>
         </View>
 
-        {hazardTracks.map((track) => (
-          <Pressable
-            key={track.trackId}
-            onPress={() => openTrack(track)}
-            accessibilityRole="button"
-            accessibilityLiveRegion="assertive"
-            style={styles.hazard}
-          >
-            <Text style={[TYPE.warning, styles.white]}>
-              ▲ NGUY HIỂM: {scanTitleVi(track.response, entriesById)}
-            </Text>
-            <Text style={[TYPE.bodyStrong, styles.white]}>Không chạm. Chạm đây xem cảnh báo ›</Text>
-          </Pressable>
-        ))}
-
-        <View style={styles.tray}>
+        <View pointerEvents="box-none" style={[styles.tray, hasHazards && styles.compactTray]}>
           {tracks.length === 0 ? (
-            <Text style={styles.hint}>Đưa camera bao quát vật thể rồi bấm nút chụp.</Text>
-          ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chips}
-            >
-              {tracks.map((track) => (
-                <Pressable
-                  key={track.trackId}
-                  onPress={() => openTrack(track)}
-                  accessibilityRole="button"
-                  style={[styles.chip, { borderColor: trackBorder(track) }]}
-                >
-                  <Text style={styles.chipText}>
-                    {track.isLoaded
-                      ? scanTitleVi(track.response, entriesById)
-                      : `Đang nhận diện ${Math.round(track.progress * 100)}%`}
-                    {track.status === 'locked_match' || track.status === 'hazard_alert'
-                      ? ` ${Math.round(track.smoothedConfidence * 100)}%`
-                      : ''}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          )}
-          <View style={styles.actions}>
+            <Text style={styles.hint}>Hướng camera vào vật thể.</Text>
+          ) : !hasHazards && chips}
+          <View pointerEvents="box-none" style={styles.actions}>
             <Pressable
               onPress={pickPhoto}
               disabled={freezing}
               accessibilityRole="button"
               accessibilityLabel="Chọn ảnh từ thư viện"
-              style={styles.sideAction}
+              style={({ pressed }) => [styles.sideAction, pressed && styles.pressed]}
             >
+              <Icon name="image-multiple-outline" color={overlay.white} />
               <Text style={styles.sideActionText}>Thư viện</Text>
             </Pressable>
             <Pressable
@@ -447,24 +510,24 @@ export function ScannerScreen() {
               accessibilityState={{ busy: freezing, disabled: freezing || !cameraReady }}
               style={({ pressed }) => [
                 styles.shutter,
+                hasHazards && styles.compactShutter,
                 { opacity: pressed || freezing || !cameraReady ? 0.6 : 1 },
               ]}
             >
-              <View style={styles.shutterCore} />
+              <View style={[styles.shutterCore, hasHazards && styles.compactCore]} />
             </Pressable>
             <Pressable
               onPress={() => setPaused((v) => !v)}
               accessibilityRole="button"
               accessibilityLabel={paused ? 'Quét tiếp' : 'Tạm dừng quét'}
-              style={styles.sideAction}
+              style={({ pressed }) => [styles.sideAction, pressed && styles.pressed]}
             >
+              <Icon name={paused ? 'play' : 'pause'} color={overlay.white} />
               <Text style={styles.sideActionText}>{paused ? 'Quét tiếp' : 'Tạm dừng'}</Text>
             </Pressable>
           </View>
-          <Text style={styles.disclaimer}>
-            {freezing
-              ? 'Đang nhận diện ảnh...'
-              : 'Kết quả chỉ để tham khảo. Không kết luận an toàn từ 1 lần quét.'}
+          <Text style={[styles.disclaimer, hasHazards && TYPE.overlay]}>
+            Kết quả chỉ để tham khảo. Không kết luận an toàn từ 1 lần quét.
           </Text>
         </View>
       </View>
@@ -489,90 +552,114 @@ function describeServer(
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
-  white: { color: '#FFFFFF' },
-  top: { position: 'absolute', top: SPACE.sm, left: SPACE.md, right: SPACE.md, gap: SPACE.sm },
+  root: { flex: 1, backgroundColor: overlay.black },
+  white: { color: overlay.white },
+  pressed: { backgroundColor: overlay.pressed },
+  top: { marginTop: SPACE.sm, marginHorizontal: SPACE.md, gap: SPACE.sm },
+  compactTop: { marginTop: SPACE.xs, marginHorizontal: SPACE.sm },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   status: {
     flex: 1,
-    minHeight: 56,
+    minHeight: TOUCH_TARGET_CRITICAL,
     justifyContent: 'center',
-    backgroundColor: OVERLAY,
+    backgroundColor: overlay.scrim,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.xs,
   },
-  statusText: { color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  serverText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  domains: { flexDirection: 'row', backgroundColor: OVERLAY, borderRadius: RADIUS.md, padding: 3 },
+  statusText: { ...TYPE.segment, color: overlay.white },
+  serverText: TYPE.overlay,
+  domains: {
+    flexDirection: 'row', backgroundColor: overlay.scrim, borderRadius: RADIUS.md,
+    padding: SPACE.xs, gap: SPACE.sm,
+  },
   domain: {
     flex: 1,
     minHeight: TOUCH_TARGET_MIN,
-    borderRadius: RADIUS.sm + 1,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  domainText: { fontSize: 15, fontWeight: '700' },
+  domainText: { ...TYPE.segment, textAlign: 'center' },
   sweepTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    height: SPACE.xs,
+    borderRadius: RADIUS.pill,
+    backgroundColor: overlay.sweepTrack,
     overflow: 'hidden',
   },
-  sweepThumb: { width: 96, height: 4, borderRadius: 2 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: SPACE.sm },
-  side: { alignSelf: 'flex-end', gap: SPACE.sm, marginRight: SPACE.md },
+  sweepThumb: { width: SCAN_SIZE.sweep, height: SPACE.xs, borderRadius: RADIUS.pill },
+  // Give warnings all remaining height before allowing them to scroll.
+  bottom: { flex: 1, justifyContent: 'flex-end', gap: SPACE.sm },
+  hazards: { flexGrow: 0, flexShrink: 1, marginHorizontal: SPACE.sm },
+  hazardList: { gap: SPACE.sm },
+  side: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    marginHorizontal: SPACE.sm,
+  },
+  compactControl: { minHeight: TOUCH_TARGET_MIN, flexDirection: 'row', gap: SPACE.xs },
   round: {
-    minWidth: 52,
-    minHeight: 52,
-    borderRadius: 26,
-    paddingHorizontal: SPACE.xs,
-    backgroundColor: OVERLAY,
+    minWidth: TOUCH_TARGET_CRITICAL,
+    minHeight: TOUCH_TARGET_CRITICAL,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACE.sm,
+    backgroundColor: overlay.scrim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roundText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  roundText: { ...TYPE.badge, color: overlay.white },
   hazard: {
-    marginHorizontal: SPACE.md,
-    padding: SPACE.md,
+    flexShrink: 0,
+    padding: SPACE.sm,
     borderRadius: RADIUS.md,
-    borderWidth: 2.5,
-    borderColor: '#FFFFFF',
-    backgroundColor: HAZARD,
-    gap: 2,
+    borderWidth: STROKE.prominent,
+    borderColor: overlay.white,
+    backgroundColor: overlay.hazard,
+    gap: SPACE.xs,
   },
-  tray: { backgroundColor: OVERLAY, padding: SPACE.md, gap: SPACE.md },
-  hint: { color: '#FFFFFF', fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  tray: { flexShrink: 0, backgroundColor: overlay.scrim, padding: SPACE.sm, gap: SPACE.sm },
+  compactTray: { paddingVertical: SPACE.xs, gap: SPACE.xs },
+  chipScroll: { flexGrow: 0, flexShrink: 0 },
+  inlineChips: { flex: 1, flexShrink: 0 },
+  hint: { ...TYPE.body, color: overlay.white, textAlign: 'center' },
   chips: { gap: SPACE.sm },
   chip: {
     minHeight: TOUCH_TARGET_MIN,
     justifyContent: 'center',
     paddingHorizontal: SPACE.md,
     borderRadius: RADIUS.pill,
-    borderWidth: 2,
-    backgroundColor: '#000000',
+    borderWidth: STROKE.strong,
+    backgroundColor: overlay.black,
   },
-  chipText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chipText: { ...TYPE.segment, color: overlay.white },
+  actions: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
   sideAction: {
-    width: 104,
-    minHeight: 56,
+    flex: 1,
+    minHeight: TOUCH_TARGET_CRITICAL,
     borderRadius: RADIUS.md,
-    borderWidth: 1.5,
-    borderColor: '#94A3B8',
+    borderWidth: STROKE.outline,
+    borderColor: overlay.outline,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sideActionText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  sideActionText: { ...TYPE.segment, color: overlay.white, textAlign: 'center' },
   shutter: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
+    width: SCAN_SIZE.shutter,
+    height: SCAN_SIZE.shutter,
+    borderRadius: RADIUS.pill,
+    borderWidth: SPACE.xs,
+    borderColor: overlay.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shutterCore: { width: 62, height: 62, borderRadius: 31, backgroundColor: ACCENT },
-  disclaimer: { color: '#E2E8F0', fontSize: 14, lineHeight: 19, textAlign: 'center' },
+  shutterCore: {
+    width: SCAN_SIZE.shutterCore, height: SCAN_SIZE.shutterCore,
+    borderRadius: RADIUS.pill, backgroundColor: overlay.accent,
+  },
+  compactShutter: { width: SCAN_SIZE.shutterCore, height: SCAN_SIZE.shutterCore },
+  compactCore: { width: TOUCH_TARGET_MIN, height: TOUCH_TARGET_MIN },
+  disclaimer: { ...TYPE.caption, flexShrink: 0, color: overlay.hint, textAlign: 'center' },
 });

@@ -1,40 +1,34 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { FlatList, Text, View } from 'react-native';
 import { ALL_CURATED_RECIPES, type EvaluatedRecipe } from '@app-sinhton/core';
 import {
-  Chip,
+  Caption,
+  ChipRow,
   EmptyState,
+  Icon,
+  ListGroupItem,
+  ListRow,
   Screen,
   SearchField,
   SegmentedControl,
-  contentStyle,
+  listContentStyle,
+  listHeaderStyle,
   usePalette,
 } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
 import { useAppStore } from '../../state/app-store';
 import { useRecipeRanking } from '../../state/use-recipe-ranking';
 import {
-  RADIUS,
+  ICON_SIZE,
   RISK_LABELS_VI,
-  SPACE,
   TYPE,
   VIETNAM_REGIONS,
   normalizeViSearch,
 } from '../../theme/outdoor-theme';
+import { recipeStatus } from './recipe-status';
 
 type CategoryFilter = 'all' | 'bushcraft_utility' | 'food_spice';
 type Group = 'ready' | 'near' | 'missing';
-
-const EXCLUSION_REASON_VI: Record<string, string> = {
-  MISSING_SAFETY_CRITICAL_GEAR: 'Thiếu dụng cụ an toàn thiết yếu',
-  MISSING_SAFETY_CRITICAL_TAG: 'Thiếu nguyên liệu an toàn thiết yếu',
-  MISSING_REQUIRED_GEAR: 'Thiếu dụng cụ',
-  TOO_MANY_MISSING_TAGS: 'Thiếu hơn 2 nguyên liệu',
-  LOW_REGIONAL_AVAILABILITY: 'Ít phổ biến tại vùng này',
-  UNAPPROVED_RECIPE: 'Chưa duyệt',
-  QUARANTINED_RECIPE: 'Đang tạm khoá',
-  INVALID_REVIEW_METADATA: 'Thiếu nguồn kiểm duyệt',
-};
 
 const CATEGORY_OPTIONS: Array<{ key: CategoryFilter; label: string }> = [
   { key: 'all', label: `Tất cả (${ALL_CURATED_RECIPES.length})` },
@@ -48,23 +42,23 @@ const CATEGORY_OPTIONS: Array<{ key: CategoryFilter; label: string }> = [
   },
 ];
 
-function statusText(match: EvaluatedRecipe, group: Group): string {
-  if (group === 'ready') return '✓ Đủ đồ';
-  if (group === 'near') return `Thiếu ${match.missingTagIds.length} nguyên liệu`;
-  return match.excludedReason
-    ? (EXCLUSION_REASON_VI[match.excludedReason] ?? 'Chưa đủ điều kiện')
-    : 'Chưa đủ điều kiện';
-}
-
 export function RecipesScreen() {
   const palette = usePalette();
-  const { regionCode, season } = useAppStore();
+  const { regionCode, season, tagLabelsById } = useAppStore();
   const { push, switchTab } = useNavigation();
   const ranking = useRecipeRanking();
 
   const [category, setCategory] = useState<CategoryFilter>('all');
+  const list = useRef<FlatList<EvaluatedRecipe>>(null);
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [chosenGroup, setChosenGroup] = useState<Group | null>(null);
+
+  const toggleSearch = () => {
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+    if (searching) setQuery('');
+    setSearching(!searching);
+  };
 
   const groups = useMemo(() => {
     const q = normalizeViSearch(query);
@@ -101,7 +95,7 @@ export function RecipesScreen() {
   ) : (
     <EmptyState
       title="Nhóm này đang trống"
-      body="Công thức thiếu thành phần an toàn thiết yếu luôn nằm ở nhóm Chưa đủ đồ."
+      body="Công thức thiếu thành phần an toàn thiết yếu luôn nằm ở nhóm Chưa đủ."
     />
   );
 
@@ -109,79 +103,67 @@ export function RecipesScreen() {
     <Screen
       title="Gợi ý"
       subtitle={`${regionName}, ${season === 'dry' ? 'mùa khô' : 'mùa mưa'}`}
+      actions={[
+        {
+          icon: searching ? 'close' : 'magnify',
+          label: searching ? 'Đóng tìm kiếm' : 'Tìm công thức',
+          onPress: toggleSearch,
+        },
+      ]}
     >
       <FlatList
-        // A new segment starts from the top.
-        key={group}
+        ref={list}
         data={groups[group]}
         keyExtractor={(m) => m.recipe.id}
-        contentContainerStyle={contentStyle}
+        contentContainerStyle={listContentStyle}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={styles.controls}>
-            <SearchField value={query} onChange={setQuery} placeholder="Tìm công thức" />
-            <View style={styles.chips}>
-              {CATEGORY_OPTIONS.map((o) => (
-                <Chip
-                  key={o.key}
-                  label={o.label}
-                  selected={category === o.key}
-                  onPress={() => setCategory(o.key)}
-                />
-              ))}
-            </View>
+          <View style={listHeaderStyle}>
+            {searching && (
+              <SearchField autoFocus value={query} onChange={setQuery} placeholder="Tìm công thức" />
+            )}
             <SegmentedControl
               options={[
                 { key: 'ready', label: `Làm ngay (${groups.ready.length})` },
                 { key: 'near', label: `Thiếu ít (${groups.near.length})` },
-                { key: 'missing', label: `Chưa đủ đồ (${groups.missing.length})` },
+                { key: 'missing', label: `Chưa đủ (${groups.missing.length})` },
               ]}
               value={group}
               onChange={setChosenGroup}
             />
+            <ChipRow options={CATEGORY_OPTIONS} value={category} onChange={setCategory} />
           </View>
         }
         ListEmptyComponent={empty}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => push({ name: 'recipeDetail', recipeId: item.recipe.id })}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.card,
-              {
-                backgroundColor: pressed ? palette.surfaceAlt : palette.surface,
-                borderColor: palette.border,
-              },
-            ]}
-          >
-            <Text style={[TYPE.section, { color: palette.text }]}>{item.recipe.titleVi}</Text>
-            <Text style={[TYPE.caption, { color: palette.textMuted }]}>
-              {item.recipe.category === 'food_spice' ? 'Ẩm thực' : 'Chế tạo'} ·{' '}
-              {item.recipe.estimatedMinutes} phút · Rủi ro {RISK_LABELS_VI[item.recipe.riskLevel]}
-            </Text>
-            <Text style={[TYPE.body, { color: palette.textMuted }]} numberOfLines={2}>
-              {item.recipe.summaryVi}
-            </Text>
-            <Text
-              style={[
-                TYPE.bodyStrong,
-                { color: group === 'ready' ? palette.accent : palette.text },
-              ]}
-            >
-              {statusText(item, group)}
-            </Text>
-            {item.suggestionVi ? (
-              <Text style={[TYPE.caption, { color: palette.textMuted }]}>{item.suggestionVi}</Text>
-            ) : null}
-          </Pressable>
-        )}
+        renderItem={({ item, index }) => {
+          const { recipe } = item;
+          const highRisk = recipe.riskLevel === 'high';
+          return (
+            <ListGroupItem index={index} count={groups[group].length}>
+              <ListRow
+                title={recipe.titleVi}
+                onPress={() => push({ name: 'recipeDetail', recipeId: recipe.id })}
+              >
+                <Caption>
+                  {recipe.category === 'food_spice' ? 'Ẩm thực' : 'Chế tạo'} · {recipe.estimatedMinutes} phút ·{' '}
+                  {highRisk && <Icon name="alert" size={ICON_SIZE.small} color={palette.cautionText} />}
+                  <Text style={highRisk && [TYPE.badge, { color: palette.cautionText }]}>
+                    {highRisk ? ' ' : ''}Rủi ro {RISK_LABELS_VI[recipe.riskLevel]}
+                  </Text>
+                </Caption>
+                {group !== 'ready' && (
+                  <>
+                    <Text style={[TYPE.bodyStrong, { color: palette.text }]}>
+                      {recipeStatus(item, tagLabelsById)}
+                    </Text>
+                    {item.suggestionVi ? <Caption>{item.suggestionVi}</Caption> : null}
+                  </>
+                )}
+              </ListRow>
+            </ListGroupItem>
+          );
+        }}
       />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  controls: { gap: SPACE.md, marginBottom: SPACE.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
-  card: { padding: SPACE.lg, borderRadius: RADIUS.md, borderWidth: 1.5, gap: SPACE.xs },
-});

@@ -4,6 +4,7 @@ import {
   Banner,
   Body,
   Button,
+  ListGroup,
   ListRow,
   Screen,
   SectionTitle,
@@ -48,23 +49,27 @@ export function DemoScreen() {
           </>
         ) : null}
         <SectionTitle>Túi đồ mẫu</SectionTitle>
-        {DEMO_SCENARIOS.map((s) => (
-          <ListRow
-            key={s.id}
-            title={s.labelVi}
-            subtitle={s.summaryVi}
-            onPress={() => confirmApply(s)}
-          />
-        ))}
+        <ListGroup>
+          {DEMO_SCENARIOS.map((s) => (
+            <ListRow
+              key={s.id}
+              title={s.labelVi}
+              subtitle={s.summaryVi}
+              onPress={() => confirmApply(s)}
+            />
+          ))}
+        </ListGroup>
         <SectionTitle>Kết quả quét mẫu</SectionTitle>
         <Body muted>Xem thử màn kết quả mà không cần mẫu vật thật.</Body>
-        {DEMO_SAMPLE_SCENARIOS.map((sample) => (
-          <ListRow
-            key={sample.id}
-            title={sample.labelVi}
-            onPress={() => openCapture(captureFromSample(sample), false)}
-          />
-        ))}
+        <ListGroup>
+          {DEMO_SAMPLE_SCENARIOS.map((sample) => (
+            <ListRow
+              key={sample.id}
+              title={sample.labelVi}
+              onPress={() => openCapture(captureFromSample(sample), false)}
+            />
+          ))}
+        </ListGroup>
       </ScrollView>
     </Screen>
   );

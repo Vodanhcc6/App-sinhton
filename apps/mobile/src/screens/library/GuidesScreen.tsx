@@ -11,6 +11,7 @@ import {
   Caption,
   Card,
   EmptyState,
+  ListGroup,
   ListRow,
   Screen,
   SectionTitle,
@@ -30,14 +31,16 @@ export function GuidesScreen() {
             'Đồ án học thuật, không thay thế huấn luyện sơ cứu hoặc lực lượng cứu hộ chuyên nghiệp.',
           ]}
         />
-        {SURVIVAL_KNOWLEDGE_GUIDES.map((guide) => (
-          <ListRow
-            key={guide.id}
-            title={guide.titleVi}
-            subtitle={`${guide.keyPrinciplesVi.length} nguyên tắc, ${guide.fieldWarningsVi.length} cảnh báo`}
-            onPress={() => push({ name: 'guideDetail', guideId: guide.id })}
-          />
-        ))}
+        <ListGroup>
+          {SURVIVAL_KNOWLEDGE_GUIDES.map((guide) => (
+            <ListRow
+              key={guide.id}
+              title={guide.titleVi}
+              subtitle={`${guide.keyPrinciplesVi.length} nguyên tắc, ${guide.fieldWarningsVi.length} cảnh báo`}
+              onPress={() => push({ name: 'guideDetail', guideId: guide.id })}
+            />
+          ))}
+        </ListGroup>
       </ScrollView>
     </Screen>
   );
@@ -70,14 +73,16 @@ export function GuideDetailScreen({ guideId }: { guideId: string }) {
           ))}
         </Card>
         {recipes.length > 0 ? <SectionTitle>Công thức liên quan</SectionTitle> : null}
-        {recipes.map((r) => (
-          <ListRow
-            key={r.id}
-            title={r.titleVi}
-            subtitle={`${r.estimatedMinutes} phút`}
-            onPress={() => push({ name: 'recipeDetail', recipeId: r.id })}
-          />
-        ))}
+        <ListGroup>
+          {recipes.map((r) => (
+            <ListRow
+              key={r.id}
+              title={r.titleVi}
+              subtitle={`${r.estimatedMinutes} phút`}
+              onPress={() => push({ name: 'recipeDetail', recipeId: r.id })}
+            />
+          ))}
+        </ListGroup>
         <Caption>
           Nguồn ({guide.sources.length}): {guide.sources.map((s) => s.title).join('; ')}
         </Caption>

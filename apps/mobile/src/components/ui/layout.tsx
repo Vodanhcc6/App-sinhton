@@ -2,7 +2,6 @@ import React from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -10,20 +9,16 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useNavigation } from '../../navigation/navigation';
-import { useAppStore } from '../../state/app-store';
 import {
   RADIUS,
   SPACE,
+  STROKE,
   TOUCH_TARGET_MIN,
   TYPE,
-  getPalette,
-  type OutdoorPalette,
 } from '../../theme/outdoor-theme';
+import { usePalette } from '../../theme/use-palette';
 import { EmergencyButton } from './EmergencyButton';
-
-export function usePalette(): OutdoorPalette {
-  return getPalette(useAppStore().themeMode);
-}
+import { IconButton, type IconAction } from './Icon';
 
 interface ScreenProps {
   title: string;
@@ -32,6 +27,7 @@ interface ScreenProps {
   back?: boolean;
   /** The 112 button is on by default; only plain settings screens turn it off. */
   emergency?: boolean;
+  actions?: readonly IconAction[];
   /** Fixed area below the content, for the main action. */
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -42,6 +38,7 @@ export function Screen({
   subtitle,
   back = false,
   emergency = true,
+  actions = [],
   footer,
   children,
 }: ScreenProps) {
@@ -54,18 +51,9 @@ export function Screen({
     >
       <View style={[styles.header, { borderBottomColor: palette.border }]}>
         {back ? (
-          <Pressable
-            onPress={pop}
-            accessibilityRole="button"
-            accessibilityLabel="Quay lại"
-            hitSlop={4}
-            style={({ pressed }) => [
-              styles.back,
-              { backgroundColor: pressed ? palette.surfaceAlt : 'transparent' },
-            ]}
-          >
-            <Text style={[styles.backGlyph, { color: palette.text }]}>‹</Text>
-          </Pressable>
+          <View style={styles.back}>
+            <IconButton icon="arrow-left" label="Quay lại" onPress={pop} />
+          </View>
         ) : null}
         <View style={styles.headerText}>
           <Text
@@ -78,6 +66,7 @@ export function Screen({
             <Text style={[TYPE.caption, { color: palette.textMuted }]}>{subtitle}</Text>
           ) : null}
         </View>
+        {actions.map((action) => <IconButton key={action.icon} {...action} />)}
         {emergency ? <EmergencyButton /> : null}
       </View>
       <View style={styles.fill}>{children}</View>
@@ -137,6 +126,9 @@ export const contentStyle: ViewStyle = {
   paddingBottom: SPACE.xl * 1.5,
 };
 
+export const listContentStyle: ViewStyle = { ...contentStyle, gap: 0 };
+export const listHeaderStyle: ViewStyle = { gap: SPACE.md, marginBottom: SPACE.lg };
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: {
@@ -145,25 +137,17 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     paddingHorizontal: SPACE.lg,
     paddingVertical: SPACE.sm,
-    minHeight: 64,
-    borderBottomWidth: 1,
+    minHeight: TOUCH_TARGET_MIN + SPACE.sm * 2,
+    borderBottomWidth: STROKE.separator,
   },
-  back: {
-    width: TOUCH_TARGET_MIN,
-    height: TOUCH_TARGET_MIN,
-    marginLeft: -SPACE.md,
-    borderRadius: RADIUS.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backGlyph: { fontSize: 36, lineHeight: 40, fontWeight: '500' },
+  back: { marginLeft: -SPACE.md },
   headerText: { flex: 1 },
   footer: {
     paddingHorizontal: SPACE.lg,
     paddingVertical: SPACE.md,
-    borderTopWidth: 1,
+    borderTopWidth: STROKE.separator,
     gap: SPACE.sm,
   },
-  card: { padding: SPACE.lg, borderRadius: RADIUS.md, borderWidth: 1.5, gap: SPACE.sm },
+  card: { padding: SPACE.lg, borderRadius: RADIUS.md, borderWidth: STROKE.outline, gap: SPACE.sm },
   section: { marginTop: SPACE.sm },
 });

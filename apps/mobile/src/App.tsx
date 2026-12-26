@@ -1,10 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { EMERGENCY_NUMBER } from '@app-sinhton/core';
 import { APP_VERSION, CONTENT_SUMMARY_VI } from './app-info';
-import { Button, usePalette } from './components/ui';
+import { Button, Icon, usePalette, type IconName } from './components/ui';
+import { IconFontReady, loadIconFont } from './components/ui/Icon';
 import { ScanSessionProvider } from './features/scan-session/scan-session';
 import { NavigationProvider, useNavigation } from './navigation/navigation';
 import type { AppTabKey, Route } from './navigation/navigation-state';
@@ -16,7 +17,9 @@ import { GuideDetailScreen, GuidesScreen } from './screens/library/GuidesScreen'
 import { LibraryScreen } from './screens/library/LibraryScreen';
 import { ServerSettingsScreen } from './screens/library/ServerSettingsScreen';
 import { SettingsScreen } from './screens/library/SettingsScreen';
+import { GearDetailScreen } from './screens/loadout/GearDetailScreen';
 import { LoadoutScreen } from './screens/loadout/LoadoutScreen';
+import { MaterialDetailScreen } from './screens/loadout/MaterialDetailScreen';
 import { MaterialTagsScreen } from './screens/loadout/MaterialTagsScreen';
 import { RecipeCookScreen } from './screens/recipes/RecipeCookScreen';
 import { RecipeDetailScreen } from './screens/recipes/RecipeDetailScreen';
@@ -28,14 +31,16 @@ import { ScanResultScreen } from './screens/scan/ScanResultScreen';
 import { ScannerScreen } from './screens/scan/ScannerScreen';
 import { AppStoreProvider, useAppStore } from './state/app-store';
 import { useRecipeRanking } from './state/use-recipe-ranking';
-import { RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from './theme/outdoor-theme';
+import {
+  ERROR_BOUNDARY, RADIUS, SPACE, STROKE, TAB_SIZE, TOUCH_TARGET_MIN, TYPE,
+} from './theme/outdoor-theme';
 
-const TABS: Array<{ key: AppTabKey; icon: string; label: string }> = [
-  { key: 'scan', icon: '📷', label: 'Quét' },
-  { key: 'recipes', icon: '🛠️', label: 'Gợi ý' },
-  { key: 'loadout', icon: '🎒', label: 'Túi đồ' },
-  { key: 'region', icon: '🗺️', label: 'Bản đồ' },
-  { key: 'dict', icon: '📖', label: 'Từ điển' },
+const TABS: Array<{ key: AppTabKey; icon: IconName; label: string }> = [
+  { key: 'scan', icon: 'line-scan', label: 'Quét' },
+  { key: 'recipes', icon: 'hammer-wrench', label: 'Gợi ý' },
+  { key: 'loadout', icon: 'bag-personal', label: 'Túi đồ' },
+  { key: 'region', icon: 'map-marker-radius', label: 'Bản đồ' },
+  { key: 'dict', icon: 'book-open-variant', label: 'Từ điển' },
 ];
 
 function TabRoot({ tab }: { tab: AppTabKey }) {
@@ -79,6 +84,10 @@ function PushedScreen({ route }: { route: Route }) {
       return <RegionPickerScreen />;
     case 'materialTags':
       return <MaterialTagsScreen />;
+    case 'materialDetail':
+      return <MaterialDetailScreen localId={route.localId} />;
+    case 'gearDetail':
+      return <GearDetailScreen gearId={route.gearId} />;
     case 'scanResult':
       return <ScanResultScreen />;
     case 'scanAdd':
@@ -102,6 +111,7 @@ function Layer({ covered, children }: { covered: boolean; children: React.ReactN
 }
 
 function TabBar() {
+  const fontReady = React.useContext(IconFontReady);
   const palette = usePalette();
   const { activeTab, switchTab } = useNavigation();
   const { foundMaterials } = useAppStore();
@@ -125,12 +135,10 @@ function TabBar() {
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={count > 0 ? `${tab.label}, ${count}` : tab.label}
-            style={styles.tab}
+            style={({ pressed }) => [styles.tab, pressed && { backgroundColor: palette.surfaceAlt }]}
           >
-            <View style={[styles.tabIcon, active ? { backgroundColor: palette.accent } : null]}>
-              <Text style={styles.tabEmoji} allowFontScaling={false}>
-                {tab.icon}
-              </Text>
+            <View style={[styles.tabIcon, active && fontReady ? { backgroundColor: palette.accent } : null]}>
+              {fontReady && <Icon name={tab.icon} color={active ? palette.accentText : palette.textMuted} />}
               {count > 0 ? (
                 <View
                   style={[
@@ -138,18 +146,23 @@ function TabBar() {
                     { backgroundColor: palette.text, borderColor: palette.surface },
                   ]}
                 >
-                  <Text style={[styles.countText, { color: palette.bg }]} allowFontScaling={false}>
+                  <Text style={[TYPE.count, { color: palette.bg }]} allowFontScaling={false}>
                     {count > 99 ? '99+' : count}
                   </Text>
                 </View>
               ) : null}
             </View>
             <Text
-              maxFontSizeMultiplier={1.2}
-              numberOfLines={1}
               style={[
+                TYPE.tab,
                 styles.tabLabel,
                 { color: active ? palette.text : palette.textMuted, fontWeight: active ? '800' : '600' },
+                active && !fontReady && {
+                  color: palette.accentText,
+                  backgroundColor: palette.accent,
+                  borderRadius: RADIUS.sm,
+                  paddingHorizontal: SPACE.xs,
+                },
               ]}
             >
               {tab.label}
@@ -201,12 +214,22 @@ function AppShell() {
   const { hydrated } = useAppStore();
   const { state, activeTab } = useNavigation();
   const stack = state.stacks[activeTab];
+  const [font, setFont] = useState<'pending' | 'ready' | 'fallback'>('pending');
+
+  useEffect(() => {
+    const fallback = () => setFont('fallback');
+    const timer = setTimeout(fallback, 2_000);
+    loadIconFont()
+      .then(() => setFont('ready'), fallback)
+      .finally(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: palette.bg }]} edges={['top', 'bottom']}>
       <StatusBar style={palette.mode === 'daylight' ? 'dark' : 'light'} />
-      {hydrated ? (
-        <>
+      {hydrated && font !== 'pending' ? (
+        <IconFontReady.Provider value={font === 'ready'}>
           <View style={styles.fill}>
             <Layer key={activeTab} covered={stack.length > 0}>
               <TabRoot tab={activeTab} />
@@ -219,7 +242,7 @@ function AppShell() {
           </View>
           {stack.length === 0 ? <TabBar /> : null}
           <DisclaimerGate />
-        </>
+        </IconFontReady.Provider>
       ) : (
         <ActivityIndicator style={styles.fill} color={palette.accent} size="large" />
       )}
@@ -279,30 +302,40 @@ export default function App() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  tabBar: { flexDirection: 'row', borderTopWidth: 1, minHeight: 68 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 6 },
+  tabBar: {
+    flexDirection: 'row',
+    gap: SPACE.sm,
+    borderTopWidth: STROKE.separator,
+    minHeight: TAB_SIZE.height,
+  },
+  tab: {
+    flex: 1,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: 'center',
+    gap: SPACE.xs,
+    paddingVertical: SPACE.sm,
+    borderRadius: RADIUS.sm,
+  },
   tabIcon: {
-    width: 58,
-    height: 32,
+    width: TAB_SIZE.pillWidth,
+    height: TAB_SIZE.pillHeight,
     borderRadius: RADIUS.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabEmoji: { fontSize: 19 },
-  tabLabel: { fontSize: 13 },
+  tabLabel: { textAlign: 'center' },
   count: {
     position: 'absolute',
-    top: -4,
-    right: 0,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    paddingHorizontal: 4,
+    top: -SPACE.xs,
+    right: -SPACE.xs,
+    minWidth: TAB_SIZE.count,
+    height: TAB_SIZE.count,
+    borderRadius: RADIUS.pill,
+    borderWidth: STROKE.strong,
+    paddingHorizontal: SPACE.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countText: { fontSize: 11, fontWeight: '800' },
   gateBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.8)',
@@ -319,32 +352,29 @@ const styles = StyleSheet.create({
   gateContent: { gap: SPACE.md },
   errorBoundaryWrap: {
     flex: 1,
-    backgroundColor: '#07110C',
+    backgroundColor: ERROR_BOUNDARY.bg,
     justifyContent: 'center',
-    padding: 24,
+    padding: SPACE.xl,
   },
   errorBoundaryTitle: {
-    color: '#FF6B6B',
-    fontSize: 22,
-    fontWeight: '900',
-    marginBottom: 10,
+    ...TYPE.warning,
+    color: ERROR_BOUNDARY.title,
+    marginBottom: SPACE.sm,
   },
   errorBoundaryBody: {
-    color: '#F2F7F4',
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 20,
+    ...TYPE.body,
+    color: ERROR_BOUNDARY.text,
+    marginBottom: SPACE.lg,
   },
   errorBoundaryBtn: {
-    minHeight: TOUCH_TARGET_MIN + 4,
-    borderRadius: 12,
-    backgroundColor: '#37D67A',
+    minHeight: TOUCH_TARGET_MIN,
+    borderRadius: RADIUS.md,
+    backgroundColor: ERROR_BOUNDARY.button,
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorBoundaryBtnText: {
-    color: '#07110C',
-    fontSize: 16,
-    fontWeight: '800',
+    ...TYPE.action,
+    color: ERROR_BOUNDARY.buttonText,
   },
 });

@@ -3,6 +3,7 @@ import { Alert, ScrollView } from 'react-native';
 import type { MaterialState } from '@app-sinhton/core';
 import { AddedConfirmation } from '../../components/AddedConfirmation';
 import { HazardBanners } from '../../components/HazardBanners';
+import { SafetyBadge } from '../../components/SafetyBadge';
 import { LookalikeList } from '../../components/LookalikeList';
 import { PartStatePicker, defaultPartState } from '../../components/PartStatePicker';
 import {
@@ -100,13 +101,14 @@ export function AddMaterialScreen({ entryId }: { entryId: string }) {
       }
     >
       <ScrollView contentContainerStyle={contentStyle}>
+        <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
+        <LookalikeList entry={entry} />
         <PartStatePicker
           entry={entry}
           value={choice}
           states={MANUAL_STATES}
           onChange={setChoice}
         />
-        <LookalikeList entry={entry} />
         {gated ? (
           <SafetyChecklist
             title="Xác minh bắt buộc trước khi thêm"

@@ -8,6 +8,7 @@ import {
 } from '@app-sinhton/core';
 import { AddedConfirmation } from '../../components/AddedConfirmation';
 import { HazardBanners } from '../../components/HazardBanners';
+import { SafetyBadge } from '../../components/SafetyBadge';
 import { LookalikeList } from '../../components/LookalikeList';
 import {
   PartStatePicker,
@@ -135,7 +136,7 @@ function ScanAddForm({
       }
     >
       <ScrollView contentContainerStyle={contentStyle}>
-        <PartStatePicker entry={entry} value={choice} states={SCAN_STATES} onChange={setChoice} />
+        <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
         {response.warningsVi.length > 0 ? (
           <Banner
             tone="danger"
@@ -144,6 +145,7 @@ function ScanAddForm({
           />
         ) : null}
         {lookalikesShown ? null : <LookalikeList entry={entry} />}
+        <PartStatePicker entry={entry} value={choice} states={SCAN_STATES} onChange={setChoice} />
         {gated ? (
           <SafetyChecklist
             title="Xác minh bắt buộc trước khi thêm"

@@ -117,6 +117,48 @@ export const DAYLIGHT_PALETTE: OutdoorPalette = {
   protectedText: '#0F3D3E',
 };
 
+// The error boundary also runs when the store or theme provider fails.
+export const ERROR_BOUNDARY = {
+  bg: DARK_PALETTE.bg,
+  title: DARK_PALETTE.dangerText,
+  text: DARK_PALETTE.text,
+  button: DARK_PALETTE.accent,
+  buttonText: DARK_PALETTE.accentText,
+} as const;
+
+// Fixed contrast over camera frames and captured photos, independent of the app's surface theme.
+export const SCAN_OVERLAY = {
+  black: '#000000',
+  white: '#FFFFFF',
+  scrim: 'rgba(0,0,0,0.82)',
+  pressed: '#334155',
+  accent: '#86EFAC',
+  onAccent: '#052E16',
+  caution: '#FCD34D',
+  hazard: '#991B1B',
+  hazardBorder: '#F87171',
+  error: '#FCA5A5',
+  muted: '#CBD5E1',
+  hint: '#E2E8F0',
+  outline: '#94A3B8',
+  sweepTrack: 'rgba(255,255,255,0.22)',
+  ringBase: 'rgba(255,255,255,0.28)',
+  marker: {
+    hazard: { ring: '#F87171', bg: 'rgba(69,10,10,0.95)', text: '#FFFFFF' },
+    unknown: { ring: '#94A3B8', bg: 'rgba(15,23,42,0.9)', text: '#E2E8F0' },
+    loading: { ring: '#FBBF24', bg: 'rgba(5,10,7,0.88)', text: '#FDE68A' },
+    protected: { ring: '#F472B6', bg: 'rgba(59,17,40,0.94)', text: '#FBCFE8' },
+    whitelist: { ring: '#34D399', bg: 'rgba(6,50,34,0.94)', text: '#ECFDF5' },
+    lookalike: { ring: '#FBBF24', bg: 'rgba(59,40,5,0.94)', text: '#FEF3C7' },
+    craft: { ring: '#38BDF8', bg: 'rgba(12,43,59,0.94)', text: '#E0F2FE' },
+  },
+} as const;
+
+export const SCAN_SIZE = {
+  ring: 56, core: 44, dot: 10, card: 184, flipAt: 170,
+  sweep: 96, shutter: 80, shutterCore: 62, pin: 32, previewMaxHeight: 280,
+} as const;
+
 export function getPalette(mode: ThemeMode): OutdoorPalette {
   return mode === 'daylight' ? DAYLIGHT_PALETTE : DARK_PALETTE;
 }
@@ -127,6 +169,9 @@ export const TOUCH_TARGET_CRITICAL = 56;
 
 export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const RADIUS = { sm: 10, md: 14, pill: 999 } as const;
+export const STROKE = { separator: 1, outline: 1.5, strong: 2, prominent: 2.5 } as const;
+export const ICON_SIZE = { small: 18, normal: 24, box: 28 } as const;
+export const TAB_SIZE = { height: 68, pillWidth: 56, pillHeight: 32, count: 22 } as const;
 
 /** SPEC-07 section 3.3. `caption` must never carry a toxicity warning. */
 export const TYPE = {
@@ -138,6 +183,12 @@ export const TYPE = {
   bodyStrong: { fontSize: 16, lineHeight: 23, fontWeight: '700' },
   action: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
   caption: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  badge: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  chip: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  segment: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  tab: { fontSize: 13, lineHeight: 18 },
+  overlay: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  count: { fontSize: 11, fontWeight: '800' },
 } as const;
 
 /** Standard badge text and geometric symbol per safety state (SPEC-07 section 3.2). */

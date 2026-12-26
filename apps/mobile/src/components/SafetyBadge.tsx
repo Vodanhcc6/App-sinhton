@@ -1,8 +1,18 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { SafetyLabel } from '@app-sinhton/core';
-import { SAFETY_BADGE_VI } from '../theme/outdoor-theme';
-import { toneColors, usePalette, type BannerTone } from './ui';
+import { ICON_SIZE, RADIUS, SAFETY_BADGE_VI, SPACE, STROKE, TYPE } from '../theme/outdoor-theme';
+import { Icon, toneColors, usePalette, type BannerTone, type IconName } from './ui';
+import { IconFontReady } from './ui/Icon';
+
+const ICON: Record<SafetyLabel | 'protected', IconName> = {
+  safe_whitelist: 'shield-check',
+  craft_only: 'wrench',
+  caution_lookalike: 'alert',
+  toxic: 'close-octagon',
+  prohibited_fungi: 'cancel',
+  protected: 'leaf',
+};
 
 const TONE: Record<SafetyLabel | 'protected', BannerTone> = {
   safe_whitelist: 'safe',
@@ -23,16 +33,20 @@ export function SafetyBadge({ safetyLabel, isProtected = false }: SafetyBadgePro
   const palette = usePalette();
   const kind = isProtected ? 'protected' : safetyLabel;
   const colors = toneColors(palette, TONE[kind]);
-  const { symbol, label } = SAFETY_BADGE_VI[kind];
+  const fontReady = useContext(IconFontReady);
+  const { label, symbol } = SAFETY_BADGE_VI[kind];
   return (
     <View
       accessible
       accessibilityLabel={label}
       style={[styles.badge, { backgroundColor: colors.bg, borderColor: colors.border }]}
     >
-      <Text style={[styles.text, { color: colors.text }]}>
-        {symbol} {label}
-      </Text>
+      {fontReady ? (
+        <Icon name={ICON[kind]} color={colors.text} size={ICON_SIZE.small} />
+      ) : (
+        <Text aria-hidden style={[TYPE.bodyStrong, { color: colors.text }]}>{symbol}</Text>
+      )}
+      <Text style={[TYPE.badge, styles.text, { color: colors.text }]}>{label}</Text>
     </View>
   );
 }
@@ -40,10 +54,14 @@ export function SafetyBadge({ safetyLabel, isProtected = false }: SafetyBadgePro
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
-    borderWidth: 1.5,
-    borderRadius: 8,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    borderWidth: STROKE.outline,
+    borderRadius: RADIUS.sm,
+    paddingVertical: SPACE.xs,
+    paddingHorizontal: SPACE.sm,
   },
-  text: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  text: { flexShrink: 1 },
 });

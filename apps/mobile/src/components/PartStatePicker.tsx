@@ -8,7 +8,7 @@ import {
 } from '@app-sinhton/core';
 import { useAppStore } from '../state/app-store';
 import { PART_LABELS_VI, SPACE, STATE_LABELS_VI } from '../theme/outdoor-theme';
-import { Button, Caption, Chip, SectionTitle } from './ui';
+import { Caption, Chip, ListGroup, ListRow, SectionTitle } from './ui';
 
 const ALL_PARTS: PartType[] = [
   'leaf',
@@ -65,19 +65,21 @@ export function PartStatePicker({ entry, value, states, onChange }: PartStatePic
   return (
     <View style={styles.wrap}>
       <SectionTitle>Bạn có bộ phận nào?</SectionTitle>
-      {suggestions.length > 0 ? (
-        <View style={styles.chips}>
-          {suggestions.map((s) => (
-            <Chip
-              key={`${s.part}_${s.state}`}
-              label={`${PART_LABELS_VI[s.part]}, ${STATE_LABELS_VI[s.state]?.toLowerCase()} → ${s.tags.join(', ')}`}
-              selected={s.part === value.part && s.state === value.state}
-              onPress={() => onChange({ part: s.part, state: s.state })}
-            />
-          ))}
-        </View>
-      ) : null}
-      {showAll ? (
+      <ListGroup>
+        {suggestions.map((s) => (
+          <ListRow
+            key={`${s.part}_${s.state}`}
+            title={`${PART_LABELS_VI[s.part]}, ${STATE_LABELS_VI[s.state]?.toLowerCase()}`}
+            subtitle={s.tags.join(', ')}
+            selected={s.part === value.part && s.state === value.state}
+            onPress={() => onChange({ part: s.part, state: s.state })}
+          />
+        ))}
+        {!showAll && (
+          <ListRow title="Tuỳ chọn khác" icon="tune-variant" onPress={() => setExpanded(true)} />
+        )}
+      </ListGroup>
+      {showAll && (
         <>
           <Caption>Bộ phận</Caption>
           <View style={styles.chips}>
@@ -102,8 +104,6 @@ export function PartStatePicker({ entry, value, states, onChange }: PartStatePic
             ))}
           </View>
         </>
-      ) : (
-        <Button label="Tuỳ chọn khác" tone="secondary" onPress={() => setExpanded(true)} />
       )}
     </View>
   );

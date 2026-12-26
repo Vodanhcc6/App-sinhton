@@ -70,3 +70,21 @@ test('hardware back pops, then goes to the scan tab, then leaves the app', () =>
   assert.deepEqual(hardwareBackAction(root), { type: 'switchTab', tab: 'scan' });
   assert.equal(hardwareBackAction(INITIAL_NAVIGATION_STATE), null);
 });
+
+test('loadout details preserve the selected item and pop back to the bag', () => {
+  for (const route of [
+    { name: 'materialDetail', localId: 'mat_42' },
+    { name: 'gearDetail', gearId: 'dao_gam' },
+  ] as const) {
+    const state = run(
+      { type: 'switchTab', tab: 'loadout' },
+      { type: 'push', route },
+      { type: 'push', route },
+    );
+    assert.deepEqual(state.stacks.loadout.map((entry) => entry.route), [route]);
+    assert.deepEqual(hardwareBackAction(state), { type: 'pop' });
+    const back = navigationReducer(state, { type: 'pop' });
+    assert.equal(back.activeTab, 'loadout');
+    assert.deepEqual(names(back), []);
+  }
+});

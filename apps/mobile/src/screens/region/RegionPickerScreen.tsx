@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import React, { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { blurCoordinatesToGrid } from '@app-sinhton/core';
-import { Body, Button, Caption, ListRow, Screen, SectionTitle, contentStyle } from '../../components/ui';
+import { Body, Button, Caption, ListGroup, ListRow, Screen, SectionTitle, contentStyle } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
 import { useAppStore } from '../../state/app-store';
 import { VIETNAM_REGIONS } from '../../theme/outdoor-theme';
@@ -53,18 +53,20 @@ export function RegionPickerScreen() {
           </Caption>
         ) : null}
         <SectionTitle>Hoặc tự chọn vùng sinh thái</SectionTitle>
-        {VIETNAM_REGIONS.map((region) => (
-          <ListRow
-            key={region.code}
-            title={region.nameVi}
-            subtitle={region.hintVi}
-            selected={region.code === regionCode}
-            onPress={() => {
-              setRegionCode(region.code);
-              pop();
-            }}
-          />
-        ))}
+        <ListGroup>
+          {VIETNAM_REGIONS.map((region) => (
+            <ListRow
+              key={region.code}
+              title={region.nameVi}
+              subtitle={region.hintVi}
+              selected={region.code === regionCode}
+              onPress={() => {
+                setRegionCode(region.code);
+                pop();
+              }}
+            />
+          ))}
+        </ListGroup>
       </ScrollView>
     </Screen>
   );

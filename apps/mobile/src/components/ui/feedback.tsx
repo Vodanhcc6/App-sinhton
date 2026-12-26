@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { RADIUS, SPACE, TYPE, type OutdoorPalette } from '../../theme/outdoor-theme';
 import { Button } from './controls';
-import { usePalette } from './layout';
+import { usePalette } from '../../theme/use-palette';
 
 export type BannerTone = 'danger' | 'fungi' | 'protected' | 'caution' | 'safe' | 'craft' | 'neutral';
 

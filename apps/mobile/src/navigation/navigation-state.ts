@@ -18,6 +18,8 @@ export type Route =
   | { name: 'demo' }
   | { name: 'regionPicker' }
   | { name: 'materialTags' }
+  | { name: 'materialDetail'; localId: string }
+  | { name: 'gearDetail'; gearId: string }
   | { name: 'scanResult' }
   | { name: 'scanAdd' };
 

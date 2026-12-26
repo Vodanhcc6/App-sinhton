@@ -1,19 +1,18 @@
 import React, { useState } from 'react';
 import { Alert, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { EMERGENCY_NUMBER } from '@app-sinhton/core';
-import { useAppStore } from '../../state/app-store';
 import {
   RADIUS,
   SPACE,
   TOUCH_TARGET_CRITICAL,
   TYPE,
-  getPalette,
 } from '../../theme/outdoor-theme';
+import { usePalette } from '../../theme/use-palette';
 import { Button } from './controls';
 
 /** 112 button with one large confirmation step, so a pocket tap never places a call. */
 export function EmergencyButton() {
-  const palette = getPalette(useAppStore().themeMode);
+  const palette = usePalette();
   const [confirming, setConfirming] = useState(false);
 
   const call = async () => {

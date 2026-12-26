@@ -1,8 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CatalogEntry, GearItem, TrackedObjectState } from '@app-sinhton/core';
+import { ICON_SIZE, RADIUS, SCAN_OVERLAY, SCAN_SIZE, SPACE, STROKE, TYPE } from '../theme/outdoor-theme';
+import { Icon } from './ui/Icon';
 
 interface CentroidLoadMarkerProps {
+  reduceMotion: boolean;
   track: TrackedObjectState;
   viewWidth: number;
   viewHeight: number;
@@ -11,39 +14,23 @@ interface CentroidLoadMarkerProps {
   onPress: (track: TrackedObjectState) => void;
 }
 
-const RING_SIZE = 54;
+const { ring: RING_SIZE, card: CARD_WIDTH } = SCAN_SIZE;
 const HALF = RING_SIZE / 2;
-const BORDER = 4;
-const CARD_WIDTH = 166;
+const BORDER = SPACE.xs;
 
 function getRingPalette(track: TrackedObjectState, entry?: CatalogEntry) {
-  if (track.status === 'hazard_alert') {
-    return { ring: '#EF4444', bg: 'rgba(69,10,10,0.95)', text: '#FFFFFF', border: '#F87171', badge: '⚠ NGUY HIỂM' };
-  }
-  if (track.status === 'locked_unidentified') {
-    return { ring: '#94A3B8', bg: 'rgba(15,23,42,0.9)', text: '#E2E8F0', border: '#94A3B8', badge: 'Ngoài từ điển' };
-  }
-  if (track.status === 'loading') {
-    return { ring: '#FBBF24', bg: 'rgba(5,10,7,0.88)', text: '#FDE68A', border: '#FBBF24', badge: 'Đang khóa…' };
-  }
-  if (entry?.isProtected) {
-    return { ring: '#F472B6', bg: 'rgba(59,17,40,0.94)', text: '#FBCFE8', border: '#F472B6', badge: 'Sách Đỏ' };
-  }
-  if (entry?.safetyLabel === 'safe_whitelist') {
-    return { ring: '#34D399', bg: 'rgba(6,50,34,0.94)', text: '#ECFDF5', border: '#34D399', badge: 'Whitelist' };
-  }
-  if (entry?.safetyLabel === 'caution_lookalike') {
-    return { ring: '#FBBF24', bg: 'rgba(59,40,5,0.94)', text: '#FEF3C7', border: '#FBBF24', badge: 'Dễ nhầm' };
-  }
-  return { ring: '#38BDF8', bg: 'rgba(12,43,59,0.94)', text: '#E0F2FE', border: '#38BDF8', badge: 'Chế tạo / Đồ' };
+  const { marker } = SCAN_OVERLAY;
+  if (track.status === 'hazard_alert') return { ...marker.hazard, badge: 'NGUY HIỂM' };
+  if (track.status === 'locked_unidentified') return { ...marker.unknown, badge: 'Ngoài từ điển' };
+  if (track.status === 'loading') return { ...marker.loading, badge: 'Đang khóa…' };
+  if (entry?.isProtected) return { ...marker.protected, badge: 'Sách Đỏ' };
+  if (entry?.safetyLabel === 'safe_whitelist') return { ...marker.whitelist, badge: 'Whitelist' };
+  if (entry?.safetyLabel === 'caution_lookalike') return { ...marker.lookalike, badge: 'Dễ nhầm' };
+  return { ...marker.craft, badge: 'Chế tạo / Đồ' };
 }
 
-/**
- * Pure React Native circular progress ring anchored at a detected object's centroid.
- * Animates a 2-half clipped arc smoothly from 0% -> 100% (`useNativeDriver: true`),
- * then pops a tappable Vietnamese label card once locked.
- */
 export function CentroidLoadMarker({
+  reduceMotion,
   track,
   viewWidth,
   viewHeight,
@@ -54,12 +41,18 @@ export function CentroidLoadMarker({
   const anim = useRef(new Animated.Value(track.progress)).current;
 
   useEffect(() => {
-    Animated.timing(anim, {
+    if (reduceMotion) {
+      anim.setValue(track.progress);
+      return;
+    }
+    const animation = Animated.timing(anim, {
       toValue: track.progress,
       duration: track.isLoaded ? 160 : 240,
       useNativeDriver: true,
-    }).start();
-  }, [anim, track.progress, track.isLoaded]);
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [anim, reduceMotion, track.progress, track.isLoaded]);
 
   const colors = getRingPalette(track, entry);
 
@@ -92,15 +85,15 @@ export function CentroidLoadMarker({
 
   // Clamp floating label card horizontally and flip below centroid near top edge
   const halfCard = CARD_WIDTH / 2;
-  const minLeft = 10 - cx;
-  const maxLeft = Math.max(minLeft, viewWidth - 10 - CARD_WIDTH - cx);
+  const minLeft = SPACE.sm - cx;
+  const maxLeft = Math.max(minLeft, viewWidth - SPACE.sm - CARD_WIDTH - cx);
   const cardLeft = Math.max(minLeft, Math.min(maxLeft, -halfCard));
-  const showBelow = cy < 170;
+  const showBelow = cy < SCAN_SIZE.flipAt;
 
   return (
     <Pressable
       onPress={() => onPress(track)}
-      hitSlop={10}
+      accessibilityRole="button"
       style={[
         styles.anchor,
         {
@@ -110,7 +103,7 @@ export function CentroidLoadMarker({
       ]}
     >
       {/* Dim track circle */}
-      <View style={[styles.ringBase, { borderColor: 'rgba(255,255,255,0.28)' }]} />
+      <View style={[styles.ringBase, { borderColor: SCAN_OVERLAY.ringBase }]} />
 
       {/* Right half animated arc (0% -> 50%) */}
       <View style={styles.rightHalf}>
@@ -157,26 +150,31 @@ export function CentroidLoadMarker({
             {
               left: cardLeft + HALF,
               backgroundColor: colors.bg,
-              borderColor: colors.border,
-              ...(showBelow ? { top: RING_SIZE + 6 } : { bottom: RING_SIZE + 6 }),
+              borderColor: colors.ring,
+              ...(showBelow ? { top: RING_SIZE + SPACE.sm } : { bottom: RING_SIZE + SPACE.sm }),
             },
           ]}
         >
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {title}
             </Text>
             {track.status !== 'locked_unidentified' ? (
-              <Text style={[styles.cardPct, { color: colors.ring }]}>{pct}%</Text>
+              <Text style={[TYPE.overlay, { color: colors.text }]}>{pct}%</Text>
             ) : null}
           </View>
-          <Text style={[styles.cardMeta, { color: colors.text }]} numberOfLines={1}>
-            {track.status === 'hazard_alert'
-              ? '⛔ Chạm xem cảnh báo'
-              : track.status === 'locked_unidentified'
+          {track.status === 'hazard_alert' ? (
+            <Text style={[TYPE.badge, { color: colors.text }]}>
+              <Icon name="alert" color={colors.text} size={ICON_SIZE.small} /> {colors.badge}
+              {'\n'}<Icon name="close-octagon" color={colors.text} size={ICON_SIZE.small} /> Chạm xem cảnh báo
+            </Text>
+          ) : (
+            <Text style={[TYPE.overlay, { color: colors.text }]}>
+              {track.status === 'locked_unidentified'
                 ? 'Chạm để xem ảnh'
                 : `${colors.badge} • ${track.source === 'tier2' ? 'LAN' : 'ONNX'}`}
-          </Text>
+            </Text>
+          )}
         </View>
       ) : null}
     </Pressable>
@@ -237,53 +235,28 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
   },
   core: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    width: SCAN_SIZE.core,
+    height: SCAN_SIZE.core,
+    borderRadius: RADIUS.pill,
+    borderWidth: STROKE.outline,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  coreDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  loadingPct: {
-    color: '#FDE68A',
-    fontSize: 10,
-    fontWeight: '900',
-  },
+  coreDot: { width: SCAN_SIZE.dot, height: SCAN_SIZE.dot, borderRadius: RADIUS.pill },
+  loadingPct: { ...TYPE.overlay, color: SCAN_OVERLAY.marker.loading.text },
   card: {
     position: 'absolute',
     width: CARD_WIDTH,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 6,
-    elevation: 6,
+    borderRadius: RADIUS.sm,
+    borderWidth: STROKE.outline,
+    padding: SPACE.sm,
+    gap: SPACE.xs,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6,
+    gap: SPACE.xs,
   },
-  cardTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  cardPct: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  cardMeta: {
-    fontSize: 14,
-    opacity: 0.9,
-    marginTop: 1,
-  },
+  cardTitle: { ...TYPE.badge, flex: 1 },
 });

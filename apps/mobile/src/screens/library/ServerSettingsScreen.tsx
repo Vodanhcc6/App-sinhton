@@ -5,14 +5,15 @@ import {
   Banner,
   Body,
   Button,
-  CheckRow,
+  ListGroup,
+  SwitchRow,
   Screen,
   contentStyle,
   usePalette,
 } from '../../components/ui';
 import { checkTier2Health } from '../../features/scanner/hybrid-vision-service';
 import { useAppStore } from '../../state/app-store';
-import { RADIUS, SPACE, TOUCH_TARGET_CRITICAL } from '../../theme/outdoor-theme';
+import { RADIUS, SPACE, STROKE, TOUCH_TARGET_CRITICAL, TYPE } from '../../theme/outdoor-theme';
 
 export function ServerSettingsScreen() {
   const palette = usePalette();
@@ -94,18 +95,20 @@ export function ServerSettingsScreen() {
         {status ? (
           <Banner tone={status.ok ? 'neutral' : 'danger'} lines={status.lines} />
         ) : null}
-        <CheckRow
-          label="Gửi khung hình khi đang quét"
-          description="Khoảng 1 ảnh mỗi 1,5 giây, chỉ khi máy chủ đang kết nối"
-          checked={tier2LiveAssist}
-          onToggle={() => setTier2LiveAssist(!tier2LiveAssist)}
-        />
-        <CheckRow
-          label="Tự đối chiếu khi chụp"
-          description="Gửi vùng vật thể cho máy chủ ngay sau khi khoá khung hình"
-          checked={tier2AutoVerifyOnFreeze}
-          onToggle={() => setTier2AutoVerifyOnFreeze(!tier2AutoVerifyOnFreeze)}
-        />
+        <ListGroup>
+          <SwitchRow
+            label="Gửi khung hình khi đang quét"
+            description="Khoảng 1 ảnh mỗi 1,5 giây, chỉ khi máy chủ đang kết nối"
+            checked={tier2LiveAssist}
+            onToggle={() => setTier2LiveAssist(!tier2LiveAssist)}
+          />
+          <SwitchRow
+            label="Tự đối chiếu khi chụp"
+            description="Gửi vùng vật thể cho máy chủ ngay sau khi khoá khung hình"
+            checked={tier2AutoVerifyOnFreeze}
+            onToggle={() => setTier2AutoVerifyOnFreeze(!tier2AutoVerifyOnFreeze)}
+          />
+        </ListGroup>
       </ScrollView>
     </Screen>
   );
@@ -114,9 +117,9 @@ export function ServerSettingsScreen() {
 const styles = StyleSheet.create({
   input: {
     minHeight: TOUCH_TARGET_CRITICAL,
-    borderWidth: 1.5,
+    borderWidth: STROKE.outline,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACE.lg,
-    fontSize: 17,
+    fontSize: TYPE.field.fontSize,
   },
 });

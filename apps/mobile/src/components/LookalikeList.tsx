@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CatalogEntry, LookalikeWarning } from '@app-sinhton/core';
 import { useAppStore } from '../state/app-store';
-import { RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
-import { Banner, usePalette } from './ui';
+import { ICON_SIZE, RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
+import { Banner, Icon, usePalette } from './ui';
 
 function findTarget(
   warning: LookalikeWarning,
@@ -60,11 +60,15 @@ export function LookalikeList({
             onPress={() => onOpenEntry(target.id)}
             accessibilityRole="button"
             accessibilityHint={`Mở hồ sơ ${target.commonNameVi}`}
-            style={[styles.item, { borderColor: palette.cautionBorder }]}
+            style={({ pressed }) => [
+              styles.item,
+              { borderColor: palette.cautionBorder },
+              pressed && { backgroundColor: palette.bg },
+            ]}
           >
             {body}
             <Text style={[TYPE.action, styles.link, { color: palette.cautionText }]}>
-              Xem hồ sơ ›
+              Xem hồ sơ <Icon name="chevron-right" size={ICON_SIZE.small} color={palette.cautionText} />
             </Text>
           </Pressable>
         ) : (
