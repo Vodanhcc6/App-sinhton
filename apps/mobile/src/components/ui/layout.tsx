@@ -122,12 +122,13 @@ export function Caption({ children }: { children: React.ReactNode }) {
 /** Shared padding for scrollable screen content. */
 export const contentStyle: ViewStyle = {
   padding: SPACE.lg,
-  gap: SPACE.md,
+  gap: SPACE.lg,
   paddingBottom: SPACE.xl * 1.5,
 };
 
+export const groupStyle: ViewStyle = { gap: SPACE.xl };
 export const listContentStyle: ViewStyle = { ...contentStyle, gap: 0 };
-export const listHeaderStyle: ViewStyle = { gap: SPACE.md, marginBottom: SPACE.lg };
+export const listHeaderStyle: ViewStyle = { gap: SPACE.lg, marginBottom: SPACE.lg };
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -149,5 +150,5 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
   },
   card: { padding: SPACE.lg, borderRadius: RADIUS.md, borderWidth: STROKE.outline, gap: SPACE.sm },
-  section: { marginTop: SPACE.sm },
+  section: { marginTop: SPACE.xl - SPACE.lg },
 });

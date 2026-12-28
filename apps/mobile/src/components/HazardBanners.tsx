@@ -2,6 +2,7 @@ import React from 'react';
 import { EMERGENCY_NUMBER, type CatalogEntry } from '@app-sinhton/core';
 import type { HazardKind } from '../safety/ui-gates';
 import { SAFETY_BADGE_VI } from '../theme/outdoor-theme';
+import { SAFETY_ICON } from './SafetyBadge';
 import { Banner, type BannerTone } from './ui';
 
 const HAZARD: Record<HazardKind, { tone: BannerTone; badge: keyof typeof SAFETY_BADGE_VI }> = {
@@ -41,13 +42,14 @@ export function HazardBanners({
   return (
     <>
       {kinds.map((kind) => {
-        const { symbol, label } = SAFETY_BADGE_VI[HAZARD[kind].badge];
+        const { badge, tone } = HAZARD[kind];
         const lines = hazardLines(kind, entry);
         return (
           <Banner
             key={kind}
-            tone={HAZARD[kind].tone}
-            title={`${symbol} ${label}`}
+            tone={tone}
+            titleIcon={SAFETY_ICON[badge]}
+            title={SAFETY_BADGE_VI[badge].label}
             lines={
               uncertain && entry
                 ? [`Có thể là ${entry.commonNameVi} (chưa chắc chắn). Hãy coi như nguy hiểm.`, ...lines]

@@ -3,10 +3,10 @@ import { Alert, FlatList, View } from 'react-native';
 import { HazardBanners } from '../../components/HazardBanners';
 import { SafetyBadge } from '../../components/SafetyBadge';
 import {
-  Button,
   Caption,
   CheckRow,
   ChipRow,
+  Disclosure,
   EmptyState,
   ListGroup,
   ListGroupItem,
@@ -32,7 +32,17 @@ type Tab = 'materials' | 'gear';
 
 export function LoadoutScreen() {
   const [tab, setTab] = useState<Tab>('materials');
-  const { foundMaterials, heldGearIds } = useAppStore();
+  const { foundMaterials, heldGearIds, clearFoundMaterials, display } = useAppStore();
+  const confirmClear = () =>
+    Alert.alert(
+      'Xoá hết nguyên liệu?',
+      `${foundMaterials.length} nguyên liệu sẽ bị xoá khỏi túi. Dụng cụ được giữ nguyên.`,
+      [
+        { text: 'Huỷ', style: 'cancel' },
+        { text: 'Xoá hết', style: 'destructive', onPress: clearFoundMaterials },
+      ],
+    );
+
   const tabs = (
     <SegmentedControl
       options={[
@@ -47,25 +57,23 @@ export function LoadoutScreen() {
     />
   );
   return (
-    <Screen title="Túi đồ" subtitle="Lưu tự động trên máy">
+    <Screen
+      title="Túi đồ"
+      subtitle={display.listDetails ? 'Lưu tự động trên máy' : undefined}
+      actions={
+        tab === 'materials' && foundMaterials.length > 0
+          ? [{ icon: 'delete-outline', label: 'Xoá hết nguyên liệu', onPress: confirmClear }]
+          : []
+      }
+    >
       {tab === 'materials' ? <Materials header={tabs} /> : <Gear header={tabs} />}
     </Screen>
   );
 }
 
 function Materials({ header }: { header: React.ReactElement }) {
-  const { foundMaterials, entriesById, clearFoundMaterials } = useAppStore();
+  const { foundMaterials, entriesById, display } = useAppStore();
   const { push, switchTab } = useNavigation();
-
-  const confirmClear = () =>
-    Alert.alert(
-      'Xoá hết nguyên liệu?',
-      `${foundMaterials.length} nguyên liệu sẽ bị xoá khỏi túi. Dụng cụ được giữ nguyên.`,
-      [
-        { text: 'Huỷ', style: 'cancel' },
-        { text: 'Xoá hết', style: 'destructive', onPress: clearFoundMaterials },
-      ],
-    );
 
   return (
     <FlatList
@@ -78,8 +86,8 @@ function Materials({ header }: { header: React.ReactElement }) {
           {foundMaterials.length > 0 ? (
             <ListGroup>
               <ListRow
-                title="Dùng được vào việc gì?"
-                subtitle="Xem công dụng của nguyên liệu trong túi"
+                title="Công dụng nguyên liệu"
+                subtitle={display.listDetails ? 'Xem công dụng của nguyên liệu trong túi' : undefined}
                 onPress={() => push({ name: 'materialTags' })}
               />
             </ListGroup>
@@ -96,12 +104,6 @@ function Materials({ header }: { header: React.ReactElement }) {
           ]}
         />
       }
-      ListFooterComponentStyle={{ marginTop: SPACE.lg }}
-      ListFooterComponent={
-        foundMaterials.length > 0 ? (
-          <Button label="Xoá hết nguyên liệu" large tone="danger" onPress={confirmClear} />
-        ) : null
-      }
       renderItem={({ item, index }) => {
         const entry = entriesById.get(item.entryId);
         const approved = entry?.status === 'approved' && !entry.isQuarantined;
@@ -110,15 +112,14 @@ function Materials({ header }: { header: React.ReactElement }) {
             {approved && <HazardBanners kinds={entryHazards(entry)} entry={entry} />}
             <ListRow
               title={approved ? entry.commonNameVi : 'Nguyên liệu không còn trong danh mục'}
+              meta={{
+                badge: approved ? (
+                  <SafetyBadge compact safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
+                ) : undefined,
+                text: `${PART_LABELS_VI[item.part] ?? item.part}, ${STATE_LABELS_VI[item.state]?.toLowerCase() ?? item.state}`,
+              }}
               onPress={() => push({ name: 'materialDetail', localId: item.localId })}
-            >
-              {approved && (
-                <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
-              )}
-              <Caption>
-                {PART_LABELS_VI[item.part] ?? item.part}, {STATE_LABELS_VI[item.state]?.toLowerCase()}
-              </Caption>
-            </ListRow>
+            />
           </ListGroupItem>
         );
       }}
@@ -134,6 +135,7 @@ const presets = TRIP_PRESETS.map((p) => ({
 function Gear({ header }: { header: React.ReactElement }) {
   const { push } = useNavigation();
   const { heldGearIds, activePresetId, toggleGear, applyPreset } = useAppStore();
+  const activePreset = TRIP_PRESETS.find((preset) => preset.id === activePresetId);
   return (
     <FlatList
       data={STATIC_CATALOG_REFS.gearItems}
@@ -143,8 +145,10 @@ function Gear({ header }: { header: React.ReactElement }) {
       ListHeaderComponent={
         <View style={listHeaderStyle}>
           {header}
-          <Caption>Chọn chuyến đi sẽ thay toàn bộ dụng cụ đang tích.</Caption>
-          <ChipRow options={presets} value={activePresetId ?? ''} onChange={applyPreset} />
+          <Disclosure title="Chọn theo chuyến đi" summary={activePreset?.labelVi ?? 'Tự chọn'}>
+            <Caption>Chọn chuyến đi sẽ thay toàn bộ dụng cụ đang tích.</Caption>
+            <ChipRow options={presets} value={activePresetId ?? ''} onChange={applyPreset} />
+          </Disclosure>
         </View>
       }
       renderItem={({ item, index }) => (

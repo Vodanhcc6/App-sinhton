@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CatalogEntry, LookalikeWarning } from '@app-sinhton/core';
 import { useAppStore } from '../state/app-store';
-import { ICON_SIZE, RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
+import { ICON_SIZE, SPACE, STROKE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
 import { Banner, Icon, usePalette } from './ui';
 
 function findTarget(
@@ -38,6 +38,12 @@ export function LookalikeList({
   return (
     <Banner tone="caution" title="▲ Loài dễ nhầm">
       {rows.map(({ warning, target }, i) => {
+        const separator = i > 0 && {
+          borderTopWidth: STROKE.separator,
+          borderTopColor: palette.cautionBorder,
+          paddingTop: SPACE.md,
+          marginTop: SPACE.xs,
+        };
         const body = (
           <>
             <Text style={[TYPE.bodyStrong, { color: palette.cautionText }]}>
@@ -62,7 +68,7 @@ export function LookalikeList({
             accessibilityHint={`Mở hồ sơ ${target.commonNameVi}`}
             style={({ pressed }) => [
               styles.item,
-              { borderColor: palette.cautionBorder },
+              separator,
               pressed && { backgroundColor: palette.bg },
             ]}
           >
@@ -72,7 +78,7 @@ export function LookalikeList({
             </Text>
           </Pressable>
         ) : (
-          <View key={i} style={[styles.item, { borderColor: palette.cautionBorder }]}>
+          <View key={i} style={[styles.item, separator]}>
             {body}
           </View>
         );
@@ -84,10 +90,6 @@ export function LookalikeList({
 const styles = StyleSheet.create({
   item: {
     minHeight: TOUCH_TARGET_MIN,
-    borderWidth: 1,
-    borderRadius: RADIUS.sm,
-    padding: SPACE.md,
-    marginTop: SPACE.xs,
     gap: SPACE.xs,
   },
   strong: { fontWeight: '700' },

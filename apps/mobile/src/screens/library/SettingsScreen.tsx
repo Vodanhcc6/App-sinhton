@@ -20,6 +20,10 @@ export function SettingsScreen() {
             onToggle={() => setThemeMode(daylight ? 'dark' : 'daylight')}
           />
           <ListRow
+            title="Tuỳ chọn hiển thị"
+            onPress={() => push({ name: 'displaySettings' })}
+          />
+          <ListRow
             title="Máy chủ đối chiếu"
             subtitle={tier2ServerUrl || 'Chưa dùng, app nhận diện ngay trên máy'}
             onPress={() => push({ name: 'serverSettings' })}

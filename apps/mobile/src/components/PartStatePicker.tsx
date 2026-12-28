@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   CURATED_ENTRY_PART_STATE_TAGS,
   type CatalogEntry,
@@ -7,8 +7,8 @@ import {
   type PartType,
 } from '@app-sinhton/core';
 import { useAppStore } from '../state/app-store';
-import { PART_LABELS_VI, SPACE, STATE_LABELS_VI } from '../theme/outdoor-theme';
-import { Caption, Chip, ListGroup, ListRow, SectionTitle } from './ui';
+import { PART_LABELS_VI, SPACE, STATE_LABELS_VI, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
+import { Caption, Chip, Icon, ListGroup, ListRow, SectionTitle, usePalette } from './ui';
 
 const ALL_PARTS: PartType[] = [
   'leaf',
@@ -43,8 +43,34 @@ interface PartStatePickerProps {
   onChange: (next: PartState) => void;
 }
 
+function choiceLabel({ part, state }: PartState) {
+  return `${PART_LABELS_VI[part]}, ${STATE_LABELS_VI[state]?.toLowerCase()}`;
+}
+
+export function PartStatePicker(props: PartStatePickerProps) {
+  const palette = usePalette();
+  const [editing, setEditing] = useState(false);
+  const label = choiceLabel(props.value);
+  return (
+    <View style={styles.wrap}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: editing }}
+        accessibilityLabel={`${label}. ${editing ? 'Thu gọn' : 'Đổi bộ phận hoặc trạng thái'}`}
+        onPress={() => setEditing((open) => !open)}
+        style={({ pressed }) => [styles.choice, pressed && { backgroundColor: palette.surfaceAlt }]}
+      >
+        <Text style={[TYPE.bodyStrong, styles.label, { color: palette.text }]}>{label}</Text>
+        <Text style={[TYPE.action, { color: palette.accent }]}>{editing ? 'Xong' : 'Đổi'}</Text>
+        <Icon name={editing ? 'chevron-up' : 'chevron-down'} color={palette.accent} />
+      </Pressable>
+      {editing && <PartStateOptions {...props} />}
+    </View>
+  );
+}
+
 /** Suggested (part, state) pairs first; the full lists stay one tap away. */
-export function PartStatePicker({ entry, value, states, onChange }: PartStatePickerProps) {
+function PartStateOptions({ entry, value, states, onChange }: PartStatePickerProps) {
   const { tagLabelsById } = useAppStore();
   const suggestions = useMemo(() => {
     const byPair = new Map<string, PartState & { tags: string[] }>();
@@ -69,7 +95,7 @@ export function PartStatePicker({ entry, value, states, onChange }: PartStatePic
         {suggestions.map((s) => (
           <ListRow
             key={`${s.part}_${s.state}`}
-            title={`${PART_LABELS_VI[s.part]}, ${STATE_LABELS_VI[s.state]?.toLowerCase()}`}
+            title={choiceLabel(s)}
             subtitle={s.tags.join(', ')}
             selected={s.part === value.part && s.state === value.state}
             onPress={() => onChange({ part: s.part, state: s.state })}
@@ -111,5 +137,7 @@ export function PartStatePicker({ entry, value, states, onChange }: PartStatePic
 
 const styles = StyleSheet.create({
   wrap: { gap: SPACE.sm },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: TOUCH_TARGET_MIN },
+  label: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

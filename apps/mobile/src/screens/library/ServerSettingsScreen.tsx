@@ -5,6 +5,7 @@ import {
   Banner,
   Body,
   Button,
+  Disclosure,
   ListGroup,
   SwitchRow,
   Screen,
@@ -68,13 +69,7 @@ export function ServerSettingsScreen() {
       }
     >
       <ScrollView contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">
-        <Body muted>
-          Không bắt buộc. App đã nhận diện offline trên máy; máy chủ giúp đối chiếu kỹ hơn.
-        </Body>
-        <Body muted>
-          Trên máy tính cùng Wi-Fi, bấm đúp start-lan-server.bat rồi nhập địa chỉ IP mà cửa sổ máy
-          chủ in ra. App tự thêm http:// và cổng 8765. Để trống rồi lưu nếu muốn tắt.
-        </Body>
+        <Body>Địa chỉ máy chủ</Body>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -109,6 +104,17 @@ export function ServerSettingsScreen() {
             onToggle={() => setTier2AutoVerifyOnFreeze(!tier2AutoVerifyOnFreeze)}
           />
         </ListGroup>
+        <Disclosure title="Cách kết nối máy chủ">
+          <Body>
+            Ứng dụng có thể nhận diện ngay trên máy khi không có mạng. Bạn có thể kết nối thêm
+            máy chủ để đối chiếu kết quả.
+          </Body>
+          <Body>
+            Trên máy tính cùng mạng Wi-Fi, bấm đúp vào start-lan-server.bat. Nhập địa chỉ IP
+            hiện trong cửa sổ máy chủ. Ứng dụng tự thêm http:// và cổng 8765.
+          </Body>
+          <Body>Để tắt máy chủ, xoá địa chỉ rồi bấm lưu.</Body>
+        </Disclosure>
       </ScrollView>
     </Screen>
   );

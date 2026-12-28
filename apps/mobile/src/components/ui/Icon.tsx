@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React, { createContext, useContext } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { ICON_SIZE, RADIUS, TOUCH_TARGET_MIN, TYPE } from '../../theme/outdoor-theme';
+import { ICON_SIZE, RADIUS, SAFETY_BADGE_VI, TOUCH_TARGET_MIN, TYPE } from '../../theme/outdoor-theme';
 import { usePalette } from '../../theme/use-palette';
 
 export type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -11,12 +11,20 @@ export const loadIconFont = async () => MaterialCommunityIcons.loadFont();
 // Keep icon-only controls usable even if the font fails to load.
 const fallback: Partial<Record<IconName, string>> = {
   'arrow-left': '←',
+  'chevron-down': '⌄',
+  'chevron-up': '⌃',
+  'filter-variant': 'Lọc',
   'cog-outline': '⚙',
   magnify: 'Tìm',
   close: '×',
   'information-outline': 'ⓘ',
   check: '✓',
   alert: '▲',
+  'close-octagon': SAFETY_BADGE_VI.toxic.symbol,
+  cancel: SAFETY_BADGE_VI.prohibited_fungi.symbol,
+  leaf: SAFETY_BADGE_VI.protected.symbol,
+  'shield-check': SAFETY_BADGE_VI.safe_whitelist.symbol,
+  wrench: SAFETY_BADGE_VI.craft_only.symbol,
 };
 
 export function Icon({ name, color, size = ICON_SIZE.normal }: {

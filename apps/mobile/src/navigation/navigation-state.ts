@@ -13,6 +13,7 @@ export type Route =
   | { name: 'guides' }
   | { name: 'guideDetail'; guideId: string }
   | { name: 'settings' }
+  | { name: 'displaySettings' }
   | { name: 'serverSettings' }
   | { name: 'about' }
   | { name: 'demo' }

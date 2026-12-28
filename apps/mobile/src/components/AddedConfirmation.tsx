@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView } from 'react-native';
 import { useNavigation } from '../navigation/navigation';
-import { Banner, Button, Screen, contentStyle } from './ui';
+import { Body, Button, Screen, contentStyle } from './ui';
 
 /** Shown in place of the add form after a material was stored. */
 export function AddedConfirmation({
@@ -26,7 +26,7 @@ export function AddedConfirmation({
       }
     >
       <ScrollView contentContainerStyle={contentStyle}>
-        <Banner tone="neutral" title="✓ Đã lưu" lines={[message]} />
+        <Body>Đã lưu {message}</Body>
       </ScrollView>
     </Screen>
   );

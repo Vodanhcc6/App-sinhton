@@ -35,7 +35,7 @@ export function EmergencyButton() {
         accessibilityLabel={`Gọi khẩn cấp ${EMERGENCY_NUMBER}`}
         style={[styles.button, { backgroundColor: palette.emergencyBg }]}
       >
-        <Text style={[styles.number, { color: palette.emergencyText }]} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.number, { color: palette.emergencyText }]}>
           {EMERGENCY_NUMBER}
         </Text>
       </Pressable>

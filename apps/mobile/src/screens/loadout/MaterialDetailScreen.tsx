@@ -8,7 +8,7 @@ import {
   Body,
   Button,
   Caption,
-  Card,
+  Disclosure,
   EmptyState,
   ListGroup,
   ListRow,
@@ -51,21 +51,9 @@ export function MaterialDetailScreen({ localId }: { localId: string }) {
             <HazardBanners kinds={entryHazards(entry)} entry={entry} />
             <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
             <LookalikeList entry={entry} />
-            <Card>
-              <Body>
-                {PART_LABELS_VI[item.part] ?? item.part}, {STATE_LABELS_VI[item.state]?.toLowerCase()}
-              </Body>
-              <Caption>
-                {item.source === 'scanner'
-                  ? `Quét camera (${Math.round((item.confidence ?? 0) * 100)}%)`
-                  : 'Thêm thủ công'} ·{' '}
-                {item.confirmedChecklist
-                  ? 'Đã qua 3 bước xác minh'
-                  : needsWhitelistChecklist(entry)
-                    ? 'Chưa qua 3 bước xác minh'
-                    : 'Không yêu cầu xác minh 3 bước'}
-              </Caption>
-            </Card>
+            <Body>
+              {PART_LABELS_VI[item.part] ?? item.part}, {STATE_LABELS_VI[item.state]?.toLowerCase()}
+            </Body>
             {canAddManually(entry) && (
               item.state === 'fresh' || item.state === 'dry' ? (
                 <SegmentedControl
@@ -79,6 +67,21 @@ export function MaterialDetailScreen({ localId }: { localId: string }) {
                 <Button label="Đổi sang khô" tone="secondary" onPress={() => toggleMaterialState(localId)} />
               )
             )}
+            <Banner tone="neutral" lines={[ACADEMIC_DATA_DISCLAIMER_VI]} />
+            <Disclosure title="Nguồn gốc và xác minh">
+              <Caption>
+                {item.source === 'scanner'
+                  ? `Quét bằng camera (độ tin cậy ${Math.round((item.confidence ?? 0) * 100)}%)`
+                  : 'Thêm thủ công'}
+              </Caption>
+              <Caption>
+                {item.confirmedChecklist
+                  ? 'Đã qua 3 bước xác minh'
+                  : needsWhitelistChecklist(entry)
+                    ? 'Chưa qua 3 bước xác minh'
+                    : 'Không yêu cầu xác minh 3 bước'}
+              </Caption>
+            </Disclosure>
             <ListGroup>
               <ListRow
                 title="Xem hồ sơ loài"
@@ -86,7 +89,6 @@ export function MaterialDetailScreen({ localId }: { localId: string }) {
                 onPress={() => push({ name: 'entryDetail', entryId: entry.id })}
               />
             </ListGroup>
-            <Banner tone="neutral" lines={[ACADEMIC_DATA_DISCLAIMER_VI]} />
           </>
         ) : (
           <EmptyState title="Không có hồ sơ" body="Mục này không còn trong danh mục đã duyệt." />

@@ -3,8 +3,9 @@ import { FlatList, View } from 'react-native';
 import { SURVIVAL_KNOWLEDGE_GUIDES, type CatalogEntry } from '@app-sinhton/core';
 import { SafetyBadge } from '../../components/SafetyBadge';
 import {
-  ChipRow,
   EmptyState,
+  FilterButton,
+  FilterPanel,
   ListGroup,
   ListGroupItem,
   ListRow,
@@ -16,9 +17,15 @@ import {
 import { useNavigation } from '../../navigation/navigation';
 import { entryHazards } from '../../safety/ui-gates';
 import { useAppStore } from '../../state/app-store';
-import { normalizeViSearch } from '../../theme/outdoor-theme';
+import { SPACE, normalizeViSearch } from '../../theme/outdoor-theme';
 
 type Filter = 'all' | 'whitelist' | 'craft' | 'restricted';
+
+const ENTRY_TYPES: Record<CatalogEntry['entryType'], string> = {
+  plant: 'Thực vật',
+  fungi: 'Nấm',
+  natural_material: 'Vật liệu tự nhiên',
+};
 
 function filterOf(entry: CatalogEntry): Exclude<Filter, 'all'> {
   if (entryHazards(entry).length > 0) return 'restricted';
@@ -26,10 +33,11 @@ function filterOf(entry: CatalogEntry): Exclude<Filter, 'all'> {
 }
 
 export function LibraryScreen() {
-  const { approvedEntries } = useAppStore();
+  const { approvedEntries, display } = useAppStore();
   const { push } = useNavigation();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const options = useMemo(() => {
     const count = (f: Filter) => approvedEntries.filter((e) => filterOf(e) === f).length;
@@ -65,17 +73,30 @@ export function LibraryScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={listHeaderStyle}>
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Tìm tên Việt hoặc tên khoa học"
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm }}>
+              <View style={{ flex: 1 }}>
+                <SearchField value={query} onChange={setQuery} placeholder="Tìm theo tên" />
+              </View>
+              <FilterButton
+                expanded={filterOpen}
+                active={filter !== 'all'}
+                onPress={() => setFilterOpen((open) => !open)}
+              />
+            </View>
+            <FilterPanel
+              expanded={filterOpen}
+              options={options}
+              value={filter}
+              clearValue="all"
+              onChange={(next) => {
+                setFilter(next);
+                setFilterOpen(false);
+              }}
             />
-            <ChipRow options={options} value={filter} onChange={setFilter} />
             <ListGroup>
               <ListRow
                 icon="book-open-variant"
-                title="Cẩm nang sinh tồn"
-                subtitle={`${SURVIVAL_KNOWLEDGE_GUIDES.length} bài`}
+                title={`Cẩm nang (${SURVIVAL_KNOWLEDGE_GUIDES.length} bài)`}
                 onPress={() => push({ name: 'guides' })}
               />
             </ListGroup>
@@ -91,11 +112,15 @@ export function LibraryScreen() {
           <ListGroupItem index={index} count={entries.length}>
             <ListRow
               title={item.commonNameVi}
-              subtitle={item.scientificName}
+              meta={{
+                badge: (
+                  <SafetyBadge compact safetyLabel={item.safetyLabel} isProtected={item.isProtected} />
+                ),
+                text: ENTRY_TYPES[item.entryType],
+              }}
+              subtitle={display.listDetails ? item.scientificName : undefined}
               onPress={() => push({ name: 'entryDetail', entryId: item.id })}
-            >
-              <SafetyBadge safetyLabel={item.safetyLabel} isProtected={item.isProtected} />
-            </ListRow>
+            />
           </ListGroupItem>
         )}
       />

@@ -4,9 +4,9 @@ import {
   Body,
   Button,
   Caption,
+  Disclosure,
   EmptyState,
   Icon,
-  ListGroup,
   Screen,
   SectionTitle,
   contentStyle,
@@ -27,36 +27,25 @@ interface Requirement {
   critical: boolean;
 }
 
-function Requirements({ title, items, empty }: { title: string; items: Requirement[]; empty: string }) {
+function Requirements({ title, items }: { title: string; items: Requirement[] }) {
   const palette = usePalette();
-  const missing = items.filter((item) => !item.met);
-  const held = items.filter((item) => item.met);
+  if (!items.length) return null;
   return (
     <View style={styles.section}>
-      <SectionTitle>{title} · Có {held.length}/{items.length}</SectionTitle>
-      {!items.length && <Body muted>{empty}</Body>}
-      <ListGroup>
-        {[...missing, ...held].map(({ id, name, hint, met, critical }) => {
-          const color = met ? palette.accent : critical ? palette.dangerText : palette.text;
-          return (
-            <View key={id} style={styles.req}>
-              <View style={styles.reqText}>
-                <Text style={[TYPE.bodyStrong, { color: palette.text }]}>{name}</Text>
-                {hint ? <Caption>{hint}</Caption> : null}
-                {critical && (
-                  <Text style={[TYPE.bodyStrong, { color: palette.cautionText }]}>
-                    <Icon name="alert" size={ICON_SIZE.small} color={palette.cautionText} /> Thiết yếu an toàn
-                  </Text>
-                )}
-              </View>
-              <View style={styles.status}>
-                <Icon name={met ? 'check' : 'close'} size={ICON_SIZE.small} color={color} />
-                <Text style={[TYPE.bodyStrong, { color }]}>{met ? 'Có' : 'Thiếu'}</Text>
-              </View>
-            </View>
-          );
-        })}
-      </ListGroup>
+      <SectionTitle>{title} ({items.length})</SectionTitle>
+      {items.map(({ id, name, hint, met, critical }) => (
+        <View key={id} style={styles.req}>
+          <Text style={[TYPE.bodyStrong, { color: critical && !met ? palette.dangerText : palette.text }]}>
+            {name}
+          </Text>
+          {critical && (
+            <Text style={[TYPE.bodyStrong, { color: palette.cautionText }]}>
+              <Icon name="alert" size={ICON_SIZE.small} color={palette.cautionText} /> Thiết yếu an toàn
+            </Text>
+          )}
+          {hint ? <Caption>{hint}</Caption> : null}
+        </View>
+      ))}
     </View>
   );
 }
@@ -78,9 +67,28 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
   const { recipe } = match;
   const high = recipe.riskLevel === 'high';
   const riskColor = high ? palette.cautionText : palette.textMuted;
+  const gear = recipe.requiredGear.map((req) => ({
+    id: req.gearId,
+    name: GEAR_NAME_BY_ID.get(req.gearId) ?? req.gearId,
+    hint: req.noteVi,
+    met: heldGearIds.includes(req.gearId),
+    critical: req.isSafetyCritical,
+  }));
+  const materials = recipe.requiredTags.map((req) => ({
+    id: req.tagId,
+    name: tagLabelsById.get(req.tagId) ?? req.tagId,
+    hint: req.quantityHintVi ? `Định lượng: ${req.quantityHintVi}` : undefined,
+    met: match.matchedTagIds.includes(req.tagId),
+    critical: req.isSafetyCritical,
+  }));
+  const missingGear = gear.filter((item) => !item.met);
+  const missingMaterials = materials.filter((item) => !item.met);
+  const heldGear = gear.filter((item) => item.met);
+  const heldMaterials = materials.filter((item) => item.met);
+  const heldCount = heldGear.length + heldMaterials.length;
   return (
     <Screen
-      title={recipe.titleVi}
+      title="Công thức"
       back
       footer={
         <Button
@@ -91,6 +99,7 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
       }
     >
       <ScrollView contentContainerStyle={contentStyle}>
+        <SectionTitle>{recipe.titleVi}</SectionTitle>
         <View style={styles.meta}>
           <View style={styles.status}>
             <Icon name="clock-outline" size={ICON_SIZE.small} color={palette.textMuted} />
@@ -109,33 +118,28 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
         </View>
         <RecipeWarnings recipe={recipe} />
         <Body>{recipe.summaryVi}</Body>
-        <Requirements
-          title="Dụng cụ"
-          empty="Không yêu cầu dụng cụ cố định."
-          items={recipe.requiredGear.map((req) => ({
-            id: req.gearId,
-            name: GEAR_NAME_BY_ID.get(req.gearId) ?? req.gearId,
-            hint: req.noteVi,
-            met: heldGearIds.includes(req.gearId),
-            critical: req.isSafetyCritical,
-          }))}
-        />
-        <Requirements
-          title="Nguyên liệu"
-          empty="Không yêu cầu nguyên liệu tự nhiên."
-          items={recipe.requiredTags.map((req) => ({
-            id: req.tagId,
-            name: tagLabelsById.get(req.tagId) ?? req.tagId,
-            hint: req.quantityHintVi ? `Định lượng: ${req.quantityHintVi}` : undefined,
-            met: match.matchedTagIds.includes(req.tagId),
-            critical: req.isSafetyCritical,
-          }))}
-        />
-        <Caption>
-          {recipe.category === 'food_spice' ? 'Ẩm thực whitelist' : 'Chế tạo thực địa'} ·{' '}
-          Kiểm duyệt: {REVIEW_LEVEL_LABELS_VI[recipe.reviewLevel]}. Nguồn ({recipe.sources.length}):{' '}
-          {recipe.sources.map((s) => s.title).join('; ')}
-        </Caption>
+        {missingGear.length === 0 && missingMaterials.length === 0 && (
+          <SectionTitle>Đủ đồ</SectionTitle>
+        )}
+        <Requirements title="Dụng cụ còn thiếu" items={missingGear} />
+        <Requirements title="Nguyên liệu còn thiếu" items={missingMaterials} />
+        {!gear.length && <Body muted>Không yêu cầu dụng cụ cố định.</Body>}
+        {!materials.length && <Body muted>Không yêu cầu nguyên liệu tự nhiên.</Body>}
+        {heldCount > 0 && (
+          <Disclosure title={`Đã có (${heldCount})`}>
+            <Requirements title="Dụng cụ" items={heldGear} />
+            <Requirements title="Nguyên liệu" items={heldMaterials} />
+          </Disclosure>
+        )}
+        <Disclosure title={`Nguồn (${recipe.sources.length})`}>
+          <Caption>
+            {recipe.category === 'food_spice' ? 'Ẩm thực trong danh sách cho phép' : 'Chế tạo thực địa'} ·{' '}
+            {REVIEW_LEVEL_LABELS_VI[recipe.reviewLevel]}
+          </Caption>
+          {recipe.sources.map((source, index) => (
+            <Caption key={index}>{source.title}</Caption>
+          ))}
+        </Disclosure>
       </ScrollView>
     </Screen>
   );
@@ -143,8 +147,7 @@ export function RecipeDetailScreen({ recipeId }: { recipeId: string }) {
 
 const styles = StyleSheet.create({
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
-  section: { gap: SPACE.sm },
-  req: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, padding: SPACE.md },
-  reqText: { flex: 1, gap: SPACE.xs },
+  section: { gap: SPACE.md },
+  req: { gap: SPACE.xs },
   status: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs },
 });

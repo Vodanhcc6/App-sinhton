@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import {
   ALL_CURATED_RECIPES,
   EMERGENCY_NUMBER,
@@ -9,18 +9,22 @@ import {
   Banner,
   Body,
   Caption,
-  Card,
+  Disclosure,
   EmptyState,
+  Icon,
   ListGroup,
   ListRow,
   Screen,
   SectionTitle,
   contentStyle,
+  usePalette,
 } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
+import { SPACE, TOUCH_TARGET_CRITICAL, TYPE } from '../../theme/outdoor-theme';
 
 export function GuidesScreen() {
   const { push } = useNavigation();
+  const palette = usePalette();
   return (
     <Screen title="Cẩm nang sinh tồn" back>
       <ScrollView contentContainerStyle={contentStyle}>
@@ -33,12 +37,18 @@ export function GuidesScreen() {
         />
         <ListGroup>
           {SURVIVAL_KNOWLEDGE_GUIDES.map((guide) => (
-            <ListRow
+            <Pressable
               key={guide.id}
-              title={guide.titleVi}
-              subtitle={`${guide.keyPrinciplesVi.length} nguyên tắc, ${guide.fieldWarningsVi.length} cảnh báo`}
+              accessibilityRole="button"
+              accessibilityLabel={guide.titleVi}
               onPress={() => push({ name: 'guideDetail', guideId: guide.id })}
-            />
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: palette.surfaceAlt }]}
+            >
+              <Text numberOfLines={1} style={[TYPE.bodyStrong, styles.title, { color: palette.text }]}>
+                {guide.titleVi}
+              </Text>
+              <Icon name="chevron-right" color={palette.textMuted} />
+            </Pressable>
           ))}
         </ListGroup>
       </ScrollView>
@@ -58,35 +68,56 @@ export function GuideDetailScreen({ guideId }: { guideId: string }) {
   }
   const recipes = ALL_CURATED_RECIPES.filter((r) => guide.relatedRecipeIds.includes(r.id));
   return (
-    <Screen title={guide.titleVi} back>
+    <Screen title="Cẩm nang" back>
       <ScrollView contentContainerStyle={contentStyle}>
+        <SectionTitle>{guide.titleVi}</SectionTitle>
         <Body>{guide.summaryVi}</Body>
         {guide.fieldWarningsVi.length > 0 ? (
-          <Banner tone="danger" title="▲ Cảnh báo thực địa" lines={guide.fieldWarningsVi} />
+          <Banner
+            tone="danger"
+            title={`Cảnh báo thực địa (${guide.fieldWarningsVi.length})`}
+            titleIcon="alert"
+            lines={guide.fieldWarningsVi}
+          />
         ) : null}
-        <Card>
-          <SectionTitle>Nguyên tắc chính</SectionTitle>
-          {guide.keyPrinciplesVi.map((p, i) => (
-            <Body key={i}>
-              {i + 1}. {p}
-            </Body>
+        <SectionTitle>Nguyên tắc chính ({guide.keyPrinciplesVi.length})</SectionTitle>
+        {guide.keyPrinciplesVi.map((p, i) => (
+          <Body key={i}>
+            {i + 1}. {p}
+          </Body>
+        ))}
+        {recipes.length > 0 && (
+          <Disclosure title={`Công thức liên quan (${recipes.length})`}>
+            <ListGroup>
+              {recipes.map((r) => (
+                <ListRow
+                  key={r.id}
+                  title={r.titleVi}
+                  subtitle={`${r.estimatedMinutes} phút`}
+                  onPress={() => push({ name: 'recipeDetail', recipeId: r.id })}
+                />
+              ))}
+            </ListGroup>
+          </Disclosure>
+        )}
+        <Disclosure title={`Nguồn (${guide.sources.length})`}>
+          {guide.sources.map((source, index) => (
+            <Caption key={index}>{source.title}</Caption>
           ))}
-        </Card>
-        {recipes.length > 0 ? <SectionTitle>Công thức liên quan</SectionTitle> : null}
-        <ListGroup>
-          {recipes.map((r) => (
-            <ListRow
-              key={r.id}
-              title={r.titleVi}
-              subtitle={`${r.estimatedMinutes} phút`}
-              onPress={() => push({ name: 'recipeDetail', recipeId: r.id })}
-            />
-          ))}
-        </ListGroup>
-        <Caption>
-          Nguồn ({guide.sources.length}): {guide.sources.map((s) => s.title).join('; ')}
-        </Caption>
+        </Disclosure>
       </ScrollView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    minHeight: TOUCH_TARGET_CRITICAL,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
+  },
+  title: { flex: 1 },
+});

@@ -5,6 +5,7 @@ export {
   Screen,
   SectionTitle,
   contentStyle,
+  groupStyle,
   listContentStyle,
   listHeaderStyle,
 } from './layout';
@@ -22,3 +23,5 @@ export {
 } from './controls';
 export { Banner, EmptyState, toneColors, type BannerTone } from './feedback';
 export { EmergencyButton } from './EmergencyButton';
+export { Disclosure } from './Disclosure';
+export { FilterButton, FilterPanel } from './filters';

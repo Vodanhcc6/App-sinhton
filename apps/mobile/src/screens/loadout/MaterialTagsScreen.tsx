@@ -1,14 +1,14 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { resolveActiveTags } from '@app-sinhton/core';
-import { Body, EmptyState, ListGroup, Screen, contentStyle, usePalette } from '../../components/ui';
+import { Body, EmptyState, Icon, ListGroup, Screen, contentStyle, usePalette } from '../../components/ui';
 import { STATIC_CATALOG_REFS, useAppStore } from '../../state/app-store';
-import { SPACE, TYPE } from '../../theme/outdoor-theme';
+import { ICON_SIZE, SPACE, TYPE } from '../../theme/outdoor-theme';
 
 /** What the materials in the bag can be used for. */
 export function MaterialTagsScreen() {
   const palette = usePalette();
-  const { foundMaterials, entriesById, tagLabelsById } = useAppStore();
+  const { foundMaterials, entriesById, tagLabelsById, display } = useAppStore();
   const { craft, edible } = useMemo(() => {
     const resolved = resolveActiveTags(
       foundMaterials,
@@ -34,7 +34,9 @@ export function MaterialTagsScreen() {
           />
         ) : (
           <>
-            <Body muted>Công thức được gợi ý dựa trên {craft.length} công dụng này.</Body>
+            {display.listDetails && (
+              <Body muted>Công thức được gợi ý dựa trên {craft.length} công dụng này.</Body>
+            )}
             <ListGroup>
               {craft.map((tagId) => {
                 const caution = edible.has(tagId);
@@ -48,7 +50,9 @@ export function MaterialTagsScreen() {
                       {tagLabelsById.get(tagId) ?? tagId}
                     </Text>
                     {caution && (
-                      <Text style={[TYPE.body, { color }]}>Gia vị whitelist - cần xác minh</Text>
+                      <Text style={[TYPE.body, { color }]}>
+                        <Icon name="alert" size={ICON_SIZE.small} color={color} /> Gia vị whitelist - cần xác minh
+                      </Text>
                     )}
                   </View>
                 );

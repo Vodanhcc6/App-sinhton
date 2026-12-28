@@ -25,6 +25,17 @@ test('push and pop work on the active tab only', () => {
   assert.deepEqual(names(navigationReducer(s, { type: 'pop' })), ['settings']);
 });
 
+test('display preferences open once and return to settings on back', () => {
+  const state = run(
+    { type: 'switchTab', tab: 'dict' },
+    { type: 'push', route: { name: 'settings' } },
+    { type: 'push', route: { name: 'displaySettings' } },
+    { type: 'push', route: { name: 'displaySettings' } },
+  );
+  assert.deepEqual(names(state), ['settings', 'displaySettings']);
+  assert.deepEqual(names(navigationReducer(state, hardwareBackAction(state)!)), ['settings']);
+});
+
 test('a double tap does not push the same route twice, but another entry does push', () => {
   const s = run(
     { type: 'push', route: { name: 'entryDetail', entryId: 'a' } },

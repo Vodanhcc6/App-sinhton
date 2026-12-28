@@ -1,11 +1,13 @@
 import React, { useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { SafetyLabel } from '@app-sinhton/core';
-import { ICON_SIZE, RADIUS, SAFETY_BADGE_VI, SPACE, STROKE, TYPE } from '../theme/outdoor-theme';
+import {
+  ICON_SIZE, RADIUS, SAFETY_BADGE_VI, SAFETY_SHORT_VI, SPACE, STROKE, TYPE,
+} from '../theme/outdoor-theme';
 import { Icon, toneColors, usePalette, type BannerTone, type IconName } from './ui';
 import { IconFontReady } from './ui/Icon';
 
-const ICON: Record<SafetyLabel | 'protected', IconName> = {
+export const SAFETY_ICON: Record<SafetyLabel | 'protected', IconName> = {
   safe_whitelist: 'shield-check',
   craft_only: 'wrench',
   caution_lookalike: 'alert',
@@ -26,10 +28,11 @@ const TONE: Record<SafetyLabel | 'protected', BannerTone> = {
 interface SafetyBadgeProps {
   safetyLabel: SafetyLabel;
   isProtected?: boolean;
+  compact?: boolean;
 }
 
 /** Triple-coded safety label: colour + geometric symbol + uppercase text. */
-export function SafetyBadge({ safetyLabel, isProtected = false }: SafetyBadgeProps) {
+export function SafetyBadge({ safetyLabel, isProtected = false, compact = false }: SafetyBadgeProps) {
   const palette = usePalette();
   const kind = isProtected ? 'protected' : safetyLabel;
   const colors = toneColors(palette, TONE[kind]);
@@ -42,11 +45,13 @@ export function SafetyBadge({ safetyLabel, isProtected = false }: SafetyBadgePro
       style={[styles.badge, { backgroundColor: colors.bg, borderColor: colors.border }]}
     >
       {fontReady ? (
-        <Icon name={ICON[kind]} color={colors.text} size={ICON_SIZE.small} />
+        <Icon name={SAFETY_ICON[kind]} color={colors.text} size={ICON_SIZE.small} />
       ) : (
         <Text aria-hidden style={[TYPE.bodyStrong, { color: colors.text }]}>{symbol}</Text>
       )}
-      <Text style={[TYPE.badge, styles.text, { color: colors.text }]}>{label}</Text>
+      <Text style={[TYPE.badge, styles.text, { color: colors.text }]}>
+        {compact ? SAFETY_SHORT_VI[kind] : label}
+      </Text>
     </View>
   );
 }

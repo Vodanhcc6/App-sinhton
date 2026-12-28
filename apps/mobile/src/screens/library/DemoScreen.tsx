@@ -4,6 +4,7 @@ import {
   Banner,
   Body,
   Button,
+  Disclosure,
   ListGroup,
   ListRow,
   Screen,
@@ -59,17 +60,18 @@ export function DemoScreen() {
             />
           ))}
         </ListGroup>
-        <SectionTitle>Kết quả quét mẫu</SectionTitle>
-        <Body muted>Xem thử màn kết quả mà không cần mẫu vật thật.</Body>
-        <ListGroup>
-          {DEMO_SAMPLE_SCENARIOS.map((sample) => (
-            <ListRow
-              key={sample.id}
-              title={sample.labelVi}
-              onPress={() => openCapture(captureFromSample(sample), false)}
-            />
-          ))}
-        </ListGroup>
+        <Disclosure title={`Kết quả quét mẫu (${DEMO_SAMPLE_SCENARIOS.length})`}>
+          <Body muted>Xem thử kết quả mà không cần mẫu vật thật.</Body>
+          <ListGroup>
+            {DEMO_SAMPLE_SCENARIOS.map((sample) => (
+              <ListRow
+                key={sample.id}
+                title={sample.labelVi}
+                onPress={() => openCapture(captureFromSample(sample), false)}
+              />
+            ))}
+          </ListGroup>
+        </Disclosure>
       </ScrollView>
     </Screen>
   );

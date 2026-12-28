@@ -12,6 +12,7 @@ import type {
   RiskLevel,
   SafetyLabel,
 } from '@app-sinhton/core';
+import type { HazardKind } from '../safety/ui-gates';
 
 export type ThemeMode = 'dark' | 'daylight';
 
@@ -128,34 +129,35 @@ export const ERROR_BOUNDARY = {
 
 // Fixed contrast over camera frames and captured photos, independent of the app's surface theme.
 export const SCAN_OVERLAY = {
-  black: '#000000',
-  white: '#FFFFFF',
-  scrim: 'rgba(0,0,0,0.82)',
-  pressed: '#334155',
-  accent: '#86EFAC',
-  onAccent: '#052E16',
-  caution: '#FCD34D',
-  hazard: '#991B1B',
-  hazardBorder: '#F87171',
-  error: '#FCA5A5',
-  muted: '#CBD5E1',
-  hint: '#E2E8F0',
-  outline: '#94A3B8',
+  black: DARK_PALETTE.bg,
+  white: DAYLIGHT_PALETTE.bg,
+  accent: DARK_PALETTE.accent,
+  hazard: DAYLIGHT_PALETTE.dangerBorder,
+  control: '#FFFFFF',
+  onControl: '#000000',
+  pressed: '#333333',
+  hazardCard: {
+    toxic: { bg: '#991B1B', text: DAYLIGHT_PALETTE.bg },
+    fungi: { bg: '#4C1D95', text: DAYLIGHT_PALETTE.bg },
+    protected: { bg: '#0F3D3E', text: DAYLIGHT_PALETTE.bg },
+  },
+  tape: { dark: '#000000', light: '#FACC15' },
   sweepTrack: 'rgba(255,255,255,0.22)',
   ringBase: 'rgba(255,255,255,0.28)',
   marker: {
-    hazard: { ring: '#F87171', bg: 'rgba(69,10,10,0.95)', text: '#FFFFFF' },
-    unknown: { ring: '#94A3B8', bg: 'rgba(15,23,42,0.9)', text: '#E2E8F0' },
-    loading: { ring: '#FBBF24', bg: 'rgba(5,10,7,0.88)', text: '#FDE68A' },
-    protected: { ring: '#F472B6', bg: 'rgba(59,17,40,0.94)', text: '#FBCFE8' },
-    whitelist: { ring: '#34D399', bg: 'rgba(6,50,34,0.94)', text: '#ECFDF5' },
-    lookalike: { ring: '#FBBF24', bg: 'rgba(59,40,5,0.94)', text: '#FEF3C7' },
-    craft: { ring: '#38BDF8', bg: 'rgba(12,43,59,0.94)', text: '#E0F2FE' },
+    loading: { ring: DAYLIGHT_PALETTE.bg, bg: DARK_PALETTE.bg, text: DAYLIGHT_PALETTE.bg },
+    unknown: { ring: DARK_PALETTE.borderStrong, bg: DARK_PALETTE.surfaceAlt, text: DARK_PALETTE.text },
+    safe_whitelist: { ring: DARK_PALETTE.safeBorder, bg: DARK_PALETTE.safeBg, text: DARK_PALETTE.safeText },
+    craft_only: { ring: DARK_PALETTE.craftBorder, bg: DARK_PALETTE.craftBg, text: DARK_PALETTE.craftText },
+    caution_lookalike: { ring: DARK_PALETTE.cautionBorder, bg: DARK_PALETTE.cautionBg, text: DARK_PALETTE.cautionText },
+    toxic: { ring: DARK_PALETTE.dangerBorder, bg: DARK_PALETTE.dangerBg, text: DARK_PALETTE.dangerText },
+    prohibited_fungi: { ring: DARK_PALETTE.fungiBorder, bg: DARK_PALETTE.fungiBg, text: DARK_PALETTE.fungiText },
+    protected: { ring: DARK_PALETTE.protectedBorder, bg: DARK_PALETTE.protectedBg, text: DARK_PALETTE.protectedText },
   },
 } as const;
 
 export const SCAN_SIZE = {
-  ring: 56, core: 44, dot: 10, card: 184, flipAt: 170,
+  ring: 56, core: 44, card: 224, flipAt: 170, tape: 10,
   sweep: 96, shutter: 80, shutterCore: 62, pin: 32, previewMaxHeight: 280,
 } as const;
 
@@ -199,6 +201,21 @@ export const SAFETY_BADGE_VI: Record<SafetyLabel | 'protected', { symbol: string
   toxic: { symbol: '✖', label: 'CÓ ĐỘC — TRÁNH TIẾP XÚC' },
   prohibited_fungi: { symbol: '⊘', label: 'NẤM HOANG DÃ — CHẶN TUYỆT ĐỐI' },
   protected: { symbol: '◆', label: 'BẢO TỒN — KHÔNG THU HÁI' },
+};
+
+export const SAFETY_SHORT_VI: Record<SafetyLabel | 'protected', string> = {
+  safe_whitelist: 'CẦN XÁC MINH',
+  craft_only: 'KHÔNG ĂN',
+  caution_lookalike: 'DỄ NHẦM',
+  toxic: 'CÓ ĐỘC',
+  prohibited_fungi: 'CẤM NẤM',
+  protected: 'CẤM HÁI',
+};
+
+export const SHORT_HAZARD_VI: Record<HazardKind, string> = {
+  toxic: 'CÓ ĐỘC',
+  fungi: 'CHẶN NẤM',
+  protected: 'KHÔNG THU HÁI',
 };
 
 export const RISK_LABELS_VI: Record<RiskLevel, string> = {

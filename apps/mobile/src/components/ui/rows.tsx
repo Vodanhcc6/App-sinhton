@@ -56,6 +56,8 @@ export function ListGroupItem({
 
 interface ListRowProps {
   title: string;
+  /** A compact badge and a short fact, wrapping together below the title. */
+  meta?: { badge?: React.ReactElement; text: string };
   subtitle?: string;
   icon?: IconName;
   onPress: () => void;
@@ -66,7 +68,7 @@ interface ListRowProps {
 }
 
 export function ListRow({
-  title, subtitle, icon, onPress, selected = false, busy = false, disabled = false, children,
+  title, meta, subtitle, icon, onPress, selected = false, busy = false, disabled = false, children,
 }: ListRowProps) {
   const palette = usePalette();
   return (
@@ -75,11 +77,21 @@ export function ListRow({
       accessibilityRole="button"
       disabled={disabled || busy}
       accessibilityState={{ selected, busy, disabled: disabled || busy }}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: palette.surfaceAlt }]}
+      style={({ pressed }) => [
+        styles.row,
+        styles.listRow,
+        pressed && { backgroundColor: palette.surfaceAlt },
+      ]}
     >
       {icon && <Icon name={icon} color={palette.textMuted} />}
       <View style={styles.body}>
         <Text style={[TYPE.bodyStrong, { color: palette.text }]}>{title}</Text>
+        {meta ? (
+          <View style={styles.meta}>
+            {meta.badge}
+            <Text style={[TYPE.body, styles.fact, { color: palette.textMuted }]}>{meta.text}</Text>
+          </View>
+        ) : null}
         {subtitle ? (
           <Text style={[TYPE.caption, { color: palette.textMuted }]}>{subtitle}</Text>
         ) : null}
@@ -226,6 +238,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.xs,
   },
+  listRow: { minHeight: TOUCH_TARGET_CRITICAL, paddingVertical: SPACE.sm },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm },
+  fact: { maxWidth: '100%' },
   body: { flex: 1, gap: SPACE.xs },
   label: { flex: 1 },
   check: {

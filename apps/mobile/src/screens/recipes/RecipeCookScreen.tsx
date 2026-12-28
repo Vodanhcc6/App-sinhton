@@ -85,8 +85,10 @@ function CookSession({ recipe }: { recipe: Recipe }) {
     const count = recipe.safetyChecklistVi.length;
     content = (
       <>
-        <SectionTitle>Trước khi làm</SectionTitle>
-        <Body>{recipe.titleVi}</Body>
+        <View style={styles.heading}>
+          <SectionTitle>Trước khi làm</SectionTitle>
+          <Body>{recipe.titleVi}</Body>
+        </View>
         <RecipeWarnings recipe={recipe} />
         {page.gated && (
           <SafetyChecklist
@@ -198,8 +200,9 @@ function CookSession({ recipe }: { recipe: Recipe }) {
 }
 
 const styles = StyleSheet.create({
+  heading: { gap: SPACE.xs },
   row: { flexDirection: 'row', gap: SPACE.sm, alignItems: 'center' },
   grow: { flex: 1 },
-  progress: { flexDirection: 'row', gap: SPACE.xs },
+  progress: { flexDirection: 'row', gap: SPACE.xs, marginTop: -SPACE.sm },
   segment: { flex: 1, height: SPACE.sm, borderRadius: RADIUS.pill },
 });

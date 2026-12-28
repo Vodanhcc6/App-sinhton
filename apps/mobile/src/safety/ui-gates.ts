@@ -3,7 +3,7 @@
  * (no react-native imports, so the rules are unit-tested against the real curated catalog).
  */
 
-import type { CatalogEntry, Recipe, ScanResponse } from '@app-sinhton/core';
+import type { CatalogEntry, Recipe, ScanResponse, TrackedObjectState } from '@app-sinhton/core';
 
 export type HazardKind = 'fungi' | 'toxic' | 'protected';
 
@@ -64,6 +64,25 @@ export function scanHazards(
     return { kinds: ['fungi'], isCertain: true };
   }
   return { kinds, entry, isCertain };
+}
+
+/** A tracker alert remains dangerous even if its catalog entry cannot be resolved. */
+export function trackHazards(
+  track: Pick<TrackedObjectState, 'status' | 'response'>,
+  entriesById: ReadonlyMap<string, CatalogEntry>,
+): ReturnType<typeof scanHazards> {
+  if (track.status !== 'hazard_alert' && track.status !== 'locked_match') {
+    return { kinds: [], isCertain: false };
+  }
+  const hazards = scanHazards(track.response, entriesById);
+  if (
+    track.status === 'hazard_alert' &&
+    !hazards.kinds.includes('fungi') &&
+    !hazards.kinds.includes('toxic')
+  ) {
+    return { ...hazards, kinds: ['toxic', ...hazards.kinds] };
+  }
+  return hazards;
 }
 
 export function canAddFromScan(

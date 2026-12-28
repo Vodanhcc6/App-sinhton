@@ -12,6 +12,7 @@ import type { AppTabKey, Route } from './navigation/navigation-state';
 import { AboutScreen } from './screens/library/AboutScreen';
 import { AddMaterialScreen } from './screens/library/AddMaterialScreen';
 import { DemoScreen } from './screens/library/DemoScreen';
+import { DisplaySettingsScreen } from './screens/library/DisplaySettingsScreen';
 import { EntryDetailScreen } from './screens/library/EntryDetailScreen';
 import { GuideDetailScreen, GuidesScreen } from './screens/library/GuidesScreen';
 import { LibraryScreen } from './screens/library/LibraryScreen';
@@ -74,6 +75,8 @@ function PushedScreen({ route }: { route: Route }) {
       return <GuideDetailScreen guideId={route.guideId} />;
     case 'settings':
       return <SettingsScreen />;
+    case 'displaySettings':
+      return <DisplaySettingsScreen />;
     case 'serverSettings':
       return <ServerSettingsScreen />;
     case 'about':
@@ -114,7 +117,7 @@ function TabBar() {
   const fontReady = React.useContext(IconFontReady);
   const palette = usePalette();
   const { activeTab, switchTab } = useNavigation();
-  const { foundMaterials } = useAppStore();
+  const { foundMaterials, display } = useAppStore();
   const readyCount = useRecipeRanking().readyNow.length;
   const countFor: Partial<Record<AppTabKey, number>> = {
     recipes: readyCount,
@@ -139,7 +142,7 @@ function TabBar() {
           >
             <View style={[styles.tabIcon, active && fontReady ? { backgroundColor: palette.accent } : null]}>
               {fontReady && <Icon name={tab.icon} color={active ? palette.accentText : palette.textMuted} />}
-              {count > 0 ? (
+              {display.tabCounts && count > 0 ? (
                 <View
                   style={[
                     styles.count,

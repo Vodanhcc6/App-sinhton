@@ -1,16 +1,21 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { CatalogEntry, GearItem, TrackedObjectState } from '@app-sinhton/core';
-import { ICON_SIZE, RADIUS, SCAN_OVERLAY, SCAN_SIZE, SPACE, STROKE, TYPE } from '../theme/outdoor-theme';
-import { Icon } from './ui/Icon';
+import type { CatalogEntry, TrackedObjectState } from '@app-sinhton/core';
+import { gearOf, scanTitleVi } from '../features/scan-session/labels';
+import { trackHazards } from '../safety/ui-gates';
+import {
+  RADIUS, SAFETY_BADGE_VI, SAFETY_SHORT_VI, SCAN_OVERLAY, SCAN_SIZE, SHORT_HAZARD_VI,
+  SPACE, STROKE, TYPE,
+} from '../theme/outdoor-theme';
+import { SAFETY_ICON } from './SafetyBadge';
+import { Icon, IconFontReady } from './ui/Icon';
 
 interface CentroidLoadMarkerProps {
   reduceMotion: boolean;
-  track: TrackedObjectState;
+  marker: ReturnType<typeof describeTrack>;
   viewWidth: number;
   viewHeight: number;
-  entry?: CatalogEntry;
-  gear?: GearItem;
+  showLabel: boolean;
   onPress: (track: TrackedObjectState) => void;
 }
 
@@ -18,26 +23,64 @@ const { ring: RING_SIZE, card: CARD_WIDTH } = SCAN_SIZE;
 const HALF = RING_SIZE / 2;
 const BORDER = SPACE.xs;
 
-function getRingPalette(track: TrackedObjectState, entry?: CatalogEntry) {
-  const { marker } = SCAN_OVERLAY;
-  if (track.status === 'hazard_alert') return { ...marker.hazard, badge: 'NGUY HIỂM' };
-  if (track.status === 'locked_unidentified') return { ...marker.unknown, badge: 'Ngoài từ điển' };
-  if (track.status === 'loading') return { ...marker.loading, badge: 'Đang khóa…' };
-  if (entry?.isProtected) return { ...marker.protected, badge: 'Sách Đỏ' };
-  if (entry?.safetyLabel === 'safe_whitelist') return { ...marker.whitelist, badge: 'Whitelist' };
-  if (entry?.safetyLabel === 'caution_lookalike') return { ...marker.lookalike, badge: 'Dễ nhầm' };
-  return { ...marker.craft, badge: 'Chế tạo / Đồ' };
+type MarkerState = keyof typeof SCAN_OVERLAY.marker;
+
+/** Resolve the tracker once so chips, rings and warnings always describe the same object. */
+export function describeTrack(track: TrackedObjectState, entriesById: ReadonlyMap<string, CatalogEntry>) {
+  const hazards = trackHazards(track, entriesById);
+  const kind = hazards.kinds[0];
+  const entry = hazards.entry;
+  const fallback = scanTitleVi(track.response, entriesById);
+  const name = track.response.resolution === 'blocked_fungi'
+    ? fallback
+    : entry?.commonNameVi.trim() || gearOf(track.response)?.nameVi;
+  let title = name || fallback;
+  let state: MarkerState;
+  let label: string;
+  let shortLabel = '';
+  if (kind) {
+    state = kind === 'fungi' ? 'prohibited_fungi' : kind;
+    label = SHORT_HAZARD_VI[kind];
+  } else if (track.status === 'loading') {
+    state = 'loading';
+    title = `Đang nhận diện ${Math.round(track.progress * 100)}%`;
+    label = '';
+  } else if (track.status === 'locked_unidentified') {
+    state = 'unknown';
+    label = 'Chạm để xem ảnh';
+  } else {
+    state = entry?.safetyLabel ?? 'craft_only';
+    label = entry ? SAFETY_BADGE_VI[state].label : 'Đồ dùng / vật liệu';
+    if (entry) shortLabel = SAFETY_SHORT_VI[state];
+  }
+  return {
+    track, hazards, state, colors: SCAN_OVERLAY.marker[state], title, name, label, shortLabel,
+    accessibilityLabel: [title, label].filter(Boolean).join('. '),
+  };
+}
+
+export function TrackIcon({ state, size }: { state: MarkerState; size?: number }) {
+  const color = SCAN_OVERLAY.marker[state].text;
+  const fontReady = useContext(IconFontReady);
+  if (state === 'unknown' || state === 'loading') {
+    if (!fontReady) {
+      return <Text aria-hidden style={[TYPE.action, { color }]}>{state === 'unknown' ? '?' : '…'}</Text>;
+    }
+    return <Icon name={state === 'unknown' ? 'help' : 'timer-sand'} color={color} size={size} />;
+  }
+  return <Icon name={SAFETY_ICON[state]} color={color} size={size} />;
 }
 
 export function CentroidLoadMarker({
   reduceMotion,
-  track,
+  marker,
   viewWidth,
   viewHeight,
-  entry,
-  gear,
+  showLabel,
   onPress,
 }: CentroidLoadMarkerProps) {
+  const { track, state, colors, title, label, hazards } = marker;
+  const hazardous = hazards.kinds.length > 0;
   const anim = useRef(new Animated.Value(track.progress)).current;
 
   useEffect(() => {
@@ -53,8 +96,6 @@ export function CentroidLoadMarker({
     animation.start();
     return () => animation.stop();
   }, [anim, reduceMotion, track.progress, track.isLoaded]);
-
-  const colors = getRingPalette(track, entry);
 
   // Clockwise 2-half arc math starting at 12 o'clock:
   // right arc visible borders (-45..+135 deg) rotate -135 -> +45 as progress goes 0 -> 0.5
@@ -73,16 +114,6 @@ export function CentroidLoadMarker({
   const cx = track.centroidNormX * viewWidth;
   const cy = track.centroidNormY * viewHeight;
 
-  const title =
-    track.response.resolution === 'blocked_fungi'
-      ? 'NẤM HOANG DÃ'
-      : gear
-        ? gear.nameVi
-        : entry?.commonNameVi ?? (track.status === 'locked_unidentified' ? 'Ngoài từ điển' : 'Đang nhận diện');
-  const pct = Math.round(
-    (track.isLoaded ? track.smoothedConfidence || track.progress : track.progress) * 100,
-  );
-
   // Clamp floating label card horizontally and flip below centroid near top edge
   const halfCard = CARD_WIDTH / 2;
   const minLeft = SPACE.sm - cx;
@@ -94,6 +125,7 @@ export function CentroidLoadMarker({
     <Pressable
       onPress={() => onPress(track)}
       accessibilityRole="button"
+      accessibilityLabel={marker.accessibilityLabel}
       style={[
         styles.anchor,
         {
@@ -136,14 +168,14 @@ export function CentroidLoadMarker({
       {/* Centroid core */}
       <View style={[styles.core, { backgroundColor: colors.bg, borderColor: colors.ring }]}>
         {track.isLoaded ? (
-          <View style={[styles.coreDot, { backgroundColor: colors.ring }]} />
+          <TrackIcon state={state} />
         ) : (
           <Text style={styles.loadingPct}>{Math.round(track.progress * 100)}%</Text>
         )}
       </View>
 
       {/* Floating info pill once loaded */}
-      {track.isLoaded ? (
+      {track.isLoaded && (hazardous || showLabel) ? (
         <View
           style={[
             styles.card,
@@ -156,25 +188,18 @@ export function CentroidLoadMarker({
           ]}
         >
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
+            <Text style={[styles.cardTitle, hazardous && TYPE.bodyStrong, { color: colors.text }]}>
               {title}
             </Text>
-            {track.status !== 'locked_unidentified' ? (
-              <Text style={[TYPE.overlay, { color: colors.text }]}>{pct}%</Text>
+            {!hazardous && state !== 'unknown' ? (
+              <Text style={[TYPE.overlay, { color: colors.text }]}>
+                {Math.round(track.smoothedConfidence * 100)}%
+              </Text>
             ) : null}
           </View>
-          {track.status === 'hazard_alert' ? (
-            <Text style={[TYPE.badge, { color: colors.text }]}>
-              <Icon name="alert" color={colors.text} size={ICON_SIZE.small} /> {colors.badge}
-              {'\n'}<Icon name="close-octagon" color={colors.text} size={ICON_SIZE.small} /> Chạm xem cảnh báo
-            </Text>
-          ) : (
-            <Text style={[TYPE.overlay, { color: colors.text }]}>
-              {track.status === 'locked_unidentified'
-                ? 'Chạm để xem ảnh'
-                : `${colors.badge} • ${track.source === 'tier2' ? 'LAN' : 'ONNX'}`}
-            </Text>
-          )}
+          <Text style={[hazardous ? TYPE.bodyStrong : TYPE.badge, { color: colors.text }]}>
+            {label}
+          </Text>
         </View>
       ) : null}
     </Pressable>
@@ -242,7 +267,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  coreDot: { width: SCAN_SIZE.dot, height: SCAN_SIZE.dot, borderRadius: RADIUS.pill },
   loadingPct: { ...TYPE.overlay, color: SCAN_OVERLAY.marker.loading.text },
   card: {
     position: 'absolute',

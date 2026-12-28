@@ -16,6 +16,7 @@ import {
 } from '@app-sinhton/core';
 import type { ThemeMode } from '../theme/outdoor-theme';
 import { DEMO_SCENARIOS, TRIP_PRESETS } from '../theme/outdoor-theme';
+import { DEFAULT_DISPLAY_OPTIONS, mergeDisplayOptions, type DisplayOptions } from './display-options';
 
 const STORAGE_KEY = 'app_sinhton_state_v1';
 
@@ -32,6 +33,7 @@ interface PersistedState {
   regionCode: string;
   season: Exclude<SeasonCode, 'all'>;
   themeMode: ThemeMode;
+  display: DisplayOptions;
   tier2ServerUrl: string;
   tier2AutoVerifyOnFreeze: boolean;
   /** Send ~1 frame/1.5 s to the LAN Tier-2 server while live scanning (only when reachable). */
@@ -47,6 +49,7 @@ const DEFAULT_STATE: PersistedState = {
   regionCode: 'tay_nguyen',
   season: 'dry',
   themeMode: 'dark',
+  display: DEFAULT_DISPLAY_OPTIONS,
   tier2ServerUrl: '',
   tier2AutoVerifyOnFreeze: true,
   tier2LiveAssist: true,
@@ -78,6 +81,7 @@ export interface AppStoreValue extends PersistedState {
   setSeason: (season: Exclude<SeasonCode, 'all'>) => void;
   setBlurredGrid: (grid: BlurredCoordinateGrid | null) => void;
   setThemeMode: (mode: ThemeMode) => void;
+  setDisplayOption: (key: keyof DisplayOptions, value: boolean) => void;
   setTier2ServerUrl: (url: string) => void;
   setTier2AutoVerifyOnFreeze: (enabled: boolean) => void;
   setTier2LiveAssist: (enabled: boolean) => void;
@@ -120,6 +124,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           setState({
             ...DEFAULT_STATE,
             ...parsed,
+            display: mergeDisplayOptions(parsed.display),
             heldGearIds: Array.isArray(parsed.heldGearIds)
               ? parsed.heldGearIds
               : DEFAULT_STATE.heldGearIds,
@@ -294,6 +299,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, themeMode }));
   }, []);
 
+  const setDisplayOption = useCallback((key: keyof DisplayOptions, value: boolean) => {
+    setState((prev) => ({ ...prev, display: { ...prev.display, [key]: value } }));
+  }, []);
+
   const setTier2ServerUrl = useCallback((tier2ServerUrl: string) => {
     setState((prev) => ({ ...prev, tier2ServerUrl: tier2ServerUrl.trim() }));
   }, []);
@@ -328,6 +337,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setSeason,
       setBlurredGrid,
       setThemeMode,
+      setDisplayOption,
       setTier2ServerUrl,
       setTier2AutoVerifyOnFreeze,
       setTier2LiveAssist,
@@ -350,6 +360,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setSeason,
       setBlurredGrid,
       setThemeMode,
+      setDisplayOption,
       setTier2ServerUrl,
       setTier2AutoVerifyOnFreeze,
       setTier2LiveAssist,

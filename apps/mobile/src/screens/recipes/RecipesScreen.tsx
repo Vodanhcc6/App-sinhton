@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { ALL_CURATED_RECIPES, type EvaluatedRecipe } from '@app-sinhton/core';
 import {
   Caption,
-  ChipRow,
   EmptyState,
+  FilterPanel,
   Icon,
   ListGroupItem,
   ListRow,
@@ -20,7 +20,9 @@ import { useAppStore } from '../../state/app-store';
 import { useRecipeRanking } from '../../state/use-recipe-ranking';
 import {
   ICON_SIZE,
-  RISK_LABELS_VI,
+  RADIUS,
+  SPACE,
+  STROKE,
   TYPE,
   VIETNAM_REGIONS,
   normalizeViSearch,
@@ -44,11 +46,12 @@ const CATEGORY_OPTIONS: Array<{ key: CategoryFilter; label: string }> = [
 
 export function RecipesScreen() {
   const palette = usePalette();
-  const { regionCode, season, tagLabelsById } = useAppStore();
+  const { regionCode, season, tagLabelsById, display } = useAppStore();
   const { push, switchTab } = useNavigation();
   const ranking = useRecipeRanking();
 
   const [category, setCategory] = useState<CategoryFilter>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
   const list = useRef<FlatList<EvaluatedRecipe>>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -102,12 +105,21 @@ export function RecipesScreen() {
   return (
     <Screen
       title="Gợi ý"
-      subtitle={`${regionName}, ${season === 'dry' ? 'mùa khô' : 'mùa mưa'}`}
       actions={[
         {
           icon: searching ? 'close' : 'magnify',
           label: searching ? 'Đóng tìm kiếm' : 'Tìm công thức',
           onPress: toggleSearch,
+        },
+        {
+          icon: filterOpen
+            ? 'filter-variant-remove'
+            : category === 'all' ? 'filter-variant' : 'filter-check',
+          label: filterOpen ? 'Đóng bộ lọc' : 'Lọc loại công thức',
+          onPress: () => {
+            list.current?.scrollToOffset({ offset: 0, animated: false });
+            setFilterOpen((open) => !open);
+          },
         },
       ]}
     >
@@ -122,6 +134,16 @@ export function RecipesScreen() {
             {searching && (
               <SearchField autoFocus value={query} onChange={setQuery} placeholder="Tìm công thức" />
             )}
+            <FilterPanel
+              expanded={filterOpen}
+              options={CATEGORY_OPTIONS}
+              value={category}
+              clearValue="all"
+              onChange={(next) => {
+                setCategory(next);
+                setFilterOpen(false);
+              }}
+            />
             <SegmentedControl
               options={[
                 { key: 'ready', label: `Làm ngay (${groups.ready.length})` },
@@ -131,7 +153,9 @@ export function RecipesScreen() {
               value={group}
               onChange={setChosenGroup}
             />
-            <ChipRow options={CATEGORY_OPTIONS} value={category} onChange={setCategory} />
+            {display.listDetails && (
+              <Caption>{regionName}, {season === 'dry' ? 'mùa khô' : 'mùa mưa'}</Caption>
+            )}
           </View>
         }
         ListEmptyComponent={empty}
@@ -142,23 +166,20 @@ export function RecipesScreen() {
             <ListGroupItem index={index} count={groups[group].length}>
               <ListRow
                 title={recipe.titleVi}
+                meta={{
+                  text: `${recipe.estimatedMinutes} phút`,
+                  badge: highRisk ? <HighRiskBadge /> : undefined,
+                }}
                 onPress={() => push({ name: 'recipeDetail', recipeId: recipe.id })}
               >
-                <Caption>
-                  {recipe.category === 'food_spice' ? 'Ẩm thực' : 'Chế tạo'} · {recipe.estimatedMinutes} phút ·{' '}
-                  {highRisk && <Icon name="alert" size={ICON_SIZE.small} color={palette.cautionText} />}
-                  <Text style={highRisk && [TYPE.badge, { color: palette.cautionText }]}>
-                    {highRisk ? ' ' : ''}Rủi ro {RISK_LABELS_VI[recipe.riskLevel]}
-                  </Text>
-                </Caption>
                 {group !== 'ready' && (
-                  <>
-                    <Text style={[TYPE.bodyStrong, { color: palette.text }]}>
-                      {recipeStatus(item, tagLabelsById)}
-                    </Text>
-                    {item.suggestionVi ? <Caption>{item.suggestionVi}</Caption> : null}
-                  </>
+                  <Text style={[TYPE.bodyStrong, { color: palette.text }]}>
+                    {recipeStatus(item, tagLabelsById)}
+                  </Text>
                 )}
+                {display.listDetails && item.suggestionVi ? (
+                  <Caption>{item.suggestionVi}</Caption>
+                ) : null}
               </ListRow>
             </ListGroupItem>
           );
@@ -167,3 +188,32 @@ export function RecipesScreen() {
     </Screen>
   );
 }
+
+function HighRiskBadge() {
+  const palette = usePalette();
+  return (
+    <View
+      style={[
+        styles.badge,
+        { borderColor: palette.cautionBorder, backgroundColor: palette.cautionBg },
+      ]}
+    >
+      <Icon name="alert" size={ICON_SIZE.small} color={palette.cautionText} />
+      <Text style={[TYPE.badge, styles.badgeText, { color: palette.cautionText }]}>Rủi ro cao</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    maxWidth: '100%',
+    paddingHorizontal: SPACE.sm,
+    paddingVertical: SPACE.xs,
+    borderRadius: RADIUS.sm,
+    borderWidth: STROKE.outline,
+  },
+  badgeText: { flexShrink: 1 },
+});

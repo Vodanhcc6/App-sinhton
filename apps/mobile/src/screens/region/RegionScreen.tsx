@@ -1,12 +1,16 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { FlatList, Text, View } from 'react-native';
 import { CURATED_ENTRY_PART_STATE_TAGS, CURATED_REGION_AVAILABILITY } from '@app-sinhton/core';
-import { SafetyBadge } from '../../components/SafetyBadge';
+import { SAFETY_ICON, SafetyBadge } from '../../components/SafetyBadge';
 import {
   Banner,
+  Body,
   Caption,
-  ChipRow,
+  Disclosure,
   EmptyState,
+  FilterButton,
+  FilterPanel,
+  Icon,
   ListGroup,
   ListGroupItem,
   ListRow,
@@ -14,15 +18,18 @@ import {
   SegmentedControl,
   listContentStyle,
   listHeaderStyle,
+  usePalette,
 } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
 import { canAddManually } from '../../safety/ui-gates';
 import { useAppStore } from '../../state/app-store';
-import { BIOME_LABELS_VI, VIETNAM_REGIONS } from '../../theme/outdoor-theme';
+import { BIOME_LABELS_VI, ICON_SIZE, SPACE, TYPE, VIETNAM_REGIONS } from '../../theme/outdoor-theme';
 
 export function RegionScreen() {
-  const { regionCode, season, entriesById, tagLabelsById, setSeason } = useAppStore();
+  const palette = usePalette();
+  const { regionCode, season, entriesById, tagLabelsById, setSeason, display } = useAppStore();
   const { push } = useNavigation();
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedTag, setSelectedTag] = useState('all');
   const region = VIETNAM_REGIONS.find((r) => r.code === regionCode);
 
@@ -61,9 +68,15 @@ export function RegionScreen() {
     [tagLabelsById],
   );
 
+  const list = useRef<FlatList<(typeof rows)[number]>>(null);
+
   return (
-    <Screen title="Bản đồ" subtitle="Nguyên liệu dễ gặp theo vùng và mùa">
+    <Screen
+      title="Bản đồ"
+      subtitle={display.listDetails ? 'Nguyên liệu dễ gặp theo vùng và mùa' : undefined}
+    >
       <FlatList
+        ref={list}
         data={rows}
         keyExtractor={(item) => item.entry.id}
         contentContainerStyle={listContentStyle}
@@ -72,27 +85,49 @@ export function RegionScreen() {
             <ListGroup>
               <ListRow
                 icon="map-marker-radius"
-                title={`Vùng: ${region?.nameVi ?? regionCode}`}
-                subtitle={`${region?.hintVi ?? ''}\nChạm để đổi vùng`}
+                title={region?.nameVi ?? regionCode}
+                subtitle={display.listDetails ? `${region?.hintVi ?? ''}\nChạm để đổi vùng` : undefined}
                 onPress={() => push({ name: 'regionPicker' })}
               />
             </ListGroup>
-            <SegmentedControl
-              options={[
-                { key: 'dry', label: 'Mùa khô' },
-                { key: 'wet', label: 'Mùa mưa' },
-              ]}
-              value={season}
-              onChange={setSeason}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm }}>
+              <View style={{ flex: 1 }}>
+                <SegmentedControl
+                  options={[
+                    { key: 'dry', label: 'Mùa khô' },
+                    { key: 'wet', label: 'Mùa mưa' },
+                  ]}
+                  value={season}
+                  onChange={setSeason}
+                />
+              </View>
+              <FilterButton
+                expanded={filterOpen}
+                active={selectedTag !== 'all'}
+                onPress={() => setFilterOpen((open) => !open)}
+              />
+            </View>
+            <Banner tone="protected">
+              <Text style={[TYPE.bodyStrong, { color: palette.protectedText }]}>
+                <Icon name={SAFETY_ICON.protected} size={ICON_SIZE.small} color={palette.protectedText} />{' '}
+                Không thu hái trong Vườn Quốc gia, Khu Bảo tồn.
+              </Text>
+            </Banner>
+            <FilterPanel
+              expanded={filterOpen}
+              options={tagOptions}
+              value={selectedTag}
+              clearValue="all"
+              onChange={(next) => {
+                setSelectedTag(next);
+                setFilterOpen(false);
+                list.current?.scrollToOffset({ offset: 0, animated: false });
+              }}
             />
-            <ChipRow options={tagOptions} value={selectedTag} onChange={setSelectedTag} />
-            <Banner
-              tone="protected"
-              lines={[
-                'Không thu hái trong Vườn Quốc gia, Khu Bảo tồn. Loài Sách Đỏ, cây độc và nấm hoang dã đã được loại khỏi danh sách này.',
-              ]}
-            />
-            <Caption>{rows.length} mục, xếp theo mức dễ gặp</Caption>
+            <Disclosure title="Loài không hiển thị">
+              <Body>Loài Sách Đỏ, cây độc và nấm hoang dã đã được loại khỏi danh sách này.</Body>
+              <Caption>{rows.length} mục, xếp theo mức dễ gặp</Caption>
+            </Disclosure>
           </View>
         }
         ListEmptyComponent={
@@ -105,13 +140,19 @@ export function RegionScreen() {
           <ListGroupItem index={index} count={rows.length}>
             <ListRow
               title={item.entry.commonNameVi}
-              subtitle={`Dễ gặp ${Math.round(item.score * 100)}% · ${BIOME_LABELS_VI[item.biome] ?? item.biome}\n${
-                item.tags.map((t) => tagLabelsById.get(t) ?? t).join(', ') || 'Chế tạo đa dụng'
-              }`}
+              meta={{
+                badge: <SafetyBadge compact safetyLabel={item.entry.safetyLabel} />,
+                text: `Dễ gặp ${Math.round(item.score * 100)}%`,
+              }}
+              subtitle={
+                display.listDetails
+                  ? `${BIOME_LABELS_VI[item.biome] ?? item.biome}\n${
+                      item.tags.map((t) => tagLabelsById.get(t) ?? t).join(', ') || 'Chế tạo đa dụng'
+                    }`
+                  : undefined
+              }
               onPress={() => push({ name: 'entryDetail', entryId: item.entry.id })}
-            >
-              <SafetyBadge safetyLabel={item.entry.safetyLabel} />
-            </ListRow>
+            />
           </ListGroupItem>
         )}
       />
