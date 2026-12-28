@@ -88,9 +88,10 @@ Công thức & cảnh báo độc tính **chỉ lấy từ cơ sở dữ liệu 
 ## 🚀 Lệnh monorepo
 ```bash
 npm install                                      # cài dependency toàn workspace (bao gồm Expo 54 & ONNX Runtime)
-npm run typecheck                                # kiểm tra kiểu TypeScript cả 4 workspace (@app-sinhton/{core,mobile,vision-harness,vision-eval})
+npm run check:workspaces                         # kiểm tra script và vị trí tệp kiểm thử trong các workspace
+npm run typecheck                                # kiểm tra kiểu TypeScript trong tất cả workspace
 npm run lint                                     # kiểm tra bí mật/.env, hồi quy autoFocus, ID snake_case, RLS 11 bảng & parity 82 TS↔SQL
-npm test                                         # chạy unit tests (@app-sinhton/core + vision-harness via tsx --test — 47/47 pass)
+npm test                                         # chạy kiểm thử khớp với src/**/*.test.ts trong tất cả workspace
 npm run seed:audit                               # kiểm tra an toàn, nguồn, schema & tỷ lệ 80/20 cho 82 mục, 46 công thức, 464 phân bố & 7 cẩm nang
 npm run seed:sql                                 # sinh lại supabase/seed/0001 & 0002 xác định, idempotent từ @app-sinhton/core
 npm run vision:benchmark                         # chạy benchmark 4 miền thực tế mù hoàn toàn (cần cache ảnh & dual-vision daemon)

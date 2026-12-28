@@ -31,8 +31,7 @@
     "build:apk": "bash ./scripts/build-hybrid-apk.sh",
     "download:model": "bash ./scripts/download-bioclip-onnx.sh",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"lint placeholder for @app-sinhton/mobile\"",
-    "test": "echo \"test placeholder for @app-sinhton/mobile\"",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "ios": "expo run:ios"
   }
 }
