@@ -5,7 +5,7 @@
  * Vietnamese display labels and descriptions live separately in `MATERIAL_TAG_I18N_SEED`.
  */
 
-import type { MaterialTag, MaterialTagI18n } from '../index.js';
+import type { MaterialTag, MaterialTagI18n } from '../index';
 
 const SEED_TIMESTAMP = '2026-12-19T12:00:00Z';
 

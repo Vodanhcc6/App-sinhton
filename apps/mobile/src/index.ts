@@ -32,3 +32,5 @@ export const PRIMARY_TAB_KEYS = [
 
 export const ACADEMIC_DISCLAIMER_VI =
   'Nội dung phục vụ mục đích học thuật (đồ án môn học), không thay thế chuyên gia hoặc dịch vụ cứu hộ. Không bao giờ kết luận an toàn chỉ từ 1 lần quét. Trong tình huống khẩn cấp, hãy gọi 112.';
+
+export * from './features/recipes';

@@ -1,20 +1,28 @@
 import {
+  CANONICAL_GEAR_IDS,
   EMERGENCY_NUMBER,
   SAFETY_THRESHOLDS,
+  type CanonicalGearId,
   type CatalogEntry,
   type EntryType,
   type SafetyLabel,
   type ScanCandidate,
+  type ScanOrganHint,
   type ScanProvider,
   type ScanResolution,
   type ScanResponse,
 } from '../index';
+
+function isCanonicalGearId(value: string | undefined): value is CanonicalGearId {
+  return value !== undefined && (CANONICAL_GEAR_IDS as readonly string[]).includes(value);
+}
 
 export const ACADEMIC_SCAN_DISCLAIMER_VI =
   'Nội dung phục vụ mục đích học thuật (đồ án môn học), không thay thế chuyên gia hoặc dịch vụ cứu hộ. Không bao giờ kết luận an toàn chỉ từ 1 lần quét. Trong tình huống khẩn cấp, hãy gọi 112.';
 
 export interface RawScanCandidate {
   entryId?: string;
+  matchedGearId?: CanonicalGearId;
   materialCategorySlug?: string;
   confidence: number;
   provider: ScanProvider;
@@ -28,9 +36,12 @@ export interface ScanSafetyGateInput {
   requestId: string;
   imageSha256: string;
   provider: ScanProvider;
+  organHint?: ScanOrganHint;
   candidates: RawScanCandidate[];
   catalogEntriesById: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>;
   detectedFungi?: boolean;
+  matchedGearId?: CanonicalGearId;
+  gearConfidence?: number;
   materialCategorySlug?: string;
   materialConfidence?: number;
   cacheHit?: boolean;
@@ -167,6 +178,89 @@ export function evaluateScanSafetyGates(input: ScanSafetyGateInput): ScanRespons
       candidates: fungiCandidates,
       matchedEntryId: undefined,
       materialCategorySlug: input.materialCategorySlug === 'suspected_fungi' ? 'suspected_fungi' : undefined,
+      foodSpiceAllowed: false,
+      requiresFoodChecklist: false,
+      requiresManualPartStateSelection: true,
+      warningsVi,
+      disclaimerVi: ACADEMIC_SCAN_DISCLAIMER_VI,
+      emergencyNumber: EMERGENCY_NUMBER,
+      cacheHit: input.cacheHit ?? false,
+      provider: input.provider,
+      analyzedAt,
+    };
+  }
+
+  // Outdoor gear / tool classification branch (Rule 3 & 4: never grants foodSpiceAllowed)
+  if (input.organHint === 'gear_tool') {
+    const rawGearCandidates = normalizedRaw.filter((c) => isCanonicalGearId(c.matchedGearId));
+    const candidateGearId = isCanonicalGearId(input.matchedGearId)
+      ? input.matchedGearId
+      : rawGearCandidates[0]?.matchedGearId;
+    const gearConf = clampUnitConfidence(
+      input.gearConfidence ?? rawGearCandidates[0]?.confidence ?? topRaw?.confidence ?? 0,
+    );
+
+    const exposedGearCandidates: ScanCandidate[] = (
+      rawGearCandidates.length > 0
+        ? rawGearCandidates
+        : candidateGearId
+          ? [{ matchedGearId: candidateGearId, confidence: gearConf, provider: input.provider }]
+          : []
+    )
+      .slice(0, 3)
+      .map((c) => ({
+        matchedGearId: c.matchedGearId,
+        confidence: c.confidence,
+        provider: c.provider,
+        edibleWhitelist: false,
+      }));
+
+    if (!candidateGearId || gearConf < SAFETY_THRESHOLDS.UNIDENTIFIED_MAX) {
+      appendUnique(
+        warningsVi,
+        'Không đủ chắc chắn để nhận diện dụng cụ thực địa. Hãy chụp rõ toàn bộ dụng cụ hoặc chọn thủ công trong túi đồ.',
+      );
+      return {
+        requestId: input.requestId,
+        imageSha256: input.imageSha256,
+        resolution: 'unidentified',
+        confidence: gearConf,
+        candidates: exposedGearCandidates,
+        matchedEntryId: undefined,
+        matchedGearId: undefined,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+        warningsVi,
+        disclaimerVi: ACADEMIC_SCAN_DISCLAIMER_VI,
+        emergencyNumber: EMERGENCY_NUMBER,
+        cacheHit: input.cacheHit ?? false,
+        provider: input.provider,
+        analyzedAt,
+      };
+    }
+
+    const gearResolution: ScanResolution =
+      gearConf >= SAFETY_THRESHOLDS.CRAFT_MATCH_MIN ? 'matched' : 'low_confidence';
+    appendUnique(
+      warningsVi,
+      'Nhận diện sơ bộ dụng cụ thực địa — Hãy tự kiểm tra tình trạng vật lý, khoá an toàn và độ bền trước khi sử dụng.',
+    );
+    if (gearResolution === 'low_confidence') {
+      appendUnique(
+        warningsVi,
+        'Độ tin cậy thấp (45%–64%) — Chỉ dùng tham khảo, không tự động thêm vào túi đồ.',
+      );
+    }
+
+    return {
+      requestId: input.requestId,
+      imageSha256: input.imageSha256,
+      resolution: gearResolution,
+      confidence: gearConf,
+      candidates: exposedGearCandidates,
+      matchedEntryId: undefined,
+      matchedGearId: gearResolution === 'matched' ? candidateGearId : undefined,
       foodSpiceAllowed: false,
       requiresFoodChecklist: false,
       requiresManualPartStateSelection: true,
@@ -407,6 +501,14 @@ export function evaluateScanSafetyGates(input: ScanSafetyGateInput): ScanRespons
       );
     }
 
+    // Natural material check: never enables foodSpiceAllowed, remind user to verify physical properties
+    if (matchedEntry.entryType === 'natural_material') {
+      appendUnique(
+        warningsVi,
+        'Vật liệu tự nhiên phi thực phẩm — Hãy tự kiểm tra đặc tính vật lý (độ cứng, độ khô, tạp chất, mùi nhựa) trước khi sử dụng.',
+      );
+    }
+
     // Rule 3 & Rule 2 — Gate 7: food_spice strict whitelist & >= 0.85 confidence
     if (
       resolution === 'matched' &&
@@ -443,6 +545,7 @@ export function evaluateScanSafetyGates(input: ScanSafetyGateInput): ScanRespons
     confidence,
     candidates: exposedCandidates,
     matchedEntryId: resolution === 'matched' ? matchedEntry?.id : undefined,
+    materialCategorySlug: input.materialCategorySlug,
     foodSpiceAllowed,
     requiresFoodChecklist,
     requiresManualPartStateSelection: true,
@@ -454,3 +557,125 @@ export function evaluateScanSafetyGates(input: ScanSafetyGateInput): ScanRespons
     analyzedAt,
   };
 }
+
+export interface TierMergeResult {
+  response: ScanResponse;
+  preservedLocalHazard: boolean;
+  speciesDisagreement: boolean;
+}
+
+function classifyResponseHazard(
+  resp: ScanResponse,
+  catalogEntriesById: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>,
+): { rank: number; hasFungi: boolean; hasToxic: boolean; hasProtected: boolean } {
+  const matched = getEntryFromLookup(catalogEntriesById, resp.matchedEntryId);
+  const topCand = getEntryFromLookup(catalogEntriesById, resp.candidates[0]?.entryId);
+  const suspect =
+    matched ??
+    (resp.resolution === 'blocked_fungi' || resp.resolution === 'low_confidence'
+      ? topCand
+      : undefined);
+
+  const hasFungi =
+    resp.resolution === 'blocked_fungi' ||
+    resp.materialCategorySlug === 'suspected_fungi' ||
+    suspect?.entryType === 'fungi' ||
+    suspect?.safetyLabel === 'prohibited_fungi' ||
+    resp.candidates[0]?.entryType === 'fungi' ||
+    resp.candidates[0]?.safetyLabel === 'prohibited_fungi';
+
+  const hasToxic =
+    suspect?.safetyLabel === 'toxic' ||
+    (resp.candidates[0]?.safetyLabel === 'toxic' &&
+      (resp.candidates[0]?.confidence ?? 0) >= SAFETY_THRESHOLDS.UNIDENTIFIED_MAX);
+
+  const hasProtected = Boolean(
+    suspect?.isProtected || (resp.resolution !== 'unidentified' && resp.candidates[0]?.isProtected),
+  );
+
+  const rank = hasFungi ? 3 : hasToxic ? 2 : hasProtected ? 1 : 0;
+  return { rank, hasFungi, hasToxic, hasProtected };
+}
+
+/**
+ * Conservatively merges an on-device Tier-1 response with a Tier-2 server verification response.
+ * - Never allows Tier-2 to downgrade or erase a higher-severity Tier-1 hazard (fungi > toxic > protected).
+ * - Immediately escalates when Tier-2 detects a hazard (combining warnings if Tier-1 also flagged one).
+ * - Locks foodSpiceAllowed / requiresFoodChecklist when the two tiers disagree on species identity.
+ */
+export function mergeTier1AndTier2Responses(
+  tier1: ScanResponse,
+  tier2: ScanResponse,
+  catalogEntriesById: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>,
+): TierMergeResult {
+  const h1 = classifyResponseHazard(tier1, catalogEntriesById);
+  const h2 = classifyResponseHazard(tier2, catalogEntriesById);
+
+  if (h1.rank > 0 && h1.rank > h2.rank) {
+    const warningsVi = [...tier1.warningsVi];
+    appendUnique(
+      warningsVi,
+      'CẢNH BÁO BẢO TOÀN AN TOÀN: Máy chủ đối chiếu trả kết quả khác, nhưng hệ thống giữ nguyên cảnh báo nguy hiểm đã phát hiện trên máy. Tuyệt đối không thu hái hay dùng thử.',
+    );
+    return {
+      response: {
+        ...tier1,
+        warningsVi,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+      },
+      preservedLocalHazard: true,
+      speciesDisagreement: false,
+    };
+  }
+
+  if (h2.rank > 0) {
+    const warningsVi: string[] = [];
+    if (h1.rank > 0) {
+      for (const w of tier1.warningsVi) appendUnique(warningsVi, w);
+    }
+    for (const w of tier2.warningsVi) appendUnique(warningsVi, w);
+    return {
+      response: {
+        ...tier2,
+        warningsVi,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+      },
+      preservedLocalHazard: false,
+      speciesDisagreement: false,
+    };
+  }
+
+  const t1EntryId =
+    tier1.matchedEntryId ??
+    (tier1.resolution === 'low_confidence' ? tier1.candidates[0]?.entryId : undefined);
+  const t2EntryId = tier2.matchedEntryId;
+  if (t1EntryId && t2EntryId && t1EntryId !== t2EntryId) {
+    const warningsVi = [...tier2.warningsVi];
+    appendUnique(
+      warningsVi,
+      'Chưa đồng thuận giữa nhận diện trên máy và máy chủ đối chiếu — Đã khoá tính năng mở khoá gia vị/thực phẩm cho lần quét này.',
+    );
+    return {
+      response: {
+        ...tier2,
+        warningsVi,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+      },
+      preservedLocalHazard: false,
+      speciesDisagreement: true,
+    };
+  }
+
+  return {
+    response: tier2,
+    preservedLocalHazard: false,
+    speciesDisagreement: false,
+  };
+}
+

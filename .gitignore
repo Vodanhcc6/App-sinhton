@@ -44,4 +44,16 @@ __pycache__/
 packages/vision-harness/.cache/
 *.bin
 *.safetensors
+*.onnx
 
+# Native Expo prebuild outputs & compiled mobile binaries
+apps/mobile/android/
+apps/mobile/ios/
+dist-apk/
+*.apk
+*.aab
+.cache/
+
+# Tier-2 LAN server (Windows/Python-only launcher)
+packages/vision-harness/.venv-lan/
+dist-lan/

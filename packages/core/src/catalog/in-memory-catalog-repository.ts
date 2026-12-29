@@ -1,17 +1,19 @@
 import { isCatalogEntryApprovedForEndUser } from '../safety/scan-safety-gates';
-import type {
-  CatalogEntry,
-  CatalogEntryFilter,
-  CatalogRepository,
-  EntryPartStateTag,
-  EntryRegionAvailability,
-  GearItem,
-  LocalizedMaterialTag,
-  MaterialTag,
-  MaterialTagI18n,
-  Recipe,
-  RecipeFilter,
-  RegionAvailabilityQuery,
+import {
+  SAFETY_THRESHOLDS,
+  type CatalogEntry,
+  type CatalogEntryFilter,
+  type CatalogRepository,
+  type EntryPartStateTag,
+  type EntryRegionAvailability,
+  type GearItem,
+  type LocalizedMaterialTag,
+  type MaterialTag,
+  type MaterialTagI18n,
+  type Recipe,
+  type RecipeFilter,
+  type RegionAvailabilityQuery,
+  type SurvivalKnowledgeGuide,
 } from '../index';
 
 export interface InMemoryCatalogData {
@@ -22,6 +24,7 @@ export interface InMemoryCatalogData {
   gearItems?: readonly GearItem[];
   recipes?: readonly Recipe[];
   regionAvailability?: readonly EntryRegionAvailability[];
+  survivalGuides?: readonly SurvivalKnowledgeGuide[];
   repositoryId?: string;
   mode?: 'online_supabase' | 'offline_sqlite_pack';
 }
@@ -31,8 +34,11 @@ function isRecipeApprovedForEndUser(recipe: Recipe): boolean {
     recipe.status === 'approved' &&
     !recipe.isQuarantined &&
     (recipe.reviewLevel === 'peer_reviewed' || recipe.reviewLevel === 'expert_verified') &&
-    Boolean(recipe.reviewedBy && recipe.reviewedAt && recipe.licenseTag) &&
-    recipe.sources.length >= 2
+    Boolean(recipe.reviewedBy?.trim() && recipe.reviewedAt?.trim() && recipe.licenseTag) &&
+    Array.isArray(recipe.sources) &&
+    recipe.sources.length >= SAFETY_THRESHOLDS.DEMO_MIN_SOURCES &&
+    Array.isArray(recipe.stepsVi) &&
+    recipe.stepsVi.length >= 1
   );
 }
 
@@ -51,6 +57,7 @@ export class InMemoryCatalogRepository implements CatalogRepository {
   private readonly gearItems: readonly GearItem[];
   private readonly recipesById: Map<string, Recipe>;
   private readonly regionAvailability: readonly EntryRegionAvailability[];
+  private readonly survivalGuides: readonly SurvivalKnowledgeGuide[];
 
   constructor(data: InMemoryCatalogData) {
     this.repositoryId = data.repositoryId ?? 'in-memory-catalog';
@@ -81,6 +88,7 @@ export class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     this.regionAvailability = [...(data.regionAvailability ?? [])];
+    this.survivalGuides = [...(data.survivalGuides ?? [])];
   }
 
   async getApprovedEntries(filter?: CatalogEntryFilter): Promise<CatalogEntry[]> {
@@ -206,6 +214,14 @@ export class InMemoryCatalogRepository implements CatalogRepository {
       if (!entry || !isCatalogEntryApprovedForEndUser(entry)) {
         return false;
       }
+      // Rule 3: never expose wild fungi or toxic species in availability guidance
+      if (
+        entry.entryType === 'fungi' ||
+        entry.safetyLabel === 'prohibited_fungi' ||
+        entry.safetyLabel === 'toxic'
+      ) {
+        return false;
+      }
       // Rule 5: never expose fine-grained grid cells for protected species
       if (entry.isProtected && row.gridCellId.startsWith('grid_')) {
         return false;
@@ -216,10 +232,14 @@ export class InMemoryCatalogRepository implements CatalogRepository {
       if (query.regionCode && row.regionCode !== query.regionCode) {
         return false;
       }
-      if (query.season && row.season !== query.season) {
+      if (query.season && row.season !== query.season && row.season !== 'all') {
         return false;
       }
       return true;
     });
+  }
+
+  async getSurvivalGuides(): Promise<SurvivalKnowledgeGuide[]> {
+    return [...this.survivalGuides];
   }
 }
