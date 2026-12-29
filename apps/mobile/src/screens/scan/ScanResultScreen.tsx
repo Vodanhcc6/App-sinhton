@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EMERGENCY_NUMBER } from '@app-sinhton/core';
 import { HazardBanners } from '../../components/HazardBanners';
+import { LookalikeList } from '../../components/LookalikeList';
 import { SafetyBadge } from '../../components/SafetyBadge';
 import {
   Banner,
@@ -228,13 +229,26 @@ export function ScanResultScreen() {
           <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
         ) : null}
 
-        {response.warningsVi.length > 0 ? (
-          <Banner
-            tone={scanWarningTone(response.resolution, hazards.kinds)}
-            title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
-            lines={response.warningsVi}
+        {entry ? (
+          <LookalikeList
+            entry={entry}
+            onOpenEntry={(id) => push({ name: 'entryDetail', entryId: id })}
           />
         ) : null}
+
+        {(() => {
+          const warningLines =
+            entry && entry.lookalikeWarnings.length > 0
+              ? response.warningsVi.filter((line) => !line.startsWith('Cảnh báo loài dễ nhầm:'))
+              : response.warningsVi;
+          return warningLines.length > 0 ? (
+            <Banner
+              tone={scanWarningTone(response.resolution, hazards.kinds)}
+              title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
+              lines={warningLines}
+            />
+          ) : null;
+        })()}
 
         <Banner tone="neutral" lines={[response.disclaimerVi]} />
         {entry && (

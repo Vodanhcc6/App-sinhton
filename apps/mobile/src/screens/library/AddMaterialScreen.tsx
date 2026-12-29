@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import type { MaterialState } from '@app-sinhton/core';
 import { AddedConfirmation } from '../../components/AddedConfirmation';
@@ -14,7 +14,10 @@ import {
   contentStyle,
 } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
-import { WHITELIST_MANUAL_CHECKLIST_VI } from '../../safety/checklists';
+import {
+  WHITELIST_MANUAL_CHECKLIST_VI,
+  buildWhitelistChecklistVi,
+} from '../../safety/checklists';
 import {
   canAddManually,
   checklistComplete,
@@ -29,15 +32,17 @@ const MANUAL_STATES: readonly MaterialState[] = ['fresh', 'dry', 'aged', 'raw', 
 /** Manual add. Mounted fresh on every push, so the ticks always start empty. */
 export function AddMaterialScreen({ entryId }: { entryId: string }) {
   const { entriesById, addFoundMaterial } = useAppStore();
-  const { pop, popToRoot } = useNavigation();
+  const { push, pop, popToRoot } = useNavigation();
   const entry = entriesById.get(entryId);
+  const checklistItems = useMemo(
+    () => (entry ? buildWhitelistChecklistVi(entry, 'manual') : [...WHITELIST_MANUAL_CHECKLIST_VI]),
+    [entry],
+  );
 
   const [choice, setChoice] = useState(() =>
     entry ? defaultPartState(entry) : { part: 'leaf' as const, state: 'fresh' as const },
   );
-  const [checks, setChecks] = useState<boolean[]>(() =>
-    WHITELIST_MANUAL_CHECKLIST_VI.map(() => false),
-  );
+  const [checks, setChecks] = useState<boolean[]>(() => checklistItems.map(() => false));
   const [addedVi, setAddedVi] = useState<string | null>(null);
 
   if (!canAddManually(entry)) {
@@ -64,7 +69,7 @@ export function AddMaterialScreen({ entryId }: { entryId: string }) {
   }
 
   const gated = needsWhitelistChecklist(entry);
-  const verified = checklistComplete(checks, WHITELIST_MANUAL_CHECKLIST_VI.length);
+  const verified = checklistComplete(checks, checklistItems.length);
   const locked = gated && !verified;
 
   const add = () => {
@@ -102,7 +107,10 @@ export function AddMaterialScreen({ entryId }: { entryId: string }) {
     >
       <ScrollView contentContainerStyle={contentStyle}>
         <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
-        <LookalikeList entry={entry} />
+        <LookalikeList
+          entry={entry}
+          onOpenEntry={(id) => push({ name: 'entryDetail', entryId: id })}
+        />
         <PartStatePicker
           entry={entry}
           value={choice}
@@ -112,7 +120,7 @@ export function AddMaterialScreen({ entryId }: { entryId: string }) {
         {gated ? (
           <SafetyChecklist
             title="Xác minh bắt buộc trước khi thêm"
-            items={WHITELIST_MANUAL_CHECKLIST_VI}
+            items={checklistItems}
             checks={checks}
             onToggle={(index) =>
               setChecks((prev) => prev.map((v, i) => (i === index ? !v : v)))

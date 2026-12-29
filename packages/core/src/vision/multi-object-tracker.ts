@@ -15,6 +15,7 @@ import {
   type CatalogEntry,
   type ScanResponse,
 } from '../index';
+import { mergeTier1AndTier2Responses } from '../safety/scan-safety-gates';
 import type { ProposedObjectRegion } from './multi-object-region-proposer';
 
 export type TrackedObjectStatus =
@@ -722,6 +723,9 @@ export class MultiObjectSpatialTracker {
       }
     }
 
+    let preservedLocalHazard = false;
+    let effectiveResp = serverResp;
+
     if (!bestTrack) {
       const hazard = checkHazard(serverResp, this.entriesById);
       if (!hazard.isHazard && serverResp.resolution === 'unidentified') {
@@ -748,13 +752,33 @@ export class MultiObjectSpatialTracker {
       };
       this.tracks.push(bestTrack);
     } else {
-      bestTrack.source = 'tier2';
-      bestTrack.buffer = [serverResp];
+      const priorResp = bestTrack.state?.response ?? bestTrack.buffer[bestTrack.buffer.length - 1];
+      if (priorResp) {
+        const merged = mergeTier1AndTier2Responses(priorResp, serverResp, this.entriesById ?? {});
+        effectiveResp = merged.response;
+        preservedLocalHazard = merged.preservedLocalHazard;
+      }
+      bestTrack.source = preservedLocalHazard ? bestTrack.source : 'tier2';
+      bestTrack.buffer = [effectiveResp];
     }
 
-    const nextState = this.evaluateTrack(bestTrack, serverResp, true);
-    if (nextState) {
-      bestTrack.state = { ...nextState, source: 'tier2' };
+    const wasHazardAlert = bestTrack.state?.status === 'hazard_alert';
+    const nextState = this.evaluateTrack(bestTrack, effectiveResp, true);
+    if (wasHazardAlert && preservedLocalHazard && bestTrack.state) {
+      bestTrack.state = {
+        ...bestTrack.state,
+        status: 'hazard_alert',
+        response: {
+          ...effectiveResp,
+          foodSpiceAllowed: false,
+          requiresFoodChecklist: false,
+          requiresManualPartStateSelection: true,
+        },
+        source: bestTrack.source,
+      };
+      bestTrack.lastStatus = 'hazard_alert';
+    } else if (nextState) {
+      bestTrack.state = { ...nextState, source: preservedLocalHazard ? bestTrack.source : 'tier2' };
     }
     this.mergeDuplicateActiveTracks();
     return this.tracks

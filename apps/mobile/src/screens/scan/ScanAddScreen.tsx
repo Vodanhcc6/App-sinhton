@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import {
   EMERGENCY_NUMBER,
@@ -19,7 +19,7 @@ import { Banner, Button, SafetyChecklist, Screen, contentStyle } from '../../com
 import { entryOf } from '../../features/scan-session/labels';
 import { useScanSession } from '../../features/scan-session/scan-session';
 import { useNavigation } from '../../navigation/navigation';
-import { SCAN_FOOD_CHECKLIST_VI } from '../../safety/checklists';
+import { buildWhitelistChecklistVi } from '../../safety/checklists';
 import {
   canAddFromScan,
   checklistComplete,
@@ -45,14 +45,14 @@ export function ScanAddScreen() {
   const { response } = selectedItem;
   const entry = entryOf(response, entriesById);
   const hazards = scanHazards(response, entriesById);
-  const warnings = response.warningsVi.length > 0 ? (
-    <Banner
-      tone={scanWarningTone(response.resolution, hazards.kinds)}
-      title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
-      lines={response.warningsVi}
-    />
-  ) : null;
   if (!canAddFromScan(response, entry)) {
+    const warnings = response.warningsVi.length > 0 ? (
+      <Banner
+        tone={scanWarningTone(response.resolution, hazards.kinds)}
+        title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
+        lines={response.warningsVi}
+      />
+    ) : null;
     return (
       <Screen
         title="Không thể thêm"
@@ -77,7 +77,7 @@ export function ScanAddScreen() {
       key={`${selectedItem.id}_${response.requestId}_${response.analyzedAt}`}
       response={response}
       entry={entry}
-      warnings={warnings}
+      hazardKinds={hazards.kinds}
       onAdded={setAddedVi}
     />
   );
@@ -91,28 +91,29 @@ function ScanAdded({ message }: { message: string }) {
 function ScanAddForm({
   response,
   entry,
-  warnings,
+  hazardKinds,
   onAdded,
 }: {
   response: ScanResponse;
   entry: CatalogEntry;
-  warnings: React.ReactNode;
+  hazardKinds: ReturnType<typeof scanHazards>['kinds'];
   onAdded: (message: string) => void;
 }) {
   const { addFoundMaterial } = useAppStore();
+  const { push } = useNavigation();
+  const checklistItems = useMemo(() => buildWhitelistChecklistVi(entry, 'scan'), [entry]);
   const [choice, setChoice] = useState<PartState>(() => {
     const suggested = defaultPartState(entry);
     return { part: suggested.part, state: suggested.state === 'dry' ? 'dry' : 'fresh' };
   });
-  const [checks, setChecks] = useState<boolean[]>(() => SCAN_FOOD_CHECKLIST_VI.map(() => false));
+  const [checks, setChecks] = useState<boolean[]>(() => checklistItems.map(() => false));
 
   const gated = needsScanChecklist(response, entry);
-  const locked = gated && !checklistComplete(checks, SCAN_FOOD_CHECKLIST_VI.length);
-
-  // Scan warnings normally spell out every lookalike already; show the profile list if they do not.
-  const lookalikesShown = entry.lookalikeWarnings.every((w) =>
-    response.warningsVi.some((line) => line.includes(w.nameVi)),
-  );
+  const locked = gated && !checklistComplete(checks, checklistItems.length);
+  const warningLines =
+    entry.lookalikeWarnings.length > 0
+      ? response.warningsVi.filter((line) => !line.startsWith('Cảnh báo loài dễ nhầm:'))
+      : response.warningsVi;
 
   const add = () => {
     if (locked) return;
@@ -122,7 +123,7 @@ function ScanAddForm({
       state: choice.state,
       source: 'scanner',
       confidence: response.confidence,
-      confirmedChecklist: scanConfirmedChecklist(response, checks, SCAN_FOOD_CHECKLIST_VI.length),
+      confirmedChecklist: scanConfirmedChecklist(response, checks, checklistItems.length),
     });
     if (!result.ok) {
       Alert.alert('Bị chặn an toàn', result.errorVi ?? 'Không thể thêm mục này.');
@@ -149,13 +150,22 @@ function ScanAddForm({
     >
       <ScrollView contentContainerStyle={contentStyle}>
         <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
-        {warnings}
-        {lookalikesShown ? null : <LookalikeList entry={entry} />}
+        <LookalikeList
+          entry={entry}
+          onOpenEntry={(id) => push({ name: 'entryDetail', entryId: id })}
+        />
+        {warningLines.length > 0 ? (
+          <Banner
+            tone={scanWarningTone(response.resolution, hazardKinds)}
+            title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
+            lines={warningLines}
+          />
+        ) : null}
         <PartStatePicker entry={entry} value={choice} states={SCAN_STATES} onChange={setChoice} />
         {gated ? (
           <SafetyChecklist
             title="Xác minh bắt buộc trước khi thêm"
-            items={SCAN_FOOD_CHECKLIST_VI}
+            items={checklistItems}
             checks={checks}
             onToggle={(index) => setChecks((prev) => prev.map((v, i) => (i === index ? !v : v)))}
           />
