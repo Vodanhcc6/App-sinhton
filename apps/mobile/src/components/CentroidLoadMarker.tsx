@@ -131,6 +131,7 @@ export function CentroidLoadMarker({
         {
           left: cx - HALF,
           top: cy - HALF,
+          zIndex: hazardous ? 30 : track.isLoaded ? 20 : 10,
         },
       ]}
     >
@@ -175,7 +176,7 @@ export function CentroidLoadMarker({
       </View>
 
       {/* Floating info pill once loaded */}
-      {track.isLoaded && (hazardous || showLabel) ? (
+      {track.isLoaded && showLabel ? (
         <View
           style={[
             styles.card,

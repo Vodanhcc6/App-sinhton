@@ -36,9 +36,12 @@ export async function captureFromPhoto(
     cropX: d.region.cropX,
     cropY: d.region.cropY,
     cropSide: d.region.cropSide,
+    cropFrameWidth: multi.frameWidth,
+    cropFrameHeight: multi.frameHeight,
     response: d.response,
     source: 'tier1',
     tier2NoteVi: null,
+    tier2Report: null,
   }));
   if (items.length === 0) {
     items.push({
@@ -47,7 +50,9 @@ export async function captureFromPhoto(
       centroidNormY: 0.5,
       cropX: 0,
       cropY: 0,
-      cropSide: Math.min(wide.width, wide.height),
+      cropSide: Math.min(multi.frameWidth, multi.frameHeight),
+      cropFrameWidth: multi.frameWidth,
+      cropFrameHeight: multi.frameHeight,
       response: await sharedOnDeviceAdapter.identify({
         imageBase64: wide.base64,
         mimeType: 'image/jpeg',
@@ -56,6 +61,7 @@ export async function captureFromPhoto(
       }),
       source: 'tier1',
       tier2NoteVi: null,
+      tier2Report: null,
     });
   }
   return {
@@ -71,6 +77,7 @@ export async function captureFromPhoto(
 export function itemsFromTracks(
   tapped: TrackedObjectState,
   tracks: readonly TrackedObjectState[],
+  frameSize?: { width: number; height: number },
 ): CapturedItem[] {
   return [tapped, ...tracks.filter((t) => t.trackId !== tapped.trackId)].map((t) => ({
     id: t.trackId,
@@ -79,10 +86,12 @@ export function itemsFromTracks(
     cropX: t.cropX,
     cropY: t.cropY,
     cropSide: t.cropSide,
-    cropFrameWidth: 480,
+    cropFrameWidth: frameSize && frameSize.width > 0 ? frameSize.width : 480,
+    cropFrameHeight: frameSize && frameSize.height > 0 ? frameSize.height : undefined,
     response: t.response,
     source: t.source,
     tier2NoteVi: null,
+    tier2Report: null,
   }));
 }
 
@@ -103,6 +112,7 @@ export function captureFromSample(sample: DemoSampleScenario): ScanCapture {
         response: sample.buildResponse(),
         source: 'tier1',
         tier2NoteVi: null,
+        tier2Report: null,
       },
     ],
   };

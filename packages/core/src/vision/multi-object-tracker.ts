@@ -60,6 +60,7 @@ export interface MultiObjectTrackerOptions {
   sameTargetMergeIou?: number;
   emaAlpha?: number;
   maxMissedFrames?: number;
+  maxActiveTracks?: number;
   entriesById?: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>;
 }
 
@@ -85,6 +86,10 @@ interface InternalTrack {
 
 const DEFAULT_SAME_TARGET_MERGE_DISTANCE = 0.34;
 const DEFAULT_SAME_TARGET_MERGE_IOU = 0.12;
+const BLOCKED_FUNGI_MERGE_DISTANCE = 0.42;
+const SPATIAL_DEDUP_DISTANCE = 0.18;
+const SPATIAL_DEDUP_IOU = 0.35;
+const DEFAULT_MAX_ACTIVE_TRACKS = 3;
 
 function computeBboxIou(
   a: ProposedObjectRegion['bboxNorm'],
@@ -180,6 +185,7 @@ export class MultiObjectSpatialTracker {
   private readonly sameTargetMergeIou: number;
   private readonly emaAlpha: number;
   private readonly maxMissedFrames: number;
+  private readonly maxActiveTracks: number;
   private entriesById: MultiObjectTrackerOptions['entriesById'];
   private tracks: InternalTrack[] = [];
   private nextId = 1;
@@ -192,7 +198,15 @@ export class MultiObjectSpatialTracker {
     this.sameTargetMergeIou = options.sameTargetMergeIou ?? DEFAULT_SAME_TARGET_MERGE_IOU;
     this.emaAlpha = options.emaAlpha ?? 0.60;
     this.maxMissedFrames = options.maxMissedFrames ?? 2;
+    this.maxActiveTracks = Math.max(1, options.maxActiveTracks ?? DEFAULT_MAX_ACTIVE_TRACKS);
     this.entriesById = options.entriesById;
+  }
+
+  private getSameTargetMergeDistance(key: string | undefined): number {
+    if (key === 'hazard:blocked_fungi') {
+      return Math.max(this.sameTargetMergeDistance, BLOCKED_FUNGI_MERGE_DISTANCE);
+    }
+    return this.sameTargetMergeDistance;
   }
 
   setEntriesById(entriesById: MultiObjectTrackerOptions['entriesById']): void {
@@ -432,10 +446,16 @@ export class MultiObjectSpatialTracker {
       return { det, key: meta.key, isHazard: meta.isHazard };
     });
 
-    // Anchor clusters on hazard alerts first, then highest confidence detection.
+    // Anchor clusters on hazard alerts first, then keyed matches, then highest confidence / saliency.
     annotated.sort((a, b) => {
       if (a.isHazard !== b.isHazard) return a.isHazard ? -1 : 1;
-      return b.det.response.confidence - a.det.response.confidence;
+      const aHasKey = Boolean(a.key);
+      const bHasKey = Boolean(b.key);
+      if (aHasKey !== bHasKey) return aHasKey ? -1 : 1;
+      if (a.det.response.confidence !== b.det.response.confidence) {
+        return b.det.response.confidence - a.det.response.confidence;
+      }
+      return b.det.region.saliencyScore - a.det.region.saliencyScore;
     });
 
     interface Cluster {
@@ -448,40 +468,55 @@ export class MultiObjectSpatialTracker {
       wySum: number;
       saliencyScore: number;
       areaRatio: number;
+      mergedShifted: boolean;
     }
 
     const clusters: Cluster[] = [];
     for (const item of annotated) {
       const { det, key, isHazard } = item;
       const r = det.region;
-      const w = Math.max(0.01, det.response.confidence);
+      const w = key
+        ? Math.max(0.01, det.response.confidence)
+        : Math.max(0.01, det.region.saliencyScore);
 
       let target: Cluster | undefined;
-      if (key) {
-        for (const c of clusters) {
-          if (c.key !== key) continue;
-          const cx = c.wxSum / c.weightSum;
-          const cy = c.wySum / c.weightSum;
-          const dist = Math.hypot(r.centroidNormX - cx, r.centroidNormY - cy);
-          const iou = computeBboxIou(r.bboxNorm, c.bboxNorm);
-          if (dist <= this.sameTargetMergeDistance || iou >= this.sameTargetMergeIou) {
+      let mergeReason: 'same_key' | 'spatial_dedup' | null = null;
+      for (const c of clusters) {
+        const cx = c.wxSum / c.weightSum;
+        const cy = c.wySum / c.weightSum;
+        const dist = Math.hypot(r.centroidNormX - cx, r.centroidNormY - cy);
+        const iou = computeBboxIou(r.bboxNorm, c.bboxNorm);
+        if (key && c.key === key) {
+          if (dist <= this.getSameTargetMergeDistance(key) || iou >= this.sameTargetMergeIou) {
             target = c;
+            mergeReason = 'same_key';
+            break;
+          }
+        } else if (!key || !c.key) {
+          if (dist <= SPATIAL_DEDUP_DISTANCE || iou >= SPATIAL_DEDUP_IOU) {
+            target = c;
+            mergeReason = 'spatial_dedup';
             break;
           }
         }
       }
 
       if (target) {
-        target.bboxNorm = unionBboxNorm(target.bboxNorm, r.bboxNorm);
-        target.weightSum += w;
-        target.wxSum += r.centroidNormX * w;
-        target.wySum += r.centroidNormY * w;
-        target.saliencyScore = Math.max(target.saliencyScore, r.saliencyScore);
-        target.areaRatio = Math.max(target.areaRatio, r.areaRatio);
+        if (mergeReason === 'same_key' || (!key && !target.key)) {
+          target.bboxNorm = unionBboxNorm(target.bboxNorm, r.bboxNorm);
+          target.weightSum += w;
+          target.wxSum += r.centroidNormX * w;
+          target.wySum += r.centroidNormY * w;
+          target.saliencyScore = Math.max(target.saliencyScore, r.saliencyScore);
+          target.areaRatio = Math.max(target.areaRatio, r.areaRatio);
+          target.mergedShifted = true;
+        }
         // Never let a non-hazard overwrite a hazard anchor (defensive invariant).
         if (isHazard && !target.isHazard) {
           target.anchor = det;
+          target.key = key;
           target.isHazard = true;
+          target.mergedShifted = true;
         }
       } else {
         clusters.push({
@@ -494,13 +529,13 @@ export class MultiObjectSpatialTracker {
           wySum: r.centroidNormY * w,
           saliencyScore: r.saliencyScore,
           areaRatio: r.areaRatio,
+          mergedShifted: false,
         });
       }
     }
 
     return clusters.map((c) => {
-      if (c.weightSum === Math.max(0.01, c.anchor.response.confidence) &&
-          c.bboxNorm === c.anchor.region.bboxNorm) {
+      if (!c.mergedShifted) {
         return c.anchor;
       }
       return {
@@ -517,27 +552,33 @@ export class MultiObjectSpatialTracker {
     });
   }
 
+  private rankTrackStatus(state: TrackedObjectState | undefined): number {
+    if (!state) return -1;
+    if (state.status === 'hazard_alert') return 30;
+    if (state.status === 'locked_match') return 20;
+    if (state.status === 'loading') return 10;
+    return 5;
+  }
+
+  private compareTrackPriority(a: InternalTrack, b: InternalTrack): number {
+    const ra = this.rankTrackStatus(a.state);
+    const rb = this.rankTrackStatus(b.state);
+    if (ra !== rb) return rb - ra;
+    if (a.missedFrames !== b.missedFrames) return a.missedFrames - b.missedFrames;
+    const aHasKey = Boolean(a.state?.targetKey);
+    const bHasKey = Boolean(b.state?.targetKey);
+    if (aHasKey !== bHasKey) return aHasKey ? -1 : 1;
+    const ca = a.state?.smoothedConfidence ?? 0;
+    const cb = b.state?.smoothedConfidence ?? 0;
+    if (aHasKey && ca !== cb) return cb - ca;
+    if (a.saliencyScore !== b.saliencyScore) return b.saliencyScore - a.saliencyScore;
+    return cb - ca;
+  }
+
   private mergeDuplicateActiveTracks(): void {
     if (this.tracks.length <= 1) return;
 
-    const rankTrack = (tr: InternalTrack): number => {
-      const s = tr.state;
-      if (!s) return 0;
-      if (s.status === 'hazard_alert') return 30;
-      if (s.status === 'locked_match') return 20;
-      if (s.status === 'loading') return 10;
-      return 5;
-    };
-
-    const ordered = [...this.tracks].sort((a, b) => {
-      const ra = rankTrack(a);
-      const rb = rankTrack(b);
-      if (ra !== rb) return rb - ra;
-      const ca = a.state?.smoothedConfidence ?? 0;
-      const cb = b.state?.smoothedConfidence ?? 0;
-      if (ca !== cb) return cb - ca;
-      return a.missedFrames - b.missedFrames;
-    });
+    const ordered = [...this.tracks].sort((a, b) => this.compareTrackPriority(a, b));
 
     interface TrackCluster {
       primary: InternalTrack;
@@ -551,19 +592,39 @@ export class MultiObjectSpatialTracker {
     for (const tr of ordered) {
       const st = tr.state;
       const key = st?.targetKey;
-      const w = Math.max(0.01, st?.smoothedConfidence ?? 0.01);
+      const w = key
+        ? Math.max(0.01, st?.smoothedConfidence ?? 0.01)
+        : Math.max(0.01, tr.saliencyScore);
 
       let match: TrackCluster | undefined;
-      if (st && key) {
+      let mergeReason: 'same_key' | 'spatial_dedup' | null = null;
+      if (st) {
         for (const c of kept) {
-          if (c.key !== key || !c.primary.state) continue;
+          const cState = c.primary.state;
+          if (!cState) continue;
           const cx = c.wxSum / c.weightSum;
           const cy = c.wySum / c.weightSum;
           const dist = Math.hypot(tr.centroidNormX - cx, tr.centroidNormY - cy);
           const iou = computeBboxIou(tr.bboxNorm, c.primary.bboxNorm);
-          if (dist <= this.sameTargetMergeDistance || iou >= this.sameTargetMergeIou) {
-            match = c;
-            break;
+          if (key && c.key === key) {
+            if (dist <= this.getSameTargetMergeDistance(key) || iou >= this.sameTargetMergeIou) {
+              match = c;
+              mergeReason = 'same_key';
+              break;
+            }
+          } else {
+            const atLeastOneUnkeyed = !key || !c.key;
+            const loadingOverlapsLocked =
+              st.status === 'loading' &&
+              (cState.status === 'locked_match' || cState.status === 'hazard_alert');
+            if (
+              (atLeastOneUnkeyed || loadingOverlapsLocked) &&
+              (dist <= SPATIAL_DEDUP_DISTANCE || iou >= SPATIAL_DEDUP_IOU)
+            ) {
+              match = c;
+              mergeReason = 'spatial_dedup';
+              break;
+            }
           }
         }
       }
@@ -571,29 +632,36 @@ export class MultiObjectSpatialTracker {
       if (match && match.primary.state && st) {
         const p = match.primary;
         const pState = match.primary.state;
-        p.bboxNorm = unionBboxNorm(p.bboxNorm, tr.bboxNorm);
-        p.saliencyScore = Math.max(p.saliencyScore, tr.saliencyScore);
-        p.missedFrames = Math.min(p.missedFrames, tr.missedFrames);
-        match.weightSum += w;
-        match.wxSum += tr.centroidNormX * w;
-        match.wySum += tr.centroidNormY * w;
-        const mergedCx = Number((match.wxSum / match.weightSum).toFixed(4));
-        const mergedCy = Number((match.wySum / match.weightSum).toFixed(4));
-        p.centroidNormX = mergedCx;
-        p.centroidNormY = mergedCy;
         const haptic =
           pState.triggerHaptic === 'error' || st.triggerHaptic === 'error'
             ? 'error'
             : pState.triggerHaptic;
-        p.state = {
-          ...pState,
-          centroidNormX: mergedCx,
-          centroidNormY: mergedCy,
-          bboxNorm: p.bboxNorm,
-          saliencyScore: p.saliencyScore,
-          missedFrames: p.missedFrames,
-          triggerHaptic: haptic,
-        };
+        if (mergeReason === 'same_key' || (!key && !match.key)) {
+          p.bboxNorm = unionBboxNorm(p.bboxNorm, tr.bboxNorm);
+          p.saliencyScore = Math.max(p.saliencyScore, tr.saliencyScore);
+          p.missedFrames = Math.min(p.missedFrames, tr.missedFrames);
+          match.weightSum += w;
+          match.wxSum += tr.centroidNormX * w;
+          match.wySum += tr.centroidNormY * w;
+          const mergedCx = Number((match.wxSum / match.weightSum).toFixed(4));
+          const mergedCy = Number((match.wySum / match.weightSum).toFixed(4));
+          p.centroidNormX = mergedCx;
+          p.centroidNormY = mergedCy;
+          p.state = {
+            ...pState,
+            centroidNormX: mergedCx,
+            centroidNormY: mergedCy,
+            bboxNorm: p.bboxNorm,
+            saliencyScore: p.saliencyScore,
+            missedFrames: p.missedFrames,
+            triggerHaptic: haptic,
+          };
+        } else if (haptic !== pState.triggerHaptic) {
+          p.state = {
+            ...pState,
+            triggerHaptic: haptic,
+          };
+        }
       } else {
         kept.push({
           primary: tr,
@@ -606,6 +674,13 @@ export class MultiObjectSpatialTracker {
     }
 
     const keptIds = new Set(kept.map((c) => c.primary.trackId));
+    this.tracks = this.tracks.filter((tr) => keptIds.has(tr.trackId));
+  }
+
+  private pruneExcessTracks(): void {
+    if (this.tracks.length <= this.maxActiveTracks) return;
+    const ranked = [...this.tracks].sort((a, b) => this.compareTrackPriority(a, b));
+    const keptIds = new Set(ranked.slice(0, this.maxActiveTracks).map((tr) => tr.trackId));
     this.tracks = this.tracks.filter((tr) => keptIds.has(tr.trackId));
   }
 
@@ -679,11 +754,16 @@ export class MultiObjectSpatialTracker {
       bestTrack.state = nextState ?? undefined;
     }
 
-    // Age & expire unseen tracks
+    // Age & expire unseen tracks (fast-expire transient loading / unidentified tracks)
     const alive: InternalTrack[] = [];
     for (const tr of this.tracks) {
       if (!matchedTrackIds.has(tr.trackId)) {
         tr.missedFrames += 1;
+        const status = tr.state?.status ?? tr.lastStatus;
+        const isLoading = status === 'loading';
+        const isUnidentified = status === 'locked_unidentified';
+        if (isLoading && tr.buffer.length === 1 && tr.missedFrames >= 1) continue;
+        if ((isLoading || isUnidentified) && tr.missedFrames > 1) continue;
         if (tr.missedFrames > this.maxMissedFrames) continue;
         if (tr.state) {
           tr.state = { ...tr.state, missedFrames: tr.missedFrames, triggerHaptic: null };
@@ -693,8 +773,9 @@ export class MultiObjectSpatialTracker {
     }
     this.tracks = alive;
 
-    // Deduplicate active tracks that converged to the same targetKey nearby
+    // Deduplicate active tracks and enforce maxActiveTracks cap
     this.mergeDuplicateActiveTracks();
+    this.pruneExcessTracks();
 
     return this.tracks
       .map((t) => t.state)
@@ -709,6 +790,7 @@ export class MultiObjectSpatialTracker {
     centroidNormX: number,
     centroidNormY: number,
     serverResp: ScanResponse,
+    crop?: { cropX: number; cropY: number; cropSide: number },
   ): TrackedObjectState[] {
     let bestTrack: InternalTrack | null = null;
     let bestDist = this.maxMatchDistance * 1.4;
@@ -738,9 +820,9 @@ export class MultiObjectSpatialTracker {
         centroidNormX,
         centroidNormY,
         bboxNorm: { x: Math.max(0, centroidNormX - 0.15), y: Math.max(0, centroidNormY - 0.15), width: 0.3, height: 0.3 },
-        cropX: 0,
-        cropY: 0,
-        cropSide: 0,
+        cropX: crop?.cropX ?? 0,
+        cropY: crop?.cropY ?? 0,
+        cropSide: crop?.cropSide ?? 0,
         isFallbackFullScene: false,
         saliencyScore: 0.6,
         buffer: [serverResp],
@@ -757,6 +839,11 @@ export class MultiObjectSpatialTracker {
         const merged = mergeTier1AndTier2Responses(priorResp, serverResp, this.entriesById ?? {});
         effectiveResp = merged.response;
         preservedLocalHazard = merged.preservedLocalHazard;
+      }
+      if (bestTrack.cropSide === 0 && crop && crop.cropSide > 0) {
+        bestTrack.cropX = crop.cropX;
+        bestTrack.cropY = crop.cropY;
+        bestTrack.cropSide = crop.cropSide;
       }
       bestTrack.source = preservedLocalHazard ? bestTrack.source : 'tier2';
       bestTrack.buffer = [effectiveResp];
@@ -781,6 +868,7 @@ export class MultiObjectSpatialTracker {
       bestTrack.state = { ...nextState, source: preservedLocalHazard ? bestTrack.source : 'tier2' };
     }
     this.mergeDuplicateActiveTracks();
+    this.pruneExcessTracks();
     return this.tracks
       .map((t) => t.state)
       .filter((s): s is TrackedObjectState => s !== undefined);

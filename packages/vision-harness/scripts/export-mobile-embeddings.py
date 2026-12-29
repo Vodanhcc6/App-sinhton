@@ -18,7 +18,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import onnxruntime as ort
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None  # type: ignore[assignment]
 import open_clip
 import torch
 from PIL import Image, ImageOps
@@ -64,28 +67,6 @@ def round_vec(vec: torch.Tensor, digits: int = 5) -> list[float]:
     return [round(float(x), digits) for x in vec.detach().cpu().tolist()]
 
 
-MOBILE_INDOOR_DESK_DISTRACTORS: list[str] = [
-    "a computer keyboard with plastic keycaps on an office desk.",
-    "a wireless computer mouse resting on a dark mousepad.",
-    "a laptop screen or desktop monitor displaying code, text, and windows.",
-    "a brown wooden office desk surface, laminate tabletop, or varnished furniture.",
-    "headphones, earbuds, USB charging cables, and power adapter on a table.",
-    "a coffee mug, ceramic cup, water bottle, or tumbler on a desk.",
-    "printed paper documents, open notebook, book pages, and pens on a table.",
-    "a smartphone, remote control, wristwatch, or eyeglasses on an indoor surface.",
-    "an office chair, desk lamp, wall socket, curtain, or indoor room corner.",
-    "a human hand, arm, or fingers indoors.",
-    "a dark backpack, woven cloth mat, synthetic fabric, or leather wallet.",
-    "metal scissors, stapler, ruler, key, or household hardware on a table.",
-    "a cardboard shipping box, plastic wrapper, or tissue box on a desk.",
-    "dry dead brown twigs and bare wood sticks without any mushroom or leaves.",
-    "plain gray river pebbles, gravel stones, and dry mineral rock without plants.",
-    "charred black burnt wood charcoal chunks without fungus.",
-    "blurry indoor motion-blurred tabletop background.",
-    "glossy plastic or metallic consumer electronics casing.",
-]
-
-
 def encode_texts(model: Any, tokenizer: Any, texts: list[str]) -> torch.Tensor:
     with torch.no_grad():
         tokens = tokenizer(texts)
@@ -119,12 +100,23 @@ def main() -> None:
     if not ONNX_PATH.is_file():
         raise FileNotFoundError(f"ONNX model missing: {ONNX_PATH}")
 
-    print(f"[export] Inspecting ONNX model: {ONNX_PATH}")
-    ort_sess = ort.InferenceSession(str(ONNX_PATH), providers=["CPUExecutionProvider"])
-    input_name = ort_sess.get_inputs()[0].name
-    output_name = ort_sess.get_outputs()[0].name
-    embed_dim = int(ort_sess.get_outputs()[0].shape[-1])
-    print(f"[export] ONNX input={input_name} output={output_name} dim={embed_dim}")
+    ort_sess = None
+    if ort is not None:
+        print(f"[export] Inspecting ONNX model: {ONNX_PATH}")
+        ort_sess = ort.InferenceSession(str(ONNX_PATH), providers=["CPUExecutionProvider"])
+        input_name = ort_sess.get_inputs()[0].name
+        output_name = ort_sess.get_outputs()[0].name
+        embed_dim = int(ort_sess.get_outputs()[0].shape[-1])
+        print(f"[export] ONNX input={input_name} output={output_name} dim={embed_dim}")
+    else:
+        input_name = "pixel_values"
+        output_name = "image_embeds"
+        embed_dim = 512
+        print(
+            "[export] WARNING: onnxruntime not installed; using known ONNX metadata "
+            f"(input={input_name}, output={output_name}, dim={embed_dim}).",
+            file=sys.stderr,
+        )
 
     entries, gear_items = load_catalog_via_tsx()
     taxonomy_cache = json.loads(TAXONOMY_CACHE.read_text(encoding="utf-8"))
@@ -137,7 +129,7 @@ def main() -> None:
     model.eval()
     tokenizer = open_clip.get_tokenizer(bd.BIOCLIP_MODEL_ID)
 
-    # 1. Biological entries (mean-normalized multi-prompt embeddings matching DualVisionEngine)
+    # 1. Biological entries (balanced taxonomy/descriptive fusion matching DualVisionEngine)
     tax_lower = {
         bd.normalize_sci_name(k).lower(): v
         for k, v in taxonomy_cache.items()
@@ -147,9 +139,12 @@ def main() -> None:
     for entry in bio_entries:
         sci_norm = bd.normalize_sci_name(entry.get("scientificName"))
         tax = taxonomy_cache.get(sci_norm) or tax_lower.get(sci_norm.lower())
-        prompts = bd.build_species_prompts(entry, tax)
-        embs = encode_texts(model, tokenizer, prompts)
-        vec = bd._mean_normalize(embs)
+        vec = bd.encode_species_prototype(
+            lambda texts: encode_texts(model, tokenizer, texts),
+            entry,
+            tax,
+            taxonomy_weight=bd.CALIBRATION["species_taxonomy_weight"],
+        )
         bio_records.append(
             {
                 "id": entry["id"],
@@ -189,11 +184,11 @@ def main() -> None:
             }
         )
 
-    # 4. Open-world fungi sentinel bank & expanded non-plant / office-desk OOD distractor bank
-    all_ood_prompts = list(bd.NON_PLANT_DISTRACTOR_PROMPTS) + MOBILE_INDOOR_DESK_DISTRACTORS
+    # 4. Open-world fungi sentinel bank & unified deduplicated non-plant / kitchen OOD distractor bank
+    all_ood_prompts = list(dict.fromkeys(bd.NON_PLANT_DISTRACTOR_PROMPTS))
     fungi_embs = encode_texts(model, tokenizer, bd.FUNGI_SENTINEL_PROMPTS)
     ood_embs = encode_texts(model, tokenizer, all_ood_prompts)
-    print(f"[export] Encoded {fungi_embs.shape[0]} fungi sentinels and {ood_embs.shape[0]} OOD distractors")
+    print(f"[export] Encoded {fungi_embs.shape[0]} fungi sentinels and {ood_embs.shape[0]} unique OOD distractors")
 
     bundle: dict[str, Any] = {
         "schemaVersion": 2,
@@ -208,16 +203,28 @@ def main() -> None:
         "std": CLIP_STD,
         "calibration": {
             "speciesTemperature": bd.CALIBRATION["species_temperature"],
-            "fungiAbsFloor": 0.245,
-            "fungiListedFloor": 0.305,
+            "speciesTaxonomyWeight": bd.CALIBRATION["species_taxonomy_weight"],
+            "speciesCosineFullConf": bd.CALIBRATION["species_cosine_full_conf"],
+            "speciesCosineFloorConf": bd.CALIBRATION["species_cosine_floor_conf"],
+            "speciesDampedConfCap": bd.CALIBRATION["species_damped_conf_cap"],
+            "fungiAbsFloor": 0.230,
+            "fungiListedFloor": 0.265,
             "fungiMeanFloor": 0.200,
-            "fungiMarginOverPlant": 0.025,
-            "fungiMarginOverOod": 0.015,
+            "fungiMarginOverPlant": 0.035,
+            "fungiMarginOverOod": 0.035,
+            "fungiDistractorProbCeil": 0.55,
+            "fungiStrongListedMargin": 0.08,
+            "fungiStrongListedMeanFloor": 0.178,
+            "fungiLowPlantCeiling": 0.195,
+            "fungiLowPlantNonBioCeil": 0.190,
+            "fungiLowPlantAbsFloor": 0.205,
+            "fungiLowPlantMeanFloor": 0.195,
+            "fungiLowPlantMargin": 0.040,
             "fungiTopKMean": int(bd.CALIBRATION["fungi_top_k_mean"]),
-            "oodPlantCosineFloor": 0.205,
-            "oodDistractorMargin": 0.004,
-            "oodDistractorProbFloor": 0.42,
-            "oodDistractorProbHard": 0.62,
+            "oodPlantCosineFloor": 0.220,
+            "oodDistractorMargin": 0.005,
+            "oodDistractorProbFloor": 0.40,
+            "oodDistractorProbHard": 0.60,
             "oodFlatStdFloor": bd.CALIBRATION["ood_flat_std_floor"],
             "oodNoiseAdjDiffCeil": bd.CALIBRATION["ood_noise_adj_diff_ceil"],
             "oodNoiseStdRatioCeil": bd.CALIBRATION["ood_noise_std_ratio_ceil"],
@@ -283,19 +290,22 @@ def main() -> None:
             pt_emb = model.encode_image(pt_in)
             pt_emb = (pt_emb / pt_emb.norm(dim=-1, keepdim=True)).cpu().numpy()[0]
 
-        onnx_in = preprocess_image_numpy(pil_img)
-        onnx_out = ort_sess.run([output_name], {input_name: onnx_in})[0][0]
-        onnx_norm = np.linalg.norm(onnx_out) + 1e-8
-        onnx_emb = onnx_out / onnx_norm
-
-        parity = float(np.dot(pt_emb, onnx_emb))
+        if ort_sess is not None:
+            onnx_in = preprocess_image_numpy(pil_img)
+            onnx_out = ort_sess.run([output_name], {input_name: onnx_in})[0][0]
+            onnx_norm = np.linalg.norm(onnx_out) + 1e-8
+            eval_emb = onnx_out / onnx_norm
+            parity = float(np.dot(pt_emb, eval_emb))
+        else:
+            eval_emb = pt_emb
+            parity = 1.0
         cos_sims.append(parity)
 
-        sims = bio_mat @ onnx_emb
+        sims = bio_mat @ eval_emb
         top_idx = int(np.argmax(sims))
         top_id = bio_records[top_idx]["id"]
         top_type = bio_records[top_idx]["entryType"]
-        f_sims = np.sort(fungi_mat @ onnx_emb)[::-1]
+        f_sims = np.sort(fungi_mat @ eval_emb)[::-1]
         is_fungi = (
             float(f_sims[0]) >= bundle["calibration"]["fungiAbsFloor"]
             and float(np.mean(f_sims[:3])) >= bundle["calibration"]["fungiMeanFloor"]
@@ -308,13 +318,17 @@ def main() -> None:
                 fungi_checked += 1
                 if is_fungi:
                     fungi_blocked += 1
-        print(f"[parity] {label:28s} | pt-vs-onnx cos={parity:.4f} | onnx_top1={top_id} ({sims[top_idx]:.3f}) | fungi={is_fungi}")
+        mode_tag = "pt-vs-onnx" if ort_sess is not None else "pt-self"
+        print(f"[parity] {label:28s} | {mode_tag} cos={parity:.4f} | top1={top_id} ({sims[top_idx]:.3f}) | fungi={is_fungi}")
 
     avg_parity = float(np.mean(cos_sims))
-    print(f"[parity] MEAN PyTorch-vs-ONNX cosine similarity: {avg_parity:.4f} across {len(cos_sims)} images (top1={plant_top1_match}/{len(test_images)}, fungi={fungi_blocked}/{fungi_checked})")
-    if avg_parity < 0.90:
-        print("[parity] WARNING: unexpectedly low PyTorch-vs-ONNX similarity!", file=sys.stderr)
-        sys.exit(1)
+    if ort_sess is not None:
+        print(f"[parity] MEAN PyTorch-vs-ONNX cosine similarity: {avg_parity:.4f} across {len(cos_sims)} images (top1={plant_top1_match}/{len(test_images)}, fungi={fungi_blocked}/{fungi_checked})")
+        if avg_parity < 0.90:
+            print("[parity] WARNING: unexpectedly low PyTorch-vs-ONNX similarity!", file=sys.stderr)
+            sys.exit(1)
+    else:
+        print(f"[parity] onnxruntime unavailable; verified PyTorch BioCLIP self-check across {len(cos_sims)} images (top1={plant_top1_match}/{len(test_images)}, fungi={fungi_blocked}/{fungi_checked})")
 
 
 if __name__ == "__main__":

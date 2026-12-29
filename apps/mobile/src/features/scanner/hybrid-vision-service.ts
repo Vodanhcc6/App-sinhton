@@ -230,17 +230,31 @@ export async function checkTier2Health(serverUrl: string, timeoutMs = 4_000): Pr
   }
 }
 
+export interface Tier2DetailedResult {
+  response: ScanResponse;
+  latencyMs: number;
+  serverInferenceMs?: number;
+  isOodNonPlant: boolean;
+  detectedFungi: boolean;
+  rawTopCosine?: number;
+  mode?: string;
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 /**
- * Tier-2 deep cross-verification against either:
- * - Supabase Edge Function (`/functions/v1/scan-identify`), OR
- * - LAN Dual-Backbone server (`http://<host>:8765/classify`)
+ * Tier-2 deep cross-verification returning both the safety-gated `ScanResponse`
+ * and structured LAN/Edge diagnostic metadata (`latencyMs`, `serverInferenceMs`,
+ * `isOodNonPlant`, `detectedFungi`, `rawTopCosine`, `mode`).
  */
-export async function verifyWithTier2Server(params: {
+export async function verifyWithTier2ServerDetailed(params: {
   serverUrl: string;
   imageBase64: string;
   organHint?: ScanOrganHint;
   timeoutMs?: number;
-}): Promise<ScanResponse> {
+}): Promise<Tier2DetailedResult> {
   const n = normalizeTier2ServerUrl(params.serverUrl);
   if (!n) {
     throw new Tier2Error('not_configured', 'Chưa nhập địa chỉ máy chủ Tier 2 (Từ điển → Cài đặt).');
@@ -253,6 +267,7 @@ export async function verifyWithTier2Server(params: {
   }, params.timeoutMs ?? 15_000);
   const isLanDaemon = n.kind === 'lan';
   const targetUrl = n.classifyUrl;
+  const t0 = Date.now();
 
   try {
     let resp: Response;
@@ -293,30 +308,94 @@ export async function verifyWithTier2Server(params: {
     }
 
     const json = (await resp.json()) as Record<string, unknown>;
+    const latencyMs = Math.max(0, Date.now() - t0);
+    const serverInferenceMs = finiteNumber(json.inferenceMs);
+    const rawTopCosine = finiteNumber(json.topRawCosine) ?? finiteNumber(json.rawCosine);
+    const mode = typeof json.mode === 'string' ? json.mode : undefined;
 
     // If Edge Function returned a full ScanResponse, pass through directly
     if (typeof json.resolution === 'string' && Array.isArray(json.candidates)) {
-      return json as unknown as ScanResponse;
+      const response = json as unknown as ScanResponse;
+      const detectedFungi =
+        json.detectedFungi === true || response.resolution === 'blocked_fungi';
+      const isOodNonPlant =
+        json.isOodNonPlant === true && response.resolution !== 'blocked_fungi';
+      return {
+        response,
+        latencyMs,
+        serverInferenceMs,
+        isOodNonPlant,
+        detectedFungi,
+        rawTopCosine,
+        mode,
+      };
     }
 
     // Otherwise normalize raw LAN Dual-Backbone `/classify` payload via core safety gates
-    const candidates = Array.isArray(json.candidates) ? (json.candidates as ScanResponse['candidates']) : [];
-    return evaluateScanSafetyGates({
+    const rawCandidates = Array.isArray(json.candidates)
+      ? (json.candidates as ScanResponse['candidates'])
+      : [];
+    const detectedFungiFlag = json.detectedFungi === true;
+    const isOodFlag = json.isOodNonPlant === true;
+    const hasFungiInCandidates = rawCandidates.some(
+      (c) =>
+        c.entryType === 'fungi' ||
+        c.safetyLabel === 'prohibited_fungi' ||
+        c.materialCategorySlug === 'suspected_fungi',
+    );
+    const treatAsOod = isOodFlag && !detectedFungiFlag && !hasFungiInCandidates;
+
+    const response = evaluateScanSafetyGates({
       requestId: `tier2_${Date.now()}`,
-      imageSha256: String(json.imageSha256 ?? '0000000000000000000000000000000000000000000000000000000000000000'),
+      imageSha256: String(
+        json.imageSha256 ?? '0000000000000000000000000000000000000000000000000000000000000000',
+      ),
       provider: params.organHint === 'gear_tool' ? 'openclip_vision' : 'local_model_harness',
       organHint: params.organHint,
-      candidates,
+      candidates: treatAsOod ? [] : rawCandidates,
       catalogEntriesById: ENTRIES_BY_ID,
-      detectedFungi: Boolean(json.detectedFungi),
-      matchedGearId: typeof json.matchedGearId === 'string' ? (json.matchedGearId as ScanResponse['matchedGearId']) : undefined,
-      gearConfidence: typeof json.gearConfidence === 'number' ? json.gearConfidence : undefined,
+      detectedFungi: detectedFungiFlag,
+      matchedGearId:
+        !treatAsOod && typeof json.matchedGearId === 'string'
+          ? (json.matchedGearId as ScanResponse['matchedGearId'])
+          : undefined,
+      gearConfidence: !treatAsOod ? finiteNumber(json.gearConfidence) : undefined,
       materialCategorySlug:
         typeof json.materialCategorySlug === 'string' ? json.materialCategorySlug : undefined,
-      materialConfidence:
-        typeof json.materialConfidence === 'number' ? json.materialConfidence : undefined,
+      materialConfidence: finiteNumber(json.materialConfidence),
+      extraWarningsVi: treatAsOod
+        ? [
+            'Máy chủ đối chiếu đánh giá vật thể nằm ngoài danh mục sinh tồn (không phải thực vật/nấm trong bộ dữ liệu).',
+          ]
+        : undefined,
     });
+
+    return {
+      response,
+      latencyMs,
+      serverInferenceMs,
+      isOodNonPlant: isOodFlag && response.resolution !== 'blocked_fungi',
+      detectedFungi: detectedFungiFlag || response.resolution === 'blocked_fungi',
+      rawTopCosine,
+      mode,
+    };
   } finally {
     clearTimeout(timeout);
   }
 }
+
+/**
+ * Tier-2 deep cross-verification against either:
+ * - Supabase Edge Function (`/functions/v1/scan-identify`), OR
+ * - LAN Dual-Backbone server (`http://<host>:8765/classify`)
+ */
+export async function verifyWithTier2Server(params: {
+  serverUrl: string;
+  imageBase64: string;
+  organHint?: ScanOrganHint;
+  timeoutMs?: number;
+}): Promise<ScanResponse> {
+  const detailed = await verifyWithTier2ServerDetailed(params);
+  return detailed.response;
+}
+

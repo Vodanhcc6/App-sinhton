@@ -13,7 +13,7 @@ import {
 import {
   Tier2Error,
   sharedOnDeviceAdapter,
-  verifyWithTier2Server,
+  verifyWithTier2ServerDetailed,
 } from '../scanner/hybrid-vision-service';
 import { clampCropToBounds } from './image-helpers';
 import type { useTier2Server } from './useTier2Server';
@@ -22,6 +22,7 @@ export interface ServerLiveResult {
   resp: ScanResponse;
   at: number;
   ms: number;
+  isOodNonPlant: boolean;
 }
 
 interface LiveScanLoopOptions {
@@ -75,7 +76,13 @@ export function useLiveScanLoop({
   const { reachableRef, setLiveErrorVi } = server;
 
   const tracker = useMemo(
-    () => new MultiObjectSpatialTracker({ windowSize: 3, consensusMinCount: 2, entriesById }),
+    () =>
+      new MultiObjectSpatialTracker({
+        windowSize: 3,
+        consensusMinCount: 2,
+        maxActiveTracks: 3,
+        entriesById,
+      }),
     [entriesById],
   );
 
@@ -171,20 +178,34 @@ export function useLiveScanLoop({
                   if (forServer.base64) {
                     serverInFlightRef.current = true;
                     lastServerSentRef.current = Date.now();
-                    const sentAt = Date.now();
                     const cx = primary.region.centroidNormX;
                     const cy = primary.region.centroidNormY;
-                    verifyWithTier2Server({
+                    const sentCrop = {
+                      cropX: cropRect.originX,
+                      cropY: cropRect.originY,
+                      cropSide: cropRect.width,
+                    };
+                    verifyWithTier2ServerDetailed({
                       serverUrl: serverUrlRef.current,
                       imageBase64: forServer.base64,
                       organHint: organHintRef.current,
                       timeoutMs: 6_000,
                     })
-                      .then((serverResp) => {
+                      .then((detailed) => {
                         if (frozenRef.current) return;
-                        setServerLive({ resp: serverResp, at: Date.now(), ms: Date.now() - sentAt });
+                        setServerLive({
+                          resp: detailed.response,
+                          at: Date.now(),
+                          ms: detailed.latencyMs,
+                          isOodNonPlant: detailed.isOodNonPlant,
+                        });
                         setLiveErrorVi(null);
-                        const merged = tracker.mergeServerVerification(cx, cy, serverResp);
+                        const merged = tracker.mergeServerVerification(
+                          cx,
+                          cy,
+                          detailed.response,
+                          sentCrop,
+                        );
                         setTracks(merged);
                         triggerTrackHaptics(merged);
                       })

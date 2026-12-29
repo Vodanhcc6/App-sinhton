@@ -37,6 +37,7 @@ import { DOMAIN_MODES, type ScanDomain } from '../../features/scan-session/types
 import { useLiveScanLoop } from '../../features/scan-session/useLiveScanLoop';
 import { useTier2Server } from '../../features/scan-session/useTier2Server';
 import { useNavigation } from '../../navigation/navigation';
+import { dedupeHazardGroups } from '../../safety/scan-layout';
 import { useAppStore } from '../../state/app-store';
 import {
   ICON_SIZE, RADIUS, SCAN_OVERLAY as overlay, SCAN_SIZE, SPACE, STROKE, TOUCH_TARGET_CRITICAL,
@@ -117,15 +118,23 @@ export function ScannerScreen() {
   }, []);
 
   const markers = tracks.map((track) => describeTrack(track, entriesById));
-  const hazardTracks = markers
+  const rawHazardTracks = markers
     .filter(({ hazards }) => hazards.kinds.length > 0)
     .sort((a, b) =>
       Number(a.hazards.kinds[0] === 'protected') - Number(b.hazards.kinds[0] === 'protected'));
-  const hasHazards = hazardTracks.length > 0;
+  const hazardGroups = dedupeHazardGroups(
+    rawHazardTracks,
+    ({ hazards }) => `${hazards.kinds[0]}:${hazards.entry?.id ?? 'generic'}`,
+  );
+  const hasHazards = hazardGroups.length > 0;
   const chipTracks = markers.filter(({ hazards }) => hazards.kinds.length === 0);
+  const markerRank = (m: (typeof markers)[number]) =>
+    m.hazards.kinds.length > 0 ? 2 : m.track.isLoaded ? 1 : 0;
+  const sortedMarkers = [...markers].sort((a, b) => markerRank(a) - markerRank(b));
   // Ignore frame updates, but close the panel even for a second alert or an escalation.
-  const hazardKey = hazardTracks
-    .map(({ track, hazards }) => `${track.trackId}:${hazards.entry?.id}:${hazards.kinds.join(',')}`)
+  const hazardKey = hazardGroups
+    .map(({ primary: { track, hazards }, count }) =>
+      `${track.trackId}:${hazards.entry?.id}:${hazards.kinds.join(',')}:${count}`)
     .join('|');
   useEffect(() => {
     if (hazardKey) setOptionsOpen(false);
@@ -332,7 +341,7 @@ export function ScannerScreen() {
 
       {viewSize.width > 0 && !capture ? (
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-          {markers.map((marker) => (
+          {sortedMarkers.map((marker) => (
             <CentroidLoadMarker
               key={marker.track.trackId}
               marker={marker}
@@ -368,7 +377,6 @@ export function ScannerScreen() {
                 </Text>
               </View>
             )}
-            {hasHazards && chips}
           </View>
           <Pressable
             onPress={() => setTorchOn((v) => !v)}
@@ -394,21 +402,30 @@ export function ScannerScreen() {
           <EmergencyButton />
         </View>
 
-        {serverLine && (serverLine.failed || display.scanTechInfo) ? (
-          <ScrollView style={styles.serverScroll} persistentScrollbar>
-            <Pressable
-              onPress={server.refresh}
-              accessibilityRole="button"
-              accessibilityHint="Kiểm tra lại kết nối máy chủ"
-              style={({ pressed }) => [styles.status, styles.retry, pressed && styles.pressed]}
+        {hasHazards && chips}
+
+        {serverLine ? (
+          <Pressable
+            onPress={server.refresh}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityHint="Kiểm tra lại kết nối máy chủ"
+            style={({ pressed }) => [
+              styles.status,
+              serverLine.failed && styles.retry,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.serverText, serverLine.failed && styles.underline]}
             >
-              <Text style={[styles.serverText, serverLine.failed && styles.underline]}>
-                {latency ? `${latency} · ` : ''}{serverLine.text}
-              </Text>
-            </Pressable>
-          </ScrollView>
+              {latency ? `${latency} · ` : ''}{serverLine.text}
+            </Text>
+          </Pressable>
         ) : latency ? (
-          <Text style={[styles.status, styles.serverText]}>{latency}</Text>
+          <Text numberOfLines={1} style={[styles.status, styles.serverText]}>{latency}</Text>
         ) : null}
 
         {!hasHazards && (
@@ -435,19 +452,25 @@ export function ScannerScreen() {
       <View pointerEvents="box-none" style={styles.bottom}>
         {hasHazards && (
           <ScrollView
-            key={hazardTracks[0]?.track.trackId}
-            style={styles.hazards}
+            key={hazardGroups[0]
+              ? `${hazardGroups[0].primary.hazards.kinds[0]}:${hazardGroups[0].primary.hazards.entry?.id ?? 'generic'}`
+              : 'none'}
+            style={[
+              styles.hazards,
+              { maxHeight: viewSize.height > 0 ? Math.round(viewSize.height * 0.34) : 240 },
+            ]}
             contentContainerStyle={styles.hazardList}
             showsVerticalScrollIndicator
             persistentScrollbar
           >
-            {hazardTracks.map(({ track, hazards, name }, index) => (
+            {hazardGroups.map(({ primary: { track, hazards, name }, count }, index) => (
               <LiveHazardCard
-                key={track.trackId}
+                key={`${hazards.kinds[0]}:${hazards.entry?.id ?? 'generic'}`}
                 hazards={hazards}
                 name={name}
+                count={count}
                 index={index}
-                total={hazardTracks.length}
+                total={hazardGroups.length}
                 onPress={() => openTrack(track)}
               />
             ))}
@@ -603,8 +626,6 @@ const styles = StyleSheet.create({
   },
   statusText: { ...TYPE.badge, color: overlay.control },
   resume: { minHeight: TOUCH_TARGET_MIN },
-  // Long server diagnostics must leave room for live warnings.
-  serverScroll: { flexGrow: 0, maxHeight: TOUCH_TARGET_MIN + SPACE.xl },
   retry: { minHeight: TOUCH_TARGET_MIN },
   serverText: { ...TYPE.overlay, color: overlay.control },
   torch: {

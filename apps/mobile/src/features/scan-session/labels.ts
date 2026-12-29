@@ -25,3 +25,4 @@ export function scanTitleVi(
     (response.resolution === 'low_confidence' ? 'Chưa chắc chắn' : 'Không nhận ra')
   );
 }
+export { suspectedEntryOf } from './tier2-report';

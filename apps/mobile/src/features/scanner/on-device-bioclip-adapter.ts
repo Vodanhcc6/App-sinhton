@@ -82,11 +82,23 @@ interface EmbeddingBundle {
   std: [number, number, number];
   calibration: {
     speciesTemperature: number;
+    speciesTaxonomyWeight?: number;
+    speciesCosineFullConf?: number;
+    speciesCosineFloorConf?: number;
+    speciesDampedConfCap?: number;
     fungiAbsFloor: number;
     fungiListedFloor?: number;
     fungiMeanFloor: number;
     fungiMarginOverPlant: number;
     fungiMarginOverOod?: number;
+    fungiDistractorProbCeil?: number;
+    fungiStrongListedMargin?: number;
+    fungiStrongListedMeanFloor?: number;
+    fungiLowPlantCeiling?: number;
+    fungiLowPlantNonBioCeil?: number;
+    fungiLowPlantAbsFloor?: number;
+    fungiLowPlantMeanFloor?: number;
+    fungiLowPlantMargin?: number;
     fungiTopKMean: number;
     oodPlantCosineFloor: number;
     oodDistractorMargin: number;
@@ -150,6 +162,24 @@ function softmax(logits: number[], temperature: number): number[] {
   const exps = scaled.map((v) => Math.exp(v - maxVal));
   const sum = exps.reduce((a, b) => a + b, 0) || 1;
   return exps.map((v) => v / sum);
+}
+
+/**
+ * Smoothly damps softmax confidence when raw cosine similarity is weak (< fullCos)
+ * so weak out-of-catalog matches cannot clear high safety gates (e.g. 0.85 whitelist).
+ */
+function dampConfidenceByCosine(
+  prob: number,
+  rawCosine: number,
+  fullCos = 0.26,
+  floorCos = 0.16,
+  cap = 0.82,
+): number {
+  const clamped = Math.max(0, Math.min(1, prob));
+  if (rawCosine >= fullCos) return clamped;
+  if (rawCosine <= floorCos) return 0;
+  const scale = (rawCosine - floorCos) / Math.max(fullCos - floorCos, 1e-6);
+  return Math.max(0, Math.min(cap, clamped * scale));
 }
 
 /**
@@ -732,15 +762,21 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
     const probs = jointProbs.slice(0, bioCos.length);
     const distractorProbSum = jointProbs.slice(bioCos.length).reduce((a, b) => a + b, 0);
 
-    const fungiListedFloor = cal.fungiListedFloor ?? 0.305;
-    const fungiMarginOverOod = cal.fungiMarginOverOod ?? 0.015;
+    const fungiListedFloor = cal.fungiListedFloor ?? 0.265;
+    const fungiMarginOverOod = cal.fungiMarginOverOod ?? 0.035;
+    const fungiDistractorProbCeil = cal.fungiDistractorProbCeil ?? 0.55;
+    const fungiStrongListedMargin = cal.fungiStrongListedMargin ?? 0.08;
+    const fungiStrongListedMeanFloor = cal.fungiStrongListedMeanFloor ?? 0.178;
     const sentinelCorroborated = meanFungi >= cal.fungiMeanFloor;
 
     const listedFungiSupported =
       topBio?.entryType === 'fungi' &&
-      sentinelCorroborated &&
       maxListedFungiCos >= fungiListedFloor &&
-      maxListedFungiCos >= Math.max(maxPlantCos, bestOod) + 0.04;
+      maxListedFungiCos >= Math.max(maxPlantCos, bestNonBio) + 0.05 &&
+      distractorProbSum < fungiDistractorProbCeil &&
+      (sentinelCorroborated ||
+        (meanFungi >= fungiStrongListedMeanFloor &&
+          maxListedFungiCos >= Math.max(maxPlantCos, bestNonBio) + fungiStrongListedMargin));
 
     const effectiveFungiCos = Math.max(
       bestFungi,
@@ -751,17 +787,33 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       sentinelCorroborated &&
       effectiveFungiCos >= cal.fungiAbsFloor &&
       effectiveFungiCos >= maxPlantCos + cal.fungiMarginOverPlant &&
-      effectiveFungiCos >= bestOod + fungiMarginOverOod;
+      effectiveFungiCos >= bestNonBio + fungiMarginOverOod &&
+      distractorProbSum < fungiDistractorProbCeil;
 
-    const fungiSupported = listedFungiSupported || sentinelFungiSupported;
+    // Rescues real unlisted wild mushrooms in low-plant scenes (bark/soil/leaf litter) where
+    // sentinel similarity clearly beats both catalog plants and non-biological distractors.
+    const fungiLowPlantCeiling = cal.fungiLowPlantCeiling ?? 0.195;
+    const fungiLowPlantNonBioCeil = cal.fungiLowPlantNonBioCeil ?? 0.190;
+    const fungiLowPlantAbsFloor = cal.fungiLowPlantAbsFloor ?? 0.205;
+    const fungiLowPlantMeanFloor = cal.fungiLowPlantMeanFloor ?? 0.195;
+    const fungiLowPlantMargin = cal.fungiLowPlantMargin ?? 0.04;
+    const lowPlantFungiSupported =
+      maxPlantCos < fungiLowPlantCeiling &&
+      bestNonBio < fungiLowPlantNonBioCeil &&
+      meanFungi >= fungiLowPlantMeanFloor &&
+      bestFungi >= fungiLowPlantAbsFloor &&
+      bestFungi >= Math.max(maxPlantCos, bestNonBio) + fungiLowPlantMargin &&
+      distractorProbSum < fungiDistractorProbCeil;
+
+    const fungiSupported = listedFungiSupported || sentinelFungiSupported || lowPlantFungiSupported;
 
     const bestDomainCos = fungiSupported
       ? Math.max(maxPlantCos, effectiveFungiCos, maxListedFungiCos)
       : maxPlantCos;
-    const oodProbFloor = cal.oodDistractorProbFloor ?? 0.42;
-    const oodProbHard = cal.oodDistractorProbHard ?? 0.62;
+    const oodProbFloor = cal.oodDistractorProbFloor ?? 0.40;
+    const oodProbHard = cal.oodDistractorProbHard ?? 0.60;
 
-    // Evaluate OOD gate BEFORE emitting species/fungi candidates so desk objects become `unidentified`
+    // Evaluate OOD gate BEFORE emitting species/fungi candidates so kitchen/desk objects become `unidentified`
     const isOod =
       !fungiSupported &&
       (maxPlantCos < cal.oodPlantCosineFloor ||
@@ -780,11 +832,16 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       });
     }
 
+    const fullCos = cal.speciesCosineFullConf ?? 0.26;
+    const floorCos = cal.speciesCosineFloorConf ?? 0.16;
+    const dampedCap = cal.speciesDampedConfCap ?? 0.82;
     const isFungi = fungiSupported;
     const candidates: RawScanCandidate[] = BUNDLE.entries
       .map((e, i) => ({
         entryId: e.id,
-        confidence: Number(probs[i]!.toFixed(4)),
+        confidence: Number(
+          dampConfidenceByCosine(probs[i]!, bioCos[i]!, fullCos, floorCos, dampedCap).toFixed(4),
+        ),
         provider: 'local_model_harness' as const,
         entryType: e.entryType,
         safetyLabel: e.safetyLabel as RawScanCandidate['safetyLabel'],
@@ -793,6 +850,20 @@ export class OnDeviceBioClipVisionAdapter implements VisionRecognitionPort {
       }))
       .sort((a, b) => b.confidence - a.confidence)
       .slice(0, 3);
+
+    // Rule 3 fires `blocked_fungi` unconditionally if candidates[0] is fungi — even at low confidence.
+    // When the fungi sentinel + margin gates did NOT corroborate fungi, return unidentified instead of
+    // emitting an uncorroborated fungi candidate or relabeling a borderline mushroom as a plant.
+    if (!fungiSupported && (topBio?.entryType === 'fungi' || candidates[0]?.entryType === 'fungi')) {
+      return evaluateScanSafetyGates({
+        requestId: reqId,
+        imageSha256: imageHash,
+        provider: 'local_model_harness',
+        organHint,
+        candidates: [],
+        catalogEntriesById: ENTRIES_BY_ID,
+      });
+    }
 
     return evaluateScanSafetyGates({
       requestId: reqId,
