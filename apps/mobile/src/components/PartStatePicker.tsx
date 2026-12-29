@@ -53,6 +53,7 @@ export function PartStatePicker(props: PartStatePickerProps) {
   const label = choiceLabel(props.value);
   return (
     <View style={styles.wrap}>
+      <Caption>Bộ phận và trạng thái</Caption>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: editing }}

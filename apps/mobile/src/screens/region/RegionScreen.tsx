@@ -124,11 +124,14 @@ export function RegionScreen() {
                 list.current?.scrollToOffset({ offset: 0, animated: false });
               }}
             />
-            <Disclosure title="Loài không hiển thị">
-              <Body>Loài Sách Đỏ, cây độc và nấm hoang dã đã được loại khỏi danh sách này.</Body>
-              <Caption>{rows.length} mục, xếp theo mức dễ gặp</Caption>
-            </Disclosure>
           </View>
+        }
+        ListFooterComponentStyle={{ marginTop: SPACE.lg }}
+        ListFooterComponent={
+          <Disclosure title="Loài không hiển thị">
+            <Body>Loài Sách Đỏ, cây độc và nấm hoang dã đã được loại khỏi danh sách này.</Body>
+            <Caption>{rows.length} mục, xếp theo mức dễ gặp</Caption>
+          </Disclosure>
         }
         ListEmptyComponent={
           <EmptyState

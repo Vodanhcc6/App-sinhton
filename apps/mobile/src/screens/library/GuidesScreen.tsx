@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView } from 'react-native';
 import {
   ALL_CURATED_RECIPES,
   EMERGENCY_NUMBER,
@@ -11,20 +11,16 @@ import {
   Caption,
   Disclosure,
   EmptyState,
-  Icon,
   ListGroup,
   ListRow,
   Screen,
   SectionTitle,
   contentStyle,
-  usePalette,
 } from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
-import { SPACE, TOUCH_TARGET_CRITICAL, TYPE } from '../../theme/outdoor-theme';
 
 export function GuidesScreen() {
   const { push } = useNavigation();
-  const palette = usePalette();
   return (
     <Screen title="Cẩm nang sinh tồn" back>
       <ScrollView contentContainerStyle={contentStyle}>
@@ -37,18 +33,11 @@ export function GuidesScreen() {
         />
         <ListGroup>
           {SURVIVAL_KNOWLEDGE_GUIDES.map((guide) => (
-            <Pressable
+            <ListRow
               key={guide.id}
-              accessibilityRole="button"
-              accessibilityLabel={guide.titleVi}
+              title={guide.titleVi}
               onPress={() => push({ name: 'guideDetail', guideId: guide.id })}
-              style={({ pressed }) => [styles.row, pressed && { backgroundColor: palette.surfaceAlt }]}
-            >
-              <Text numberOfLines={1} style={[TYPE.bodyStrong, styles.title, { color: palette.text }]}>
-                {guide.titleVi}
-              </Text>
-              <Icon name="chevron-right" color={palette.textMuted} />
-            </Pressable>
+            />
           ))}
         </ListGroup>
       </ScrollView>
@@ -109,15 +98,3 @@ export function GuideDetailScreen({ guideId }: { guideId: string }) {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.sm,
-    minHeight: TOUCH_TARGET_CRITICAL,
-    paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.sm,
-  },
-  title: { flex: 1 },
-});

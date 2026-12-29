@@ -26,6 +26,7 @@ import {
   needsScanChecklist,
   scanConfirmedChecklist,
   scanHazards,
+  scanWarningTone,
 } from '../../safety/ui-gates';
 import { useAppStore } from '../../state/app-store';
 import { PART_LABELS_VI, STATE_LABELS_VI } from '../../theme/outdoor-theme';
@@ -43,8 +44,15 @@ export function ScanAddScreen() {
 
   const { response } = selectedItem;
   const entry = entryOf(response, entriesById);
+  const hazards = scanHazards(response, entriesById);
+  const warnings = response.warningsVi.length > 0 ? (
+    <Banner
+      tone={scanWarningTone(response.resolution, hazards.kinds)}
+      title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
+      lines={response.warningsVi}
+    />
+  ) : null;
   if (!canAddFromScan(response, entry)) {
-    const hazards = scanHazards(response, entriesById);
     return (
       <Screen
         title="Không thể thêm"
@@ -57,6 +65,7 @@ export function ScanAddScreen() {
             entry={hazards.entry}
             uncertain={!hazards.isCertain}
           />
+          {warnings}
           <Banner tone="danger" lines={['Kết quả quét này không đủ điều kiện để thêm vào túi đồ.']} />
         </ScrollView>
       </Screen>
@@ -68,6 +77,7 @@ export function ScanAddScreen() {
       key={`${selectedItem.id}_${response.requestId}_${response.analyzedAt}`}
       response={response}
       entry={entry}
+      warnings={warnings}
       onAdded={setAddedVi}
     />
   );
@@ -81,10 +91,12 @@ function ScanAdded({ message }: { message: string }) {
 function ScanAddForm({
   response,
   entry,
+  warnings,
   onAdded,
 }: {
   response: ScanResponse;
   entry: CatalogEntry;
+  warnings: React.ReactNode;
   onAdded: (message: string) => void;
 }) {
   const { addFoundMaterial } = useAppStore();
@@ -137,13 +149,7 @@ function ScanAddForm({
     >
       <ScrollView contentContainerStyle={contentStyle}>
         <SafetyBadge safetyLabel={entry.safetyLabel} isProtected={entry.isProtected} />
-        {response.warningsVi.length > 0 ? (
-          <Banner
-            tone="danger"
-            title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
-            lines={response.warningsVi}
-          />
-        ) : null}
+        {warnings}
         {lookalikesShown ? null : <LookalikeList entry={entry} />}
         <PartStatePicker entry={entry} value={choice} states={SCAN_STATES} onChange={setChoice} />
         {gated ? (

@@ -364,7 +364,7 @@ export function ScannerScreen() {
                   style={styles.statusText}
                   accessibilityLabel={status ?? `${mode.label}, ${tracks.length} vật thể`}
                 >
-                  ● {status ?? `${mode.label} (${tracks.length})`}
+                  ● {status ?? `${mode.label} · ${tracks.length} vật thể`}
                 </Text>
               </View>
             )}

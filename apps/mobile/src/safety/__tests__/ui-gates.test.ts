@@ -18,6 +18,7 @@ import {
   recipeNeedsGate,
   scanConfirmedChecklist,
   scanHazards,
+  scanWarningTone,
   trackHazards,
 } from '../ui-gates';
 
@@ -95,6 +96,16 @@ test('unidentified, low-confidence and mismatched scans are never addable', () =
   assert.equal(canAddFromScan(scan(craft, 0.55), craft), false);
   assert.equal(canAddFromScan(scan(craft, 0.9), undefined), false);
   assert.equal(canAddFromScan(scan(craft, 0.9), other), false);
+});
+
+test('scan warnings use caution only for a match without hazards', () => {
+  assert.equal(scanWarningTone('matched', []), 'caution');
+  for (const hazard of ['toxic', 'fungi', 'protected'] as const) {
+    assert.equal(scanWarningTone('matched', [hazard]), 'danger');
+  }
+  for (const resolution of ['unidentified', 'low_confidence', 'blocked_fungi'] as const) {
+    assert.equal(scanWarningTone(resolution, []), 'danger');
+  }
 });
 
 test('hazards are announced for matched and for low-confidence dangerous scans', () => {

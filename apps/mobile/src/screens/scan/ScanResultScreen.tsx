@@ -19,11 +19,11 @@ import { entryOf, gearOf, scanTitleVi } from '../../features/scan-session/labels
 import { useScanSession } from '../../features/scan-session/scan-session';
 import type { CapturedItem } from '../../features/scan-session/types';
 import { useNavigation } from '../../navigation/navigation';
-import { canAddFromScan, canMarkGearFromScan, scanHazards } from '../../safety/ui-gates';
+import { canAddFromScan, canMarkGearFromScan, scanHazards, scanWarningTone } from '../../safety/ui-gates';
 import { useAppStore } from '../../state/app-store';
 import { RADIUS, SCAN_OVERLAY, SCAN_SIZE, SPACE, STROKE, TOUCH_TARGET_MIN, TYPE } from '../../theme/outdoor-theme';
 
-// Keep the whole target on the photo. Only move a pin away from its object if targets collide.
+// Keep pins near their objects. If one cannot fit, lay them all out below the photo.
 function pinPositions(items: CapturedItem[], width: number, height: number) {
   const stride = TOUCH_TARGET_MIN + SPACE.sm;
   const positions: { left: number; top: number }[] = [];
@@ -34,7 +34,7 @@ function pinPositions(items: CapturedItem[], width: number, height: number) {
     const y = Math.max(0, Math.min(maxY, item.centroidNormY * height - TOUCH_TARGET_MIN / 2));
     const xs = [x, ...positions.flatMap((p) => [p.left - stride, p.left + stride])];
     const ys = [y, ...positions.flatMap((p) => [p.top - stride, p.top + stride])];
-    let nearest = { left: x, top: y };
+    let nearest: { left: number; top: number } | null = null;
     let distance = Infinity;
     for (const left of xs) {
       for (const top of ys) {
@@ -47,6 +47,7 @@ function pinPositions(items: CapturedItem[], width: number, height: number) {
         }
       }
     }
+    if (!nearest) return null;
     positions.push(nearest);
   }
   return positions;
@@ -141,22 +142,11 @@ export function ScanResultScreen() {
     <Screen title="Kết quả quét" back footer={footer}>
       <ScrollView contentContainerStyle={contentStyle}>
         {capture.previewBase64 && capture.previewWidth > 0 && capture.previewHeight > 0 ? (
-          <View
-            onLayout={({ nativeEvent: { layout } }) => setPreview({
-              width: layout.width - 2 * STROKE.outline,
-              height: layout.height - 2 * STROKE.outline,
-            })}
-            style={[
-              styles.preview,
-              {
-                aspectRatio: capture.previewWidth / capture.previewHeight,
-                borderColor: palette.border,
-              },
-            ]}
-          >
+          <View style={[styles.preview, !pins && styles.pinRow, { borderColor: palette.border }]}>
             <Image
               source={{ uri: `data:image/jpeg;base64,${capture.previewBase64}` }}
-              style={StyleSheet.absoluteFill}
+              style={[styles.photo, { aspectRatio: capture.previewWidth / capture.previewHeight }]}
+              onLayout={({ nativeEvent: { layout } }) => setPreview(layout)}
               resizeMode="cover"
               accessibilityLabel="Ảnh vừa chụp"
             />
@@ -172,7 +162,7 @@ export function ScanResultScreen() {
                   accessibilityLabel={`Vật thể ${index + 1}: ${scanTitleVi(item.response, entriesById)}`}
                   style={[
                     styles.pin,
-                    pins[index],
+                    pins && { position: 'absolute', ...pins[index] },
                     {
                       backgroundColor: dangerous
                         ? SCAN_OVERLAY.hazard
@@ -240,7 +230,7 @@ export function ScanResultScreen() {
 
         {response.warningsVi.length > 0 ? (
           <Banner
-            tone={response.resolution === 'matched' && hazards.kinds.length === 0 ? 'caution' : 'danger'}
+            tone={scanWarningTone(response.resolution, hazards.kinds)}
             title={`▲ Cảnh báo an toàn (khẩn cấp: ${EMERGENCY_NUMBER})`}
             lines={response.warningsVi}
           />
@@ -279,16 +269,24 @@ const styles = StyleSheet.create({
   },
   label: { flex: 1 },
   preview: {
-    width: '100%',
-    minHeight: TOUCH_TARGET_MIN + 2 * STROKE.outline,
-    maxHeight: SCAN_SIZE.previewMaxHeight,
     borderRadius: RADIUS.md,
     borderWidth: STROKE.outline,
     overflow: 'hidden',
     backgroundColor: SCAN_OVERLAY.onControl,
   },
+  photo: {
+    width: '100%',
+    minHeight: TOUCH_TARGET_MIN,
+    maxHeight: SCAN_SIZE.previewMaxHeight - 2 * STROKE.outline,
+  },
+  pinRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: SPACE.sm,
+    paddingBottom: SPACE.sm,
+  },
   pin: {
-    position: 'absolute',
     width: TOUCH_TARGET_MIN,
     height: TOUCH_TARGET_MIN,
     borderRadius: RADIUS.pill,

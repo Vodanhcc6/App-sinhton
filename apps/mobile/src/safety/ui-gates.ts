@@ -66,6 +66,13 @@ export function scanHazards(
   return { kinds, entry, isCertain };
 }
 
+export function scanWarningTone(
+  resolution: ScanResponse['resolution'],
+  hazards: readonly HazardKind[],
+): 'caution' | 'danger' {
+  return resolution === 'matched' && hazards.length === 0 ? 'caution' : 'danger';
+}
+
 /** A tracker alert remains dangerous even if its catalog entry cannot be resolved. */
 export function trackHazards(
   track: Pick<TrackedObjectState, 'status' | 'response'>,
