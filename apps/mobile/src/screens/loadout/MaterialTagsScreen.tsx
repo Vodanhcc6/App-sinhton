@@ -1,12 +1,14 @@
 import React, { useMemo } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { resolveActiveTags } from '@app-sinhton/core';
-import { Banner, Body, EmptyState, Screen, contentStyle } from '../../components/ui';
+import { Body, EmptyState, Icon, ListGroup, Screen, contentStyle, usePalette } from '../../components/ui';
 import { STATIC_CATALOG_REFS, useAppStore } from '../../state/app-store';
+import { ICON_SIZE, SPACE, TYPE } from '../../theme/outdoor-theme';
 
 /** What the materials in the bag can be used for. */
 export function MaterialTagsScreen() {
-  const { foundMaterials, entriesById, tagLabelsById } = useAppStore();
+  const palette = usePalette();
+  const { foundMaterials, entriesById, tagLabelsById, display } = useAppStore();
   const { craft, edible } = useMemo(() => {
     const resolved = resolveActiveTags(
       foundMaterials,
@@ -32,18 +34,37 @@ export function MaterialTagsScreen() {
           />
         ) : (
           <>
-            <Body muted>Công thức được gợi ý dựa trên {craft.length} công dụng này.</Body>
-            {craft.map((tagId) => (
-              <Banner
-                key={tagId}
-                tone={edible.has(tagId) ? 'caution' : 'neutral'}
-                title={tagLabelsById.get(tagId) ?? tagId}
-                lines={edible.has(tagId) ? ['Gia vị whitelist - cần xác minh'] : []}
-              />
-            ))}
+            {display.listDetails && (
+              <Body muted>Công thức được gợi ý dựa trên {craft.length} công dụng này.</Body>
+            )}
+            <ListGroup>
+              {craft.map((tagId) => {
+                const caution = edible.has(tagId);
+                const color = caution ? palette.cautionText : palette.text;
+                return (
+                  <View
+                    key={tagId}
+                    style={[styles.tag, caution && { backgroundColor: palette.cautionBg }]}
+                  >
+                    <Text style={[TYPE.bodyStrong, { color }]}>
+                      {tagLabelsById.get(tagId) ?? tagId}
+                    </Text>
+                    {caution && (
+                      <Text style={[TYPE.body, { color }]}>
+                        <Icon name="alert" size={ICON_SIZE.small} color={color} /> Gia vị whitelist - cần xác minh
+                      </Text>
+                    )}
+                  </View>
+                );
+              })}
+            </ListGroup>
           </>
         )}
       </ScrollView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  tag: { paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm, gap: SPACE.xs },
+});

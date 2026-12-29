@@ -18,6 +18,8 @@ import {
   recipeNeedsGate,
   scanConfirmedChecklist,
   scanHazards,
+  scanWarningTone,
+  trackHazards,
 } from '../ui-gates';
 
 const BY_ID = new Map(CURATED_CATALOG_ENTRIES.map((e) => [e.id, e]));
@@ -96,6 +98,16 @@ test('unidentified, low-confidence and mismatched scans are never addable', () =
   assert.equal(canAddFromScan(scan(craft, 0.9), other), false);
 });
 
+test('scan warnings use caution only for a match without hazards', () => {
+  assert.equal(scanWarningTone('matched', []), 'caution');
+  for (const hazard of ['toxic', 'fungi', 'protected'] as const) {
+    assert.equal(scanWarningTone('matched', [hazard]), 'danger');
+  }
+  for (const resolution of ['unidentified', 'low_confidence', 'blocked_fungi'] as const) {
+    assert.equal(scanWarningTone(resolution, []), 'danger');
+  }
+});
+
 test('hazards are announced for matched and for low-confidence dangerous scans', () => {
   const toxic = pick((e) => e.safetyLabel === 'toxic');
   const fungus = pick((e) => e.entryType === 'fungi');
@@ -120,6 +132,51 @@ test('a blocked-fungi scan warns about fungi even when the top candidate is a pl
   });
   assert.deepEqual(scanHazards(response, BY_ID), { kinds: ['fungi'], isCertain: true });
   assert.equal(canAddFromScan(response, craft), false);
+});
+
+test('live toxic alerts keep the suspected identity and uncertainty', () => {
+  const entry = pick((e) => e.safetyLabel === 'toxic' && !e.isProtected);
+  for (const confidence of [0.55, 0.91]) {
+    const response = scan(entry, confidence);
+    assert.deepEqual(trackHazards({ status: 'hazard_alert', response }, BY_ID), {
+      kinds: ['toxic'], entry, isCertain: confidence === 0.91,
+    });
+  }
+});
+
+test('live blocked fungi do not acquire an extra toxic fallback', () => {
+  const response = scan(pick((e) => e.entryType === 'fungi'), 0.9);
+  assert.equal(response.resolution, 'blocked_fungi');
+  assert.deepEqual(trackHazards({ status: 'hazard_alert', response }, BY_ID).kinds, ['fungi']);
+});
+
+test('a tracker alert without a resolvable entry still warns about toxicity', () => {
+  const response = scan(pick((e) => e.safetyLabel === 'toxic'), 0.9);
+  const result = trackHazards({ status: 'hazard_alert', response }, new Map());
+  assert.deepEqual(result.kinds, ['toxic']);
+  assert.equal(result.entry, undefined);
+});
+
+test('a protected match gets a warning, with toxicity first if the tracker alerts', () => {
+  const entry = pick((e) => e.isProtected && e.safetyLabel === 'craft_only');
+  const response = scan(entry, 0.9);
+  assert.deepEqual(trackHazards({ status: 'locked_match', response }, BY_ID), {
+    kinds: ['protected'], entry, isCertain: true,
+  });
+  assert.deepEqual(trackHazards({ status: 'hazard_alert', response }, BY_ID).kinds,
+    ['toxic', 'protected']);
+});
+
+test('loading and unidentified tracks do not announce a tentative candidate', () => {
+  const response = scan(pick((e) => e.safetyLabel === 'toxic'), 0.91);
+  for (const status of ['loading', 'locked_unidentified'] as const) {
+    assert.deepEqual(trackHazards({ status, response }, BY_ID).kinds, []);
+  }
+});
+
+test('a locked whitelist match stays in the ordinary chip row', () => {
+  const response = scan(pick((e) => e.safetyLabel === 'safe_whitelist' && !e.isProtected), 0.93);
+  assert.deepEqual(trackHazards({ status: 'locked_match', response }, BY_ID).kinds, []);
 });
 
 test('gear can be marked only from a confident gear match', () => {

@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { RADIUS, SPACE, TYPE, type OutdoorPalette } from '../../theme/outdoor-theme';
+import { ICON_SIZE, RADIUS, SPACE, STROKE, TYPE, type OutdoorPalette } from '../../theme/outdoor-theme';
 import { Button } from './controls';
-import { usePalette } from './layout';
+import { Icon, type IconName } from './Icon';
+import { usePalette } from '../../theme/use-palette';
 
 export type BannerTone = 'danger' | 'fungi' | 'protected' | 'caution' | 'safe' | 'craft' | 'neutral';
 
@@ -32,6 +33,7 @@ export function toneColors(palette: OutdoorPalette, tone: BannerTone) {
 interface BannerProps {
   tone: BannerTone;
   title?: string;
+  titleIcon?: IconName;
   /** Plain lines; shown as bullets when there is more than one. */
   lines?: readonly string[];
   /** 22sp+ heading, for hard-block warnings. */
@@ -44,23 +46,38 @@ interface BannerProps {
 export function Banner({
   tone,
   title,
+  titleIcon,
   lines = [],
   prominent = false,
   assertive = false,
   children,
 }: BannerProps) {
   const colors = toneColors(usePalette(), tone);
+  const heading = title ? (
+    <Text style={[prominent ? TYPE.warning : TYPE.section, titleIcon && styles.title, { color: colors.text }]}>
+      {title}
+    </Text>
+  ) : null;
   return (
     <View
       accessibilityLiveRegion={assertive ? 'assertive' : 'none'}
       style={[
         styles.banner,
-        { backgroundColor: colors.bg, borderColor: colors.border, borderWidth: prominent ? 2.5 : 1.5 },
+        {
+          backgroundColor: colors.bg,
+          borderColor: colors.border,
+          borderWidth: prominent ? STROKE.prominent : STROKE.outline,
+        },
       ]}
     >
-      {title ? (
-        <Text style={[prominent ? TYPE.warning : TYPE.section, { color: colors.text }]}>{title}</Text>
-      ) : null}
+      {titleIcon && heading ? (
+        <View style={styles.heading}>
+          <View style={[styles.icon, { backgroundColor: colors.text }]}>
+            <Icon name={titleIcon} color={colors.bg} size={ICON_SIZE.box} />
+          </View>
+          {heading}
+        </View>
+      ) : heading}
       {lines.map((line, i) => (
         <Text key={i} style={[TYPE.body, { color: colors.text }]}>
           {lines.length > 1 ? `• ${line}` : line}
@@ -98,7 +115,10 @@ export function EmptyState({
 }
 
 const styles = StyleSheet.create({
-  banner: { padding: SPACE.lg, borderRadius: RADIUS.md, gap: SPACE.xs + 2 },
+  banner: { padding: SPACE.lg, borderRadius: RADIUS.md, gap: SPACE.sm },
+  heading: { flexDirection: 'row', gap: SPACE.sm, alignItems: 'flex-start' },
+  title: { flex: 1 },
+  icon: { padding: SPACE.xs, borderRadius: RADIUS.sm },
   empty: { paddingVertical: SPACE.xl, gap: SPACE.md },
   center: { textAlign: 'center' },
 });

@@ -557,3 +557,125 @@ export function evaluateScanSafetyGates(input: ScanSafetyGateInput): ScanRespons
     analyzedAt,
   };
 }
+
+export interface TierMergeResult {
+  response: ScanResponse;
+  preservedLocalHazard: boolean;
+  speciesDisagreement: boolean;
+}
+
+function classifyResponseHazard(
+  resp: ScanResponse,
+  catalogEntriesById: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>,
+): { rank: number; hasFungi: boolean; hasToxic: boolean; hasProtected: boolean } {
+  const matched = getEntryFromLookup(catalogEntriesById, resp.matchedEntryId);
+  const topCand = getEntryFromLookup(catalogEntriesById, resp.candidates[0]?.entryId);
+  const suspect =
+    matched ??
+    (resp.resolution === 'blocked_fungi' || resp.resolution === 'low_confidence'
+      ? topCand
+      : undefined);
+
+  const hasFungi =
+    resp.resolution === 'blocked_fungi' ||
+    resp.materialCategorySlug === 'suspected_fungi' ||
+    suspect?.entryType === 'fungi' ||
+    suspect?.safetyLabel === 'prohibited_fungi' ||
+    resp.candidates[0]?.entryType === 'fungi' ||
+    resp.candidates[0]?.safetyLabel === 'prohibited_fungi';
+
+  const hasToxic =
+    suspect?.safetyLabel === 'toxic' ||
+    (resp.candidates[0]?.safetyLabel === 'toxic' &&
+      (resp.candidates[0]?.confidence ?? 0) >= SAFETY_THRESHOLDS.UNIDENTIFIED_MAX);
+
+  const hasProtected = Boolean(
+    suspect?.isProtected || (resp.resolution !== 'unidentified' && resp.candidates[0]?.isProtected),
+  );
+
+  const rank = hasFungi ? 3 : hasToxic ? 2 : hasProtected ? 1 : 0;
+  return { rank, hasFungi, hasToxic, hasProtected };
+}
+
+/**
+ * Conservatively merges an on-device Tier-1 response with a Tier-2 server verification response.
+ * - Never allows Tier-2 to downgrade or erase a higher-severity Tier-1 hazard (fungi > toxic > protected).
+ * - Immediately escalates when Tier-2 detects a hazard (combining warnings if Tier-1 also flagged one).
+ * - Locks foodSpiceAllowed / requiresFoodChecklist when the two tiers disagree on species identity.
+ */
+export function mergeTier1AndTier2Responses(
+  tier1: ScanResponse,
+  tier2: ScanResponse,
+  catalogEntriesById: ReadonlyMap<string, CatalogEntry> | Readonly<Record<string, CatalogEntry>>,
+): TierMergeResult {
+  const h1 = classifyResponseHazard(tier1, catalogEntriesById);
+  const h2 = classifyResponseHazard(tier2, catalogEntriesById);
+
+  if (h1.rank > 0 && h1.rank > h2.rank) {
+    const warningsVi = [...tier1.warningsVi];
+    appendUnique(
+      warningsVi,
+      'CẢNH BÁO BẢO TOÀN AN TOÀN: Máy chủ đối chiếu trả kết quả khác, nhưng hệ thống giữ nguyên cảnh báo nguy hiểm đã phát hiện trên máy. Tuyệt đối không thu hái hay dùng thử.',
+    );
+    return {
+      response: {
+        ...tier1,
+        warningsVi,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+      },
+      preservedLocalHazard: true,
+      speciesDisagreement: false,
+    };
+  }
+
+  if (h2.rank > 0) {
+    const warningsVi: string[] = [];
+    if (h1.rank > 0) {
+      for (const w of tier1.warningsVi) appendUnique(warningsVi, w);
+    }
+    for (const w of tier2.warningsVi) appendUnique(warningsVi, w);
+    return {
+      response: {
+        ...tier2,
+        warningsVi,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+      },
+      preservedLocalHazard: false,
+      speciesDisagreement: false,
+    };
+  }
+
+  const t1EntryId =
+    tier1.matchedEntryId ??
+    (tier1.resolution === 'low_confidence' ? tier1.candidates[0]?.entryId : undefined);
+  const t2EntryId = tier2.matchedEntryId;
+  if (t1EntryId && t2EntryId && t1EntryId !== t2EntryId) {
+    const warningsVi = [...tier2.warningsVi];
+    appendUnique(
+      warningsVi,
+      'Chưa đồng thuận giữa nhận diện trên máy và máy chủ đối chiếu — Đã khoá tính năng mở khoá gia vị/thực phẩm cho lần quét này.',
+    );
+    return {
+      response: {
+        ...tier2,
+        warningsVi,
+        foodSpiceAllowed: false,
+        requiresFoodChecklist: false,
+        requiresManualPartStateSelection: true,
+      },
+      preservedLocalHazard: false,
+      speciesDisagreement: true,
+    };
+  }
+
+  return {
+    response: tier2,
+    preservedLocalHazard: false,
+    speciesDisagreement: false,
+  };
+}
+

@@ -2,14 +2,24 @@ import * as Location from 'expo-location';
 import React, { useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import { blurCoordinatesToGrid } from '@app-sinhton/core';
-import { Body, Button, Caption, ListRow, Screen, SectionTitle, contentStyle } from '../../components/ui';
+import {
+  Body,
+  Button,
+  Caption,
+  Disclosure,
+  ListGroup,
+  ListRow,
+  Screen,
+  SectionTitle,
+  contentStyle,
+} from '../../components/ui';
 import { useNavigation } from '../../navigation/navigation';
 import { useAppStore } from '../../state/app-store';
 import { VIETNAM_REGIONS } from '../../theme/outdoor-theme';
 import { inferRegionFromLatLon } from './region-inference';
 
 export function RegionPickerScreen() {
-  const { regionCode, blurredGrid, setRegionCode, setBlurredGrid } = useAppStore();
+  const { regionCode, blurredGrid, setRegionCode, setBlurredGrid, display } = useAppStore();
   const { pop } = useNavigation();
   const [locating, setLocating] = useState(false);
 
@@ -48,23 +58,25 @@ export function RegionPickerScreen() {
           GPS chỉ đọc khi bạn bấm và được làm mờ ngay trên máy theo ô lưới 0,25° (khoảng 25–28 km).
         </Body>
         {blurredGrid ? (
-          <Caption>
-            Ô lưới hiện tại: {blurredGrid.gridLat}°, {blurredGrid.gridLon}°
-          </Caption>
+          <Disclosure title="Ô lưới hiện tại">
+            <Caption>{blurredGrid.gridLat}°, {blurredGrid.gridLon}°</Caption>
+          </Disclosure>
         ) : null}
         <SectionTitle>Hoặc tự chọn vùng sinh thái</SectionTitle>
-        {VIETNAM_REGIONS.map((region) => (
-          <ListRow
-            key={region.code}
-            title={region.nameVi}
-            subtitle={region.hintVi}
-            selected={region.code === regionCode}
-            onPress={() => {
-              setRegionCode(region.code);
-              pop();
-            }}
-          />
-        ))}
+        <ListGroup>
+          {VIETNAM_REGIONS.map((region) => (
+            <ListRow
+              key={region.code}
+              title={region.nameVi}
+              subtitle={display.listDetails ? region.hintVi : undefined}
+              selected={region.code === regionCode}
+              onPress={() => {
+                setRegionCode(region.code);
+                pop();
+              }}
+            />
+          ))}
+        </ListGroup>
       </ScrollView>
     </Screen>
   );

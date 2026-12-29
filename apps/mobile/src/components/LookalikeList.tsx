@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CatalogEntry, LookalikeWarning } from '@app-sinhton/core';
 import { useAppStore } from '../state/app-store';
-import { RADIUS, SPACE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
-import { Banner, usePalette } from './ui';
+import { ICON_SIZE, SPACE, STROKE, TOUCH_TARGET_MIN, TYPE } from '../theme/outdoor-theme';
+import { Banner, Icon, usePalette } from './ui';
 
 function findTarget(
   warning: LookalikeWarning,
@@ -38,6 +38,12 @@ export function LookalikeList({
   return (
     <Banner tone="caution" title="▲ Loài dễ nhầm">
       {rows.map(({ warning, target }, i) => {
+        const separator = i > 0 && {
+          borderTopWidth: STROKE.separator,
+          borderTopColor: palette.cautionBorder,
+          paddingTop: SPACE.md,
+          marginTop: SPACE.xs,
+        };
         const body = (
           <>
             <Text style={[TYPE.bodyStrong, { color: palette.cautionText }]}>
@@ -60,15 +66,19 @@ export function LookalikeList({
             onPress={() => onOpenEntry(target.id)}
             accessibilityRole="button"
             accessibilityHint={`Mở hồ sơ ${target.commonNameVi}`}
-            style={[styles.item, { borderColor: palette.cautionBorder }]}
+            style={({ pressed }) => [
+              styles.item,
+              separator,
+              pressed && { backgroundColor: palette.bg },
+            ]}
           >
             {body}
             <Text style={[TYPE.action, styles.link, { color: palette.cautionText }]}>
-              Xem hồ sơ ›
+              Xem hồ sơ <Icon name="chevron-right" size={ICON_SIZE.small} color={palette.cautionText} />
             </Text>
           </Pressable>
         ) : (
-          <View key={i} style={[styles.item, { borderColor: palette.cautionBorder }]}>
+          <View key={i} style={[styles.item, separator]}>
             {body}
           </View>
         );
@@ -80,10 +90,6 @@ export function LookalikeList({
 const styles = StyleSheet.create({
   item: {
     minHeight: TOUCH_TARGET_MIN,
-    borderWidth: 1,
-    borderRadius: RADIUS.sm,
-    padding: SPACE.md,
-    marginTop: SPACE.xs,
     gap: SPACE.xs,
   },
   strong: { fontWeight: '700' },

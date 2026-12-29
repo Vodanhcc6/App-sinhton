@@ -13,11 +13,14 @@ export type Route =
   | { name: 'guides' }
   | { name: 'guideDetail'; guideId: string }
   | { name: 'settings' }
+  | { name: 'displaySettings' }
   | { name: 'serverSettings' }
   | { name: 'about' }
   | { name: 'demo' }
   | { name: 'regionPicker' }
   | { name: 'materialTags' }
+  | { name: 'materialDetail'; localId: string }
+  | { name: 'gearDetail'; gearId: string }
   | { name: 'scanResult' }
   | { name: 'scanAdd' };
 

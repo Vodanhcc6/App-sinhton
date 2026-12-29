@@ -12,6 +12,7 @@ import type {
   RiskLevel,
   SafetyLabel,
 } from '@app-sinhton/core';
+import type { HazardKind } from '../safety/ui-gates';
 
 export type ThemeMode = 'dark' | 'daylight';
 
@@ -117,6 +118,49 @@ export const DAYLIGHT_PALETTE: OutdoorPalette = {
   protectedText: '#0F3D3E',
 };
 
+// The error boundary also runs when the store or theme provider fails.
+export const ERROR_BOUNDARY = {
+  bg: DARK_PALETTE.bg,
+  title: DARK_PALETTE.dangerText,
+  text: DARK_PALETTE.text,
+  button: DARK_PALETTE.accent,
+  buttonText: DARK_PALETTE.accentText,
+} as const;
+
+// Fixed contrast over camera frames and captured photos, independent of the app's surface theme.
+export const SCAN_OVERLAY = {
+  black: DARK_PALETTE.bg,
+  white: DAYLIGHT_PALETTE.bg,
+  accent: DARK_PALETTE.accent,
+  hazard: DAYLIGHT_PALETTE.dangerBorder,
+  control: '#FFFFFF',
+  onControl: '#000000',
+  pressed: '#333333',
+  hazardCard: {
+    toxic: { bg: '#991B1B', text: DAYLIGHT_PALETTE.bg },
+    fungi: { bg: '#4C1D95', text: DAYLIGHT_PALETTE.bg },
+    protected: { bg: '#0F3D3E', text: DAYLIGHT_PALETTE.bg },
+  },
+  tape: { dark: '#000000', light: '#FACC15' },
+  sweepTrack: 'rgba(255,255,255,0.22)',
+  ringBase: 'rgba(255,255,255,0.28)',
+  marker: {
+    loading: { ring: DAYLIGHT_PALETTE.bg, bg: DARK_PALETTE.bg, text: DAYLIGHT_PALETTE.bg },
+    unknown: { ring: DARK_PALETTE.borderStrong, bg: DARK_PALETTE.surfaceAlt, text: DARK_PALETTE.text },
+    safe_whitelist: { ring: DARK_PALETTE.safeBorder, bg: DARK_PALETTE.safeBg, text: DARK_PALETTE.safeText },
+    craft_only: { ring: DARK_PALETTE.craftBorder, bg: DARK_PALETTE.craftBg, text: DARK_PALETTE.craftText },
+    caution_lookalike: { ring: DARK_PALETTE.cautionBorder, bg: DARK_PALETTE.cautionBg, text: DARK_PALETTE.cautionText },
+    toxic: { ring: DARK_PALETTE.dangerBorder, bg: DARK_PALETTE.dangerBg, text: DARK_PALETTE.dangerText },
+    prohibited_fungi: { ring: DARK_PALETTE.fungiBorder, bg: DARK_PALETTE.fungiBg, text: DARK_PALETTE.fungiText },
+    protected: { ring: DARK_PALETTE.protectedBorder, bg: DARK_PALETTE.protectedBg, text: DARK_PALETTE.protectedText },
+  },
+} as const;
+
+export const SCAN_SIZE = {
+  ring: 56, core: 44, card: 224, flipAt: 170, tape: 10,
+  sweep: 96, shutter: 80, shutterCore: 62, pin: 32, previewMaxHeight: 280,
+} as const;
+
 export function getPalette(mode: ThemeMode): OutdoorPalette {
   return mode === 'daylight' ? DAYLIGHT_PALETTE : DARK_PALETTE;
 }
@@ -127,6 +171,9 @@ export const TOUCH_TARGET_CRITICAL = 56;
 
 export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const RADIUS = { sm: 10, md: 14, pill: 999 } as const;
+export const STROKE = { separator: 1, outline: 1.5, strong: 2, prominent: 2.5 } as const;
+export const ICON_SIZE = { small: 18, normal: 24, box: 28 } as const;
+export const TAB_SIZE = { height: 68, pillWidth: 56, pillHeight: 32, count: 22 } as const;
 
 /** SPEC-07 section 3.3. `caption` must never carry a toxicity warning. */
 export const TYPE = {
@@ -138,6 +185,12 @@ export const TYPE = {
   bodyStrong: { fontSize: 16, lineHeight: 23, fontWeight: '700' },
   action: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
   caption: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  badge: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  chip: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  segment: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  tab: { fontSize: 13, lineHeight: 18 },
+  overlay: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  count: { fontSize: 11, fontWeight: '800' },
 } as const;
 
 /** Standard badge text and geometric symbol per safety state (SPEC-07 section 3.2). */
@@ -148,6 +201,21 @@ export const SAFETY_BADGE_VI: Record<SafetyLabel | 'protected', { symbol: string
   toxic: { symbol: '✖', label: 'CÓ ĐỘC — TRÁNH TIẾP XÚC' },
   prohibited_fungi: { symbol: '⊘', label: 'NẤM HOANG DÃ — CHẶN TUYỆT ĐỐI' },
   protected: { symbol: '◆', label: 'BẢO TỒN — KHÔNG THU HÁI' },
+};
+
+export const SAFETY_SHORT_VI: Record<SafetyLabel | 'protected', string> = {
+  safe_whitelist: 'CẦN XÁC MINH',
+  craft_only: 'KHÔNG ĂN',
+  caution_lookalike: 'DỄ NHẦM',
+  toxic: 'CÓ ĐỘC',
+  prohibited_fungi: 'CẤM NẤM',
+  protected: 'CẤM HÁI',
+};
+
+export const SHORT_HAZARD_VI: Record<HazardKind, string> = {
+  toxic: 'CÓ ĐỘC',
+  fungi: 'CHẶN NẤM',
+  protected: 'KHÔNG THU HÁI',
 };
 
 export const RISK_LABELS_VI: Record<RiskLevel, string> = {

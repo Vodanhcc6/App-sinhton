@@ -25,6 +25,17 @@ test('push and pop work on the active tab only', () => {
   assert.deepEqual(names(navigationReducer(s, { type: 'pop' })), ['settings']);
 });
 
+test('display preferences open once and return to settings on back', () => {
+  const state = run(
+    { type: 'switchTab', tab: 'dict' },
+    { type: 'push', route: { name: 'settings' } },
+    { type: 'push', route: { name: 'displaySettings' } },
+    { type: 'push', route: { name: 'displaySettings' } },
+  );
+  assert.deepEqual(names(state), ['settings', 'displaySettings']);
+  assert.deepEqual(names(navigationReducer(state, hardwareBackAction(state)!)), ['settings']);
+});
+
 test('a double tap does not push the same route twice, but another entry does push', () => {
   const s = run(
     { type: 'push', route: { name: 'entryDetail', entryId: 'a' } },
@@ -69,4 +80,22 @@ test('hardware back pops, then goes to the scan tab, then leaves the app', () =>
   const root = navigationReducer(pushed, { type: 'pop' });
   assert.deepEqual(hardwareBackAction(root), { type: 'switchTab', tab: 'scan' });
   assert.equal(hardwareBackAction(INITIAL_NAVIGATION_STATE), null);
+});
+
+test('loadout details preserve the selected item and pop back to the bag', () => {
+  for (const route of [
+    { name: 'materialDetail', localId: 'mat_42' },
+    { name: 'gearDetail', gearId: 'dao_gam' },
+  ] as const) {
+    const state = run(
+      { type: 'switchTab', tab: 'loadout' },
+      { type: 'push', route },
+      { type: 'push', route },
+    );
+    assert.deepEqual(state.stacks.loadout.map((entry) => entry.route), [route]);
+    assert.deepEqual(hardwareBackAction(state), { type: 'pop' });
+    const back = navigationReducer(state, { type: 'pop' });
+    assert.equal(back.activeTab, 'loadout');
+    assert.deepEqual(names(back), []);
+  }
 });

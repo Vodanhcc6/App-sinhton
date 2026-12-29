@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { Alert } from 'react-native';
+import { mergeTier1AndTier2Responses } from '@app-sinhton/core';
 import { useNavigation } from '../../navigation/navigation';
 import { useAppStore } from '../../state/app-store';
 import { Tier2Error, verifyWithTier2Server } from '../scanner/hybrid-vision-service';
@@ -41,7 +42,7 @@ const ScanSessionContext = createContext<ScanSessionValue | null>(null);
  * never persisted. The capture ends as soon as its result screen leaves the scan stack.
  */
 export function ScanSessionProvider({ children }: { children: React.ReactNode }) {
-  const { tier2ServerUrl, tier2AutoVerifyOnFreeze } = useAppStore();
+  const { tier2ServerUrl, tier2AutoVerifyOnFreeze, entriesById } = useAppStore();
   const { state: navigation, openInTab } = useNavigation();
   const [capture, setCapture] = useState<ActiveCapture | null>(null);
   const [verifying, setVerifying] = useState<{ captureId: number; itemId: string } | null>(null);
@@ -106,12 +107,37 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
         tempCropUri = cropped.uri;
         if (!cropped.base64) throw new Error('Không cắt được vùng vật thể.');
 
-        const response = await verifyWithTier2Server({
+        const serverResponse = await verifyWithTier2Server({
           serverUrl: tier2ServerUrl,
           imageBase64: cropped.base64,
           organHint: target.organHint,
         });
-        updateItem({ response, source: 'tier2', tier2NoteVi: 'Đã đối chiếu xong với máy chủ.' });
+        setCapture((prev) =>
+          prev?.id === target.id
+            ? {
+                ...prev,
+                items: prev.items.map((it) => {
+                  if (it.id !== item.id) return it;
+                  const merged = mergeTier1AndTier2Responses(
+                    it.response,
+                    serverResponse,
+                    entriesById,
+                  );
+                  const tier2NoteVi = merged.preservedLocalHazard
+                    ? 'Máy chủ trả kết quả khác — hệ thống giữ nguyên cảnh báo nguy hiểm trên máy.'
+                    : merged.speciesDisagreement
+                      ? 'Máy chủ ra loài khác với nhận diện trên máy — đã khoá mở khoá ẩm thực.'
+                      : 'Đã đối chiếu xong với máy chủ.';
+                  return {
+                    ...it,
+                    response: merged.response,
+                    source: merged.preservedLocalHazard ? it.source : 'tier2',
+                    tier2NoteVi,
+                  };
+                }),
+              }
+            : prev,
+        );
       } catch (err) {
         updateItem({
           tier2NoteVi: `${err instanceof Tier2Error ? err.messageVi : 'Không gọi được máy chủ.'} Vẫn giữ kết quả trên máy.`,
@@ -124,7 +150,7 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
         );
       }
     },
-    [tier2ServerUrl],
+    [tier2ServerUrl, entriesById],
   );
 
   const openCapture = useCallback(

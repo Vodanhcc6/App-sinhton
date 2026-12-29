@@ -5,14 +5,16 @@ import {
   Banner,
   Body,
   Button,
-  CheckRow,
+  Disclosure,
+  ListGroup,
+  SwitchRow,
   Screen,
   contentStyle,
   usePalette,
 } from '../../components/ui';
 import { checkTier2Health } from '../../features/scanner/hybrid-vision-service';
 import { useAppStore } from '../../state/app-store';
-import { RADIUS, SPACE, TOUCH_TARGET_CRITICAL } from '../../theme/outdoor-theme';
+import { RADIUS, SPACE, STROKE, TOUCH_TARGET_CRITICAL, TYPE } from '../../theme/outdoor-theme';
 
 export function ServerSettingsScreen() {
   const palette = usePalette();
@@ -67,13 +69,7 @@ export function ServerSettingsScreen() {
       }
     >
       <ScrollView contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">
-        <Body muted>
-          Không bắt buộc. App đã nhận diện offline trên máy; máy chủ giúp đối chiếu kỹ hơn.
-        </Body>
-        <Body muted>
-          Trên máy tính cùng Wi-Fi, bấm đúp start-lan-server.bat rồi nhập địa chỉ IP mà cửa sổ máy
-          chủ in ra. App tự thêm http:// và cổng 8765. Để trống rồi lưu nếu muốn tắt.
-        </Body>
+        <Body>Địa chỉ máy chủ</Body>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -94,18 +90,31 @@ export function ServerSettingsScreen() {
         {status ? (
           <Banner tone={status.ok ? 'neutral' : 'danger'} lines={status.lines} />
         ) : null}
-        <CheckRow
-          label="Gửi khung hình khi đang quét"
-          description="Khoảng 1 ảnh mỗi 1,5 giây, chỉ khi máy chủ đang kết nối"
-          checked={tier2LiveAssist}
-          onToggle={() => setTier2LiveAssist(!tier2LiveAssist)}
-        />
-        <CheckRow
-          label="Tự đối chiếu khi chụp"
-          description="Gửi vùng vật thể cho máy chủ ngay sau khi khoá khung hình"
-          checked={tier2AutoVerifyOnFreeze}
-          onToggle={() => setTier2AutoVerifyOnFreeze(!tier2AutoVerifyOnFreeze)}
-        />
+        <ListGroup>
+          <SwitchRow
+            label="Gửi khung hình khi đang quét"
+            description="Khoảng 1 ảnh mỗi 1,5 giây, chỉ khi máy chủ đang kết nối"
+            checked={tier2LiveAssist}
+            onToggle={() => setTier2LiveAssist(!tier2LiveAssist)}
+          />
+          <SwitchRow
+            label="Tự đối chiếu khi chụp"
+            description="Gửi vùng vật thể cho máy chủ ngay sau khi khoá khung hình"
+            checked={tier2AutoVerifyOnFreeze}
+            onToggle={() => setTier2AutoVerifyOnFreeze(!tier2AutoVerifyOnFreeze)}
+          />
+        </ListGroup>
+        <Disclosure title="Cách kết nối máy chủ">
+          <Body>
+            Ứng dụng có thể nhận diện ngay trên máy khi không có mạng. Bạn có thể kết nối thêm
+            máy chủ để đối chiếu kết quả.
+          </Body>
+          <Body>
+            Trên máy tính cùng mạng Wi-Fi, bấm đúp vào start-lan-server.bat. Nhập địa chỉ IP
+            hiện trong cửa sổ máy chủ. Ứng dụng tự thêm http:// và cổng 8765.
+          </Body>
+          <Body>Để tắt máy chủ, xoá địa chỉ rồi bấm lưu.</Body>
+        </Disclosure>
       </ScrollView>
     </Screen>
   );
@@ -114,9 +123,9 @@ export function ServerSettingsScreen() {
 const styles = StyleSheet.create({
   input: {
     minHeight: TOUCH_TARGET_CRITICAL,
-    borderWidth: 1.5,
+    borderWidth: STROKE.outline,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACE.lg,
-    fontSize: 17,
+    fontSize: TYPE.field.fontSize,
   },
 });

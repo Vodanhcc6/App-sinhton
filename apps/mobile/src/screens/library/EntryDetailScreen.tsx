@@ -9,10 +9,9 @@ import {
   Body,
   Button,
   Caption,
-  Card,
+  Disclosure,
   EmptyState,
   Screen,
-  SectionTitle,
   contentStyle,
   usePalette,
 } from '../../components/ui';
@@ -82,32 +81,32 @@ export function EntryDetailScreen({ entryId }: { entryId: string }) {
           onOpenEntry={(id) => push({ name: 'entryDetail', entryId: id })}
         />
         <Body>{entry.descriptionVi}</Body>
+        <Banner tone="neutral" lines={[ACADEMIC_DATA_DISCLAIMER_VI]} />
 
         {traits.length > 0 ? (
-          <Card>
-            <SectionTitle>Đặc điểm nhận diện</SectionTitle>
+          <Disclosure title="Đặc điểm nhận diện">
             {traits.map(([label, value]) => (
               <Text key={label} style={[TYPE.body, { color: palette.text }]}>
                 <Text style={styles.strong}>{label}: </Text>
                 {value}
               </Text>
             ))}
-          </Card>
+          </Disclosure>
         ) : null}
 
         {tasteAndAromaVi || culinaryPrepNoteVi ? (
-          <Card>
-            <SectionTitle>Vị và mùi tinh dầu</SectionTitle>
+          <Disclosure title="Vị và sơ chế">
             {tasteAndAromaVi ? <Body>{tasteAndAromaVi}</Body> : null}
             {culinaryPrepNoteVi ? <Body>Sơ chế: {culinaryPrepNoteVi}</Body> : null}
-          </Card>
+          </Disclosure>
         ) : null}
 
-        <Banner tone="neutral" lines={[ACADEMIC_DATA_DISCLAIMER_VI]} />
-        <Caption>
-          Kiểm duyệt: {REVIEW_LEVEL_LABELS_VI[entry.reviewLevel]}. Giấy phép: {entry.licenseTag}.
-          Nguồn ({entry.sources.length}): {entry.sources.map((s) => s.title).join('; ')}
-        </Caption>
+        <Disclosure title={`Nguồn và kiểm duyệt (${entry.sources.length})`}>
+          <Caption>{REVIEW_LEVEL_LABELS_VI[entry.reviewLevel]} · Giấy phép {entry.licenseTag}</Caption>
+          {entry.sources.map((source, index) => (
+            <Caption key={index}>{source.title}</Caption>
+          ))}
+        </Disclosure>
       </ScrollView>
     </Screen>
   );

@@ -566,8 +566,10 @@ export {
   ACADEMIC_SCAN_DISCLAIMER_VI,
   evaluateScanSafetyGates,
   isCatalogEntryApprovedForEndUser,
+  mergeTier1AndTier2Responses,
   type RawScanCandidate,
   type ScanSafetyGateInput,
+  type TierMergeResult,
 } from './safety/scan-safety-gates';
 
 export {
