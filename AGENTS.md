@@ -20,8 +20,9 @@ App-sinhton: app mobile (iOS + Android) cẩm nang nhận diện & chế tạo t
 |---|---|
 | Cài dependency | `npm install` |
 | Kiểm tra kiểu TypeScript | `npm run typecheck` |
-| Test | `npm test` *(placeholder đến khi triển khai `@app-sinhton/core`)* |
-| Lint/format | `npm run lint` *(placeholder đến khi cấu hình ESLint)* |
+| Kiểm tra script và vị trí tệp kiểm thử trong các workspace | `npm run check:workspaces` |
+| Chạy kiểm thử trong tất cả workspace | `npm test` |
+| Kiểm tra quy tắc của kho mã | `npm run lint` |
 | Chạy Expo dev server (sau khi scaffold runtime) | `npm --workspace=@app-sinhton/mobile run start` |
 
 ## Quy tắc bất biến về an toàn (KHÔNG vi phạm)

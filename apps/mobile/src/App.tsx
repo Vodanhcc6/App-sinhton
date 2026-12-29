@@ -1,197 +1,254 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useMemo } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { EMERGENCY_NUMBER } from '@app-sinhton/core';
+import { APP_VERSION, CONTENT_SUMMARY_VI } from './app-info';
+import { Button, Icon, usePalette, type IconName } from './components/ui';
+import { IconFontReady, loadIconFont } from './components/ui/Icon';
+import { ScanSessionProvider } from './features/scan-session/scan-session';
+import { NavigationProvider, useNavigation } from './navigation/navigation';
+import type { AppTabKey, Route } from './navigation/navigation-state';
+import { AboutScreen } from './screens/library/AboutScreen';
+import { AddMaterialScreen } from './screens/library/AddMaterialScreen';
+import { DemoScreen } from './screens/library/DemoScreen';
+import { DisplaySettingsScreen } from './screens/library/DisplaySettingsScreen';
+import { EntryDetailScreen } from './screens/library/EntryDetailScreen';
+import { GuideDetailScreen, GuidesScreen } from './screens/library/GuidesScreen';
+import { LibraryScreen } from './screens/library/LibraryScreen';
+import { ServerSettingsScreen } from './screens/library/ServerSettingsScreen';
+import { SettingsScreen } from './screens/library/SettingsScreen';
+import { GearDetailScreen } from './screens/loadout/GearDetailScreen';
+import { LoadoutScreen } from './screens/loadout/LoadoutScreen';
+import { MaterialDetailScreen } from './screens/loadout/MaterialDetailScreen';
+import { MaterialTagsScreen } from './screens/loadout/MaterialTagsScreen';
+import { RecipeCookScreen } from './screens/recipes/RecipeCookScreen';
+import { RecipeDetailScreen } from './screens/recipes/RecipeDetailScreen';
+import { RecipesScreen } from './screens/recipes/RecipesScreen';
+import { RegionPickerScreen } from './screens/region/RegionPickerScreen';
+import { RegionScreen } from './screens/region/RegionScreen';
+import { ScanAddScreen } from './screens/scan/ScanAddScreen';
+import { ScanResultScreen } from './screens/scan/ScanResultScreen';
+import { ScannerScreen } from './screens/scan/ScannerScreen';
+import { AppStoreProvider, useAppStore } from './state/app-store';
+import { useRecipeRanking } from './state/use-recipe-ranking';
 import {
-  ALL_CURATED_RECIPES,
-  CURATED_ENTRY_PART_STATE_TAGS,
-  CURATED_REGION_AVAILABILITY,
-  EMERGENCY_NUMBER,
-  MATERIAL_TAGS_SEED,
-  recommendRecipes,
-} from '@app-sinhton/core';
-import { AppStoreProvider, useAppStore, type AppTabKey } from './state/app-store';
-import { TOUCH_TARGET_MIN, getPalette } from './theme/outdoor-theme';
-import { LiveScannerScreen } from './screens/LiveScannerScreen';
-import { RecipesScreen } from './screens/RecipesScreen';
-import { LoadoutScreen } from './screens/LoadoutScreen';
-import { RegionMapScreen } from './screens/RegionMapScreen';
-import { EncyclopediaScreen } from './screens/EncyclopediaScreen';
+  ERROR_BOUNDARY, RADIUS, SPACE, STROKE, TAB_SIZE, TOUCH_TARGET_MIN, TYPE,
+} from './theme/outdoor-theme';
 
-const TABS: Array<{ key: AppTabKey; icon: string; labelVi: string }> = [
-  { key: 'scan', icon: '📷', labelVi: 'Quét Live' },
-  { key: 'recipes', icon: '🛠', labelVi: 'Gợi ý' },
-  { key: 'loadout', icon: '🎒', labelVi: 'Túi đồ' },
-  { key: 'region', icon: '🗺', labelVi: 'Vùng' },
-  { key: 'dict', icon: '📖', labelVi: 'Từ điển' },
+const TABS: Array<{ key: AppTabKey; icon: IconName; label: string }> = [
+  { key: 'scan', icon: 'line-scan', label: 'Quét' },
+  { key: 'recipes', icon: 'hammer-wrench', label: 'Gợi ý' },
+  { key: 'loadout', icon: 'bag-personal', label: 'Túi đồ' },
+  { key: 'region', icon: 'map-marker-radius', label: 'Bản đồ' },
+  { key: 'dict', icon: 'book-open-variant', label: 'Từ điển' },
 ];
 
-const EDIBLE_TAG_IDS = new Set<string>(
-  MATERIAL_TAGS_SEED.filter((t) => t.isEdibleTag).map((t) => t.id),
-);
+function TabRoot({ tab }: { tab: AppTabKey }) {
+  switch (tab) {
+    case 'scan':
+      return <ScannerScreen />;
+    case 'recipes':
+      return <RecipesScreen />;
+    case 'loadout':
+      return <LoadoutScreen />;
+    case 'region':
+      return <RegionScreen />;
+    case 'dict':
+      return <LibraryScreen />;
+  }
+}
 
-function AppShell() {
-  const {
-    themeMode,
-    acceptedDisclaimer,
-    acceptDisclaimer,
-    activeTab,
-    setActiveTab,
-    heldGearIds,
-    foundMaterials,
-    entriesById,
-    tagLabelsById,
-    regionCode,
-    season,
-  } = useAppStore();
-  const palette = getPalette(themeMode);
+function PushedScreen({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'entryDetail':
+      return <EntryDetailScreen entryId={route.entryId} />;
+    case 'addMaterial':
+      return <AddMaterialScreen entryId={route.entryId} />;
+    case 'recipeDetail':
+      return <RecipeDetailScreen recipeId={route.recipeId} />;
+    case 'recipeCook':
+      return <RecipeCookScreen recipeId={route.recipeId} />;
+    case 'guides':
+      return <GuidesScreen />;
+    case 'guideDetail':
+      return <GuideDetailScreen guideId={route.guideId} />;
+    case 'settings':
+      return <SettingsScreen />;
+    case 'displaySettings':
+      return <DisplaySettingsScreen />;
+    case 'serverSettings':
+      return <ServerSettingsScreen />;
+    case 'about':
+      return <AboutScreen />;
+    case 'demo':
+      return <DemoScreen />;
+    case 'regionPicker':
+      return <RegionPickerScreen />;
+    case 'materialTags':
+      return <MaterialTagsScreen />;
+    case 'materialDetail':
+      return <MaterialDetailScreen localId={route.localId} />;
+    case 'gearDetail':
+      return <GearDetailScreen gearId={route.gearId} />;
+    case 'scanResult':
+      return <ScanResultScreen />;
+    case 'scanAdd':
+      return <ScanAddScreen />;
+  }
+}
 
-  const partStateTags = useMemo(
-    () =>
-      CURATED_ENTRY_PART_STATE_TAGS.map((m) => {
-        const entry = entriesById.get(m.entryId);
-        return {
-          ...m,
-          displayPhraseVi: `${entry?.commonNameVi ?? m.entryId} (${m.state})`,
-        };
-      }),
-    [entriesById],
-  );
-
-  const readyNowCount = useMemo(() => {
-    return recommendRecipes({
-      recipes: ALL_CURATED_RECIPES,
-      heldGearIds: new Set(heldGearIds),
-      foundMaterials,
-      entriesById,
-      partStateTags,
-      tagLabelsById,
-      edibleTagIds: EDIBLE_TAG_IDS,
-      availability: CURATED_REGION_AVAILABILITY,
-      regionCode,
-      season,
-    }).readyNow.length;
-  }, [heldGearIds, foundMaterials, entriesById, partStateTags, tagLabelsById, regionCode, season]);
-
-  const badgeCountForTab = (key: AppTabKey): number => {
-    if (key === 'recipes') return readyNowCount;
-    if (key === 'loadout') return foundMaterials.length;
-    return 0;
-  };
-
+/** Keeps covered screens mounted (scroll, search and form state survive) but unreachable. */
+function Layer({ covered, children }: { covered: boolean; children: React.ReactNode }) {
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: palette.bg }]} edges={['top', 'bottom']}>
-      <StatusBar style={themeMode === 'daylight' ? 'dark' : 'light'} />
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents={covered ? 'none' : 'auto'}
+      accessibilityElementsHidden={covered}
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+      aria-hidden={covered}
+    >
+      {children}
+    </View>
+  );
+}
 
-      {/* Main Content */}
-      <View style={styles.body}>
-        {activeTab === 'scan' ? <LiveScannerScreen /> : null}
-        {activeTab === 'recipes' ? <RecipesScreen /> : null}
-        {activeTab === 'loadout' ? <LoadoutScreen /> : null}
-        {activeTab === 'region' ? <RegionMapScreen /> : null}
-        {activeTab === 'dict' ? <EncyclopediaScreen /> : null}
-      </View>
-
-      {/* One-Handed 5-Tab Bottom Navigation Bar */}
-      <View
-        style={[
-          styles.tabBar,
-          { backgroundColor: palette.surface, borderTopColor: palette.border },
-        ]}
-      >
-        {TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          const badgeCount = badgeCountForTab(tab.key);
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={styles.tabItem}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={
-                badgeCount > 0 ? `${tab.labelVi}, ${badgeCount}` : tab.labelVi
-              }
+function TabBar() {
+  const fontReady = React.useContext(IconFontReady);
+  const palette = usePalette();
+  const { activeTab, switchTab } = useNavigation();
+  const { foundMaterials, display } = useAppStore();
+  const readyCount = useRecipeRanking().readyNow.length;
+  const countFor: Partial<Record<AppTabKey, number>> = {
+    recipes: readyCount,
+    loadout: foundMaterials.length,
+  };
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[styles.tabBar, { backgroundColor: palette.surface, borderTopColor: palette.border }]}
+    >
+      {TABS.map((tab) => {
+        const active = activeTab === tab.key;
+        const count = countFor[tab.key] ?? 0;
+        return (
+          <Pressable
+            key={tab.key}
+            onPress={() => switchTab(tab.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={count > 0 ? `${tab.label}, ${count}` : tab.label}
+            style={({ pressed }) => [styles.tab, pressed && { backgroundColor: palette.surfaceAlt }]}
+          >
+            <View style={[styles.tabIcon, active && fontReady ? { backgroundColor: palette.accent } : null]}>
+              {fontReady && <Icon name={tab.icon} color={active ? palette.accentText : palette.textMuted} />}
+              {display.tabCounts && count > 0 ? (
+                <View
+                  style={[
+                    styles.count,
+                    { backgroundColor: palette.text, borderColor: palette.surface },
+                  ]}
+                >
+                  <Text style={[TYPE.count, { color: palette.bg }]} allowFontScaling={false}>
+                    {count > 99 ? '99+' : count}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <Text
+              style={[
+                TYPE.tab,
+                styles.tabLabel,
+                { color: active ? palette.text : palette.textMuted, fontWeight: active ? '800' : '600' },
+                active && !fontReady && {
+                  color: palette.accentText,
+                  backgroundColor: palette.accent,
+                  borderRadius: RADIUS.sm,
+                  paddingHorizontal: SPACE.xs,
+                },
+              ]}
             >
-              <View style={styles.iconWrap}>
-                <Text style={{ fontSize: 20 }}>{tab.icon}</Text>
-                {badgeCount > 0 ? (
-                  <View
-                    style={[
-                      styles.tabBadge,
-                      {
-                        backgroundColor:
-                          tab.key === 'recipes' ? palette.accent : palette.craftBorder,
-                        borderColor: palette.surface,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.tabBadgeText,
-                        {
-                          color:
-                            tab.key === 'recipes'
-                              ? palette.accentText
-                              : themeMode === 'daylight'
-                                ? '#FFFFFF'
-                                : '#03110A',
-                        },
-                      ]}
-                    >
-                      {badgeCount > 99 ? '99+' : badgeCount}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text
-                style={{
-                  fontSize: 11,
-                  fontWeight: active ? '800' : '600',
-                  color: active ? palette.accent : palette.textMuted,
-                  marginTop: 2,
-                }}
-              >
-                {tab.labelVi}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
-      {/* First-Launch Academic Disclaimer Gate */}
-      <Modal visible={!acceptedDisclaimer} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.disclaimerCard, { backgroundColor: palette.surface, borderColor: palette.dangerBorder }]}>
-            <Text style={{ color: palette.dangerText, fontSize: 20, fontWeight: '900' }}>
-              ⚠ Lưu ý An toàn & Học thuật
+function DisclaimerGate() {
+  const palette = usePalette();
+  const { acceptedDisclaimer, acceptDisclaimer } = useAppStore();
+  return (
+    <Modal visible={!acceptedDisclaimer} transparent animationType="fade">
+      <View style={styles.gateBackdrop}>
+        <View
+          style={[
+            styles.gateCard,
+            { backgroundColor: palette.surface, borderColor: palette.dangerBorder },
+          ]}
+        >
+          <ScrollView contentContainerStyle={styles.gateContent}>
+            <Text style={[TYPE.warning, { color: palette.dangerText }]}>
+              ▲ Lưu ý An toàn & Học thuật
             </Text>
-            <Text style={{ color: palette.text, fontSize: 15, lineHeight: 22, marginTop: 8 }}>
-              App-sinhton là sản phẩm đồ án môn học (chưa có chuyên gia thực vật độc lập kiểm định thương mại). Mọi nhận diện camera chỉ mang tính tham khảo — tuyệt đối không ăn nấm hoang dã và không kết luận an toàn chỉ từ 1 lần quét.
+            <Text style={[TYPE.body, { color: palette.text }]}>
+              App-sinhton là sản phẩm đồ án môn học (chưa có chuyên gia thực vật độc lập kiểm định
+              thương mại). Mọi nhận diện camera chỉ mang tính tham khảo — tuyệt đối không ăn nấm
+              hoang dã và không kết luận an toàn chỉ từ 1 lần quét.
             </Text>
-            <Text style={{ color: palette.cautionText, fontSize: 14, fontWeight: '700', marginTop: 8 }}>
+            <Text style={[TYPE.bodyStrong, { color: palette.cautionText }]}>
               Trong tình huống nguy hiểm tại Việt Nam, hãy gọi {EMERGENCY_NUMBER}.
             </Text>
-            <Text style={{ color: palette.textMuted, fontSize: 12, marginTop: 6 }}>
-              Phiên bản thử nghiệm v0.2.0 (79 mục từ điển • 46 công thức • quét đa vật thể gộp nhãn)
+            <Text style={[TYPE.caption, { color: palette.textMuted }]}>
+              Phiên bản thử nghiệm v{APP_VERSION} ({CONTENT_SUMMARY_VI})
             </Text>
-            <Pressable
-              onPress={acceptDisclaimer}
-              style={[styles.acceptBtn, { backgroundColor: palette.accent }]}
-            >
-              <Text style={{ color: palette.accentText, fontSize: 16, fontWeight: '800' }}>
-                Tôi đã hiểu & Bắt đầu dùng thử
-              </Text>
-            </Pressable>
-          </View>
+          </ScrollView>
+          <Button label="Tôi đã hiểu & Bắt đầu dùng thử" large onPress={acceptDisclaimer} />
         </View>
-      </Modal>
+      </View>
+    </Modal>
+  );
+}
+
+function AppShell() {
+  const palette = usePalette();
+  const { hydrated } = useAppStore();
+  const { state, activeTab } = useNavigation();
+  const stack = state.stacks[activeTab];
+  const [font, setFont] = useState<'pending' | 'ready' | 'fallback'>('pending');
+
+  useEffect(() => {
+    const fallback = () => setFont('fallback');
+    const timer = setTimeout(fallback, 2_000);
+    loadIconFont()
+      .then(() => setFont('ready'), fallback)
+      .finally(() => clearTimeout(timer));
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <SafeAreaView style={[styles.fill, { backgroundColor: palette.bg }]} edges={['top', 'bottom']}>
+      <StatusBar style={palette.mode === 'daylight' ? 'dark' : 'light'} />
+      {hydrated && font !== 'pending' ? (
+        <IconFontReady.Provider value={font === 'ready'}>
+          <View style={styles.fill}>
+            <Layer key={activeTab} covered={stack.length > 0}>
+              <TabRoot tab={activeTab} />
+            </Layer>
+            {stack.map((item, index) => (
+              <Layer key={item.key} covered={index < stack.length - 1}>
+                <PushedScreen route={item.route} />
+              </Layer>
+            ))}
+          </View>
+          {stack.length === 0 ? <TabBar /> : null}
+          <DisclaimerGate />
+        </IconFontReady.Provider>
+      ) : (
+        <ActivityIndicator style={styles.fill} color={palette.accent} size="large" />
+      )}
     </SafeAreaView>
   );
 }
@@ -235,7 +292,11 @@ export default function App() {
     <AppErrorBoundary>
       <SafeAreaProvider>
         <AppStoreProvider>
-          <AppShell />
+          <NavigationProvider>
+            <ScanSessionProvider>
+              <AppShell />
+            </ScanSessionProvider>
+          </NavigationProvider>
         </AppStoreProvider>
       </SafeAreaProvider>
     </AppErrorBoundary>
@@ -243,90 +304,80 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  body: { flex: 1 },
+  fill: { flex: 1 },
   tabBar: {
     flexDirection: 'row',
-    borderTopWidth: 1.5,
-    paddingBottom: 2,
-    paddingTop: 4,
+    gap: SPACE.sm,
+    borderTopWidth: STROKE.separator,
+    minHeight: TAB_SIZE.height,
   },
-  tabItem: {
+  tab: {
     flex: 1,
     minHeight: TOUCH_TARGET_MIN,
-    justifyContent: 'center',
     alignItems: 'center',
+    gap: SPACE.xs,
+    paddingVertical: SPACE.sm,
+    borderRadius: RADIUS.sm,
   },
-  iconWrap: {
-    position: 'relative',
+  tabIcon: {
+    width: TAB_SIZE.pillWidth,
+    height: TAB_SIZE.pillHeight,
+    borderRadius: RADIUS.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 36,
-    height: 26,
   },
-  tabBadge: {
+  tabLabel: { textAlign: 'center' },
+  count: {
     position: 'absolute',
-    top: -4,
-    right: -8,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-    justifyContent: 'center',
+    top: -SPACE.xs,
+    right: -SPACE.xs,
+    minWidth: TAB_SIZE.count,
+    height: TAB_SIZE.count,
+    borderRadius: RADIUS.pill,
+    borderWidth: STROKE.strong,
+    paddingHorizontal: SPACE.xs,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  tabBadgeText: {
-    fontSize: 10,
-    fontWeight: '900',
-    lineHeight: 12,
-  },
-  modalBackdrop: {
+  gateBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.8)',
     justifyContent: 'center',
-    padding: 20,
+    padding: SPACE.lg,
   },
-  disclaimerCard: {
-    borderRadius: 16,
+  gateCard: {
+    maxHeight: '92%',
+    borderRadius: 20,
     borderWidth: 2,
-    padding: 20,
+    padding: SPACE.xl,
+    gap: SPACE.lg,
   },
-  acceptBtn: {
-    minHeight: TOUCH_TARGET_MIN + 4,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 16,
-  },
+  gateContent: { gap: SPACE.md },
   errorBoundaryWrap: {
     flex: 1,
-    backgroundColor: '#07110C',
+    backgroundColor: ERROR_BOUNDARY.bg,
     justifyContent: 'center',
-    padding: 24,
+    padding: SPACE.xl,
   },
   errorBoundaryTitle: {
-    color: '#FF6B6B',
-    fontSize: 22,
-    fontWeight: '900',
-    marginBottom: 10,
+    ...TYPE.warning,
+    color: ERROR_BOUNDARY.title,
+    marginBottom: SPACE.sm,
   },
   errorBoundaryBody: {
-    color: '#F2F7F4',
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 20,
+    ...TYPE.body,
+    color: ERROR_BOUNDARY.text,
+    marginBottom: SPACE.lg,
   },
   errorBoundaryBtn: {
-    minHeight: TOUCH_TARGET_MIN + 4,
-    borderRadius: 12,
-    backgroundColor: '#37D67A',
+    minHeight: TOUCH_TARGET_MIN,
+    borderRadius: RADIUS.md,
+    backgroundColor: ERROR_BOUNDARY.button,
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorBoundaryBtnText: {
-    color: '#07110C',
-    fontSize: 16,
-    fontWeight: '800',
+    ...TYPE.action,
+    color: ERROR_BOUNDARY.buttonText,
   },
 });
