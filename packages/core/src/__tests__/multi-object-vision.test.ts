@@ -142,6 +142,68 @@ describe('multi-object-region-proposer', () => {
     assert.equal(regions.length, 1);
     assert.equal(regions[0]!.isFallbackFullScene, true);
   });
+
+  it('keeps a single elongated shaded object (> 50% span) as 1 region without splitting', () => {
+    const w = 320;
+    const h = 240;
+    const buf = makeCanvas(w, h, [215, 210, 200]);
+    // Paint a shaded cucumber spanning ~68% width with a gentle shadow band in the middle
+    const x0 = 52;
+    const x1 = 268;
+    const y0 = 96;
+    const y1 = 148;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const nx = (x - x0) / (x1 - x0); // [0, 1]
+        // Slight dip in brightness/contrast near center (simulating shading, no true valley or hue jump)
+        const shade = 1 - 0.18 * Math.exp(-(((nx - 0.5) / 0.16) ** 2));
+        const r = Math.round(52 * shade);
+        const g = Math.round(142 * shade);
+        const b = Math.round(54 * shade);
+        const i = (y * w + x) * 4;
+        buf[i] = r;
+        buf[i + 1] = g;
+        buf[i + 2] = b;
+        buf[i + 3] = 255;
+      }
+    }
+
+    const regions = proposeObjectRegions(buf, w, h, { maxRegions: 3 });
+    assert.equal(regions.length, 1);
+    assert.equal(regions[0]!.isFallbackFullScene, false);
+    assert.ok(regions[0]!.bboxNorm.width > 0.50);
+  });
+
+  it('suppresses patterned high-contrast ceramic tile checkerboard background to fallback (0 tracker rings)', () => {
+    const w = 320;
+    const h = 240;
+    const buf = new Uint8Array(w * h * 4);
+    const tile = 32;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const isDark = ((Math.floor(x / tile) + Math.floor(y / tile)) & 1) === 1;
+        const c = isDark ? 68 : 228;
+        const i = (y * w + x) * 4;
+        buf[i] = c;
+        buf[i + 1] = c;
+        buf[i + 2] = isDark ? 72 : 224;
+        buf[i + 3] = 255;
+      }
+    }
+
+    const regions = proposeObjectRegions(buf, w, h, { maxRegions: 3 });
+    assert.equal(regions.length, 1);
+    assert.equal(regions[0]!.isFallbackFullScene, true);
+
+    const tracker = new MultiObjectSpatialTracker();
+    const out = tracker.pushFrame([
+      {
+        region: regions[0]!,
+        response: makeResp({ resolution: 'unidentified', confidence: 0 }),
+      },
+    ]);
+    assert.equal(out.length, 0);
+  });
 });
 
 describe('MultiObjectSpatialTracker', () => {
@@ -590,5 +652,216 @@ describe('MultiObjectSpatialTracker', () => {
     assert.equal(mergedAcross.length, 1);
     assert.equal(mergedAcross[0]!.bboxNorm.x, 0.25);
     assert.ok(Math.abs(mergedAcross[0]!.bboxNorm.width - 0.4) < 0.002);
+  });
+
+  it('caps active tracks at maxActiveTracks across 10 panning frames and fast-expires ghost loading rings', () => {
+    const tracker = new MultiObjectSpatialTracker({
+      entriesById: entries,
+      maxActiveTracks: 3,
+      maxMatchDistance: 0.12,
+    });
+
+    for (let f = 0; f < 10; f++) {
+      const shift = (f % 3) * 0.25;
+      const out = tracker.pushFrame([
+        {
+          region: {
+            id: `p_${f}_a`,
+            centroidNormX: 0.1 + shift,
+            centroidNormY: 0.2 + (f % 2) * 0.5,
+            bboxNorm: { x: Math.max(0, shift), y: 0.1, width: 0.18, height: 0.18 },
+            cropX: 10 + f * 5,
+            cropY: 10,
+            cropSide: 100,
+            saliencyScore: 0.6 + (f % 3) * 0.1,
+            areaRatio: 0.05,
+            isFallbackFullScene: false,
+          },
+          response: makeResp({ resolution: 'unidentified', confidence: 0 }),
+        },
+        {
+          region: {
+            id: `p_${f}_b`,
+            centroidNormX: 0.28 + shift * 0.5,
+            centroidNormY: 0.78 - (f % 2) * 0.5,
+            bboxNorm: { x: 0.18, y: 0.6, width: 0.18, height: 0.18 },
+            cropX: 60 + f * 5,
+            cropY: 80,
+            cropSide: 100,
+            saliencyScore: 0.55,
+            areaRatio: 0.05,
+            isFallbackFullScene: false,
+          },
+          response: makeResp({ resolution: 'matched', matchedEntryId: 'allium_odorum', confidence: 0.85 }),
+        },
+      ]);
+      assert.ok(out.length <= 3, `frame ${f} exceeded maxActiveTracks: ${out.length}`);
+    }
+
+    // One empty frame expires all transient buffer.length === 1 loading ghost rings immediately
+    const afterEmpty = tracker.pushFrame([]);
+    assert.equal(afterEmpty.length, 0);
+
+    // Priority pruning keeps hazard_alert > locked_match > loading > locked_unidentified
+    const capTracker = new MultiObjectSpatialTracker({ entriesById: entries, maxActiveTracks: 3 });
+    const seeded = capTracker.pushFrame([
+      {
+        region: {
+          id: 'u1',
+          centroidNormX: 0.1,
+          centroidNormY: 0.1,
+          bboxNorm: { x: 0.02, y: 0.02, width: 0.16, height: 0.16 },
+          cropX: 0, cropY: 0, cropSide: 80, saliencyScore: 0.9, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'unidentified', confidence: 0 }),
+      },
+      {
+        region: {
+          id: 'm1',
+          centroidNormX: 0.4,
+          centroidNormY: 0.15,
+          bboxNorm: { x: 0.32, y: 0.05, width: 0.16, height: 0.16 },
+          cropX: 50, cropY: 0, cropSide: 80, saliencyScore: 0.7, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'matched', matchedEntryId: 'allium_odorum', confidence: 0.88 }),
+      },
+      {
+        region: {
+          id: 'm2',
+          centroidNormX: 0.85,
+          centroidNormY: 0.2,
+          bboxNorm: { x: 0.77, y: 0.12, width: 0.16, height: 0.16 },
+          cropX: 150, cropY: 10, cropSide: 80, saliencyScore: 0.65, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'matched', matchedEntryId: 'allium_odorum', confidence: 0.86 }),
+      },
+    ]);
+    assert.equal(seeded.length, 3);
+    // Adding a hazard_alert via Tier-2 far away must prune the lowest-priority unidentified loading ring
+    const afterHazard = capTracker.mergeServerVerification(
+      0.85,
+      0.85,
+      makeResp({ resolution: 'blocked_fungi', confidence: 0.92 }),
+      { cropX: 200, cropY: 180, cropSide: 120 },
+    );
+    assert.equal(afterHazard.length, 3);
+    const hazard = afterHazard.find((t) => t.status === 'hazard_alert');
+    assert.ok(hazard);
+    assert.equal(hazard.cropX, 200);
+    assert.equal(hazard.cropY, 180);
+    assert.equal(hazard.cropSide, 120);
+    assert.equal(afterHazard.filter((t) => t.response.resolution === 'unidentified').length, 0);
+  });
+
+  it('collapses overlapping loading/unidentified dots into locked_match and deduplicates nearby unidentified dots', () => {
+    const tracker = new MultiObjectSpatialTracker({
+      entriesById: entries,
+      maxMatchDistance: 0.08, // ensure separate active tracks are formed if not deduped
+    });
+
+    // Establish a locked_match at (0.50, 0.50)
+    const locked = tracker.pushFrame(
+      [
+        {
+          region: {
+            id: 'lm',
+            centroidNormX: 0.5,
+            centroidNormY: 0.5,
+            bboxNorm: { x: 0.35, y: 0.35, width: 0.3, height: 0.3 },
+            cropX: 90, cropY: 70, cropSide: 140, saliencyScore: 0.78, areaRatio: 0.09, isFallbackFullScene: false,
+          },
+          response: makeResp({ resolution: 'matched', matchedEntryId: 'allium_odorum', confidence: 0.92 }),
+        },
+      ],
+      { immediateLock: true },
+    );
+    assert.equal(locked.length, 1);
+    assert.equal(locked[0]!.status, 'locked_match');
+
+    // Feed an overlapping unidentified (0.62, 0.50, dist=0.12 <= 0.18) AND a competing loading dot (0.50, 0.64, dist=0.14 <= 0.18)
+    const out = tracker.pushFrame([
+      {
+        region: {
+          id: 'unid_dup',
+          centroidNormX: 0.62,
+          centroidNormY: 0.5,
+          bboxNorm: { x: 0.48, y: 0.36, width: 0.28, height: 0.28 },
+          cropX: 120, cropY: 72, cropSide: 130, saliencyScore: 0.85, areaRatio: 0.08, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'unidentified', confidence: 0 }),
+      },
+      {
+        region: {
+          id: 'loading_dup',
+          centroidNormX: 0.5,
+          centroidNormY: 0.64,
+          bboxNorm: { x: 0.38, y: 0.5, width: 0.24, height: 0.28 },
+          cropX: 90, cropY: 110, cropSide: 120, saliencyScore: 0.7, areaRatio: 0.07, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'matched', matchedEntryId: 'gelsemium_elegans', confidence: 0.55 }),
+      },
+    ]);
+    assert.equal(out.length, 1);
+    assert.equal(out[0]!.status, 'locked_match');
+    assert.equal(out[0]!.targetKey, 'entry:allium_odorum');
+    assert.equal(out[0]!.cropX, 90);
+
+    // Two nearby unidentified detections collapse to the higher-saliency one
+    const unidTracker = new MultiObjectSpatialTracker({ entriesById: entries });
+    const uOut = unidTracker.pushFrame([
+      {
+        region: {
+          id: 'u_low',
+          centroidNormX: 0.25,
+          centroidNormY: 0.4,
+          bboxNorm: { x: 0.15, y: 0.3, width: 0.2, height: 0.2 },
+          cropX: 40, cropY: 60, cropSide: 100, saliencyScore: 0.55, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'unidentified', confidence: 0 }),
+      },
+      {
+        region: {
+          id: 'u_high',
+          centroidNormX: 0.38,
+          centroidNormY: 0.4,
+          bboxNorm: { x: 0.28, y: 0.3, width: 0.2, height: 0.2 },
+          cropX: 80, cropY: 60, cropSide: 100, saliencyScore: 0.88, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'unidentified', confidence: 0 }),
+      },
+    ]);
+    assert.equal(uOut.length, 1);
+    assert.equal(uOut[0]!.cropX, 80);
+  });
+
+  it('merges nearby hazard:blocked_fungi tracks within 0.42 radius into 1 hazard_alert', () => {
+    const tracker = new MultiObjectSpatialTracker({ entriesById: entries, maxMatchDistance: 0.10 });
+    const out = tracker.pushFrame([
+      {
+        region: {
+          id: 'f_1',
+          centroidNormX: 0.25,
+          centroidNormY: 0.5,
+          bboxNorm: { x: 0.15, y: 0.4, width: 0.2, height: 0.2 },
+          cropX: 40, cropY: 80, cropSide: 100, saliencyScore: 0.8, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'blocked_fungi', confidence: 0.9 }),
+      },
+      {
+        region: {
+          id: 'f_2',
+          centroidNormX: 0.63, // dist = 0.38 (between 0.34 and 0.42)
+          centroidNormY: 0.5,
+          bboxNorm: { x: 0.53, y: 0.4, width: 0.2, height: 0.2 },
+          cropX: 160, cropY: 80, cropSide: 100, saliencyScore: 0.72, areaRatio: 0.04, isFallbackFullScene: false,
+        },
+        response: makeResp({ resolution: 'blocked_fungi', confidence: 0.78 }),
+      },
+    ]);
+    assert.equal(out.length, 1);
+    assert.equal(out[0]!.status, 'hazard_alert');
+    assert.equal(out[0]!.targetKey, 'hazard:blocked_fungi');
+    assert.equal(out[0]!.triggerHaptic, 'error');
+    assert.equal(out[0]!.cropX, 40);
   });
 });

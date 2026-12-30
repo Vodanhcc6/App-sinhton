@@ -13,8 +13,12 @@ import { Alert } from 'react-native';
 import { mergeTier1AndTier2Responses } from '@app-sinhton/core';
 import { useNavigation } from '../../navigation/navigation';
 import { useAppStore } from '../../state/app-store';
-import { Tier2Error, verifyWithTier2Server } from '../scanner/hybrid-vision-service';
-import { clampCropToBounds } from './image-helpers';
+import { Tier2Error, verifyWithTier2ServerDetailed } from '../scanner/hybrid-vision-service';
+import {
+  buildTier2ErrorReport,
+  buildTier2VerificationReport,
+  computeVerificationCropRect,
+} from './tier2-report';
 import type { CapturedItem, ScanCapture } from './types';
 
 interface ActiveCapture extends ScanCapture {
@@ -48,6 +52,9 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
   const [verifying, setVerifying] = useState<{ captureId: number; itemId: string } | null>(null);
   const frozenRef = useRef(false);
   const nextIdRef = useRef(1);
+  const captureRef = useRef<ActiveCapture | null>(null);
+  const verifyingKeysRef = useRef<Set<string>>(new Set());
+  captureRef.current = capture;
 
   const verifyItem = useCallback(
     async (target: ActiveCapture, index: number, explainMissing: boolean) => {
@@ -68,6 +75,10 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
         return;
       }
 
+      const verifyKey = `${target.id}:${item.id}`;
+      if (verifyingKeysRef.current.has(verifyKey)) return;
+      verifyingKeysRef.current.add(verifyKey);
+
       const updateItem = (patch: Partial<CapturedItem>) =>
         setCapture((prev) =>
           prev?.id === target.id
@@ -76,28 +87,21 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
         );
 
       setVerifying({ captureId: target.id, itemId: item.id });
+      const tStart = Date.now();
       let tempSrcUri: string | undefined;
       let tempCropUri: string | undefined;
       try {
         // Write the preview to a temp file so the exact square region can be cropped.
-        tempSrcUri = `${FileSystem.cacheDirectory ?? ''}t2_src_${Date.now()}.jpg`;
+        const safeItemId = item.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+        tempSrcUri = `${FileSystem.cacheDirectory ?? ''}t2_src_${target.id}_${safeItemId}_${Date.now()}.jpg`;
         await FileSystem.writeAsStringAsync(tempSrcUri, target.previewBase64, {
           encoding: FileSystem.EncodingType.Base64,
         });
-        const scale =
-          item.cropFrameWidth && item.cropFrameWidth > 0
-            ? target.previewWidth / item.cropFrameWidth
-            : 1;
-        const cropRect =
-          item.cropSide > 0
-            ? clampCropToBounds(
-                item.cropX * scale,
-                item.cropY * scale,
-                item.cropSide * scale,
-                target.previewWidth,
-                target.previewHeight,
-              )
-            : { originX: 0, originY: 0, width: target.previewWidth, height: target.previewHeight };
+        const cropRect = computeVerificationCropRect(
+          item,
+          target.previewWidth,
+          target.previewHeight,
+        );
 
         const cropped = await ImageManipulator.manipulateAsync(
           tempSrcUri,
@@ -107,7 +111,7 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
         tempCropUri = cropped.uri;
         if (!cropped.base64) throw new Error('Không cắt được vùng vật thể.');
 
-        const serverResponse = await verifyWithTier2Server({
+        const detailed = await verifyWithTier2ServerDetailed({
           serverUrl: tier2ServerUrl,
           imageBase64: cropped.base64,
           organHint: target.organHint,
@@ -120,31 +124,42 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
                   if (it.id !== item.id) return it;
                   const merged = mergeTier1AndTier2Responses(
                     it.response,
-                    serverResponse,
+                    detailed.response,
                     entriesById,
                   );
-                  const tier2NoteVi = merged.preservedLocalHazard
-                    ? 'Máy chủ trả kết quả khác — hệ thống giữ nguyên cảnh báo nguy hiểm trên máy.'
-                    : merged.speciesDisagreement
-                      ? 'Máy chủ ra loài khác với nhận diện trên máy — đã khoá mở khoá ẩm thực.'
-                      : 'Đã đối chiếu xong với máy chủ.';
+                  const tier2Report = buildTier2VerificationReport({
+                    localResponse: it.response,
+                    serverResponse: detailed.response,
+                    merged,
+                    entriesById,
+                    latencyMs: detailed.latencyMs,
+                    serverInferenceMs: detailed.serverInferenceMs,
+                    isOodNonPlant: detailed.isOodNonPlant,
+                  });
                   return {
                     ...it,
                     response: merged.response,
                     source: merged.preservedLocalHazard ? it.source : 'tier2',
-                    tier2NoteVi,
+                    tier2Report,
+                    tier2NoteVi: tier2Report.summaryVi,
                   };
                 }),
               }
             : prev,
         );
       } catch (err) {
+        const errorReport = buildTier2ErrorReport({
+          errorMessageVi: err instanceof Tier2Error ? err.messageVi : 'Không gọi được máy chủ.',
+          latencyMs: Date.now() - tStart,
+        });
         updateItem({
-          tier2NoteVi: `${err instanceof Tier2Error ? err.messageVi : 'Không gọi được máy chủ.'} Vẫn giữ kết quả trên máy.`,
+          tier2Report: errorReport,
+          tier2NoteVi: errorReport.summaryVi,
         });
       } finally {
         if (tempSrcUri) FileSystem.deleteAsync(tempSrcUri, { idempotent: true }).catch(() => {});
         if (tempCropUri) FileSystem.deleteAsync(tempCropUri, { idempotent: true }).catch(() => {});
+        verifyingKeysRef.current.delete(verifyKey);
         setVerifying((prev) =>
           prev?.captureId === target.id && prev.itemId === item.id ? null : prev,
         );
@@ -157,6 +172,8 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
     (next: ScanCapture, autoVerify = true) => {
       const active: ActiveCapture = { ...next, id: nextIdRef.current++, selectedIndex: 0 };
       frozenRef.current = true;
+      captureRef.current = active;
+      verifyingKeysRef.current.clear();
       setCapture(active);
       openInTab('scan', { name: 'scanResult' });
       if (autoVerify && tier2AutoVerifyOnFreeze) void verifyItem(active, 0, false);
@@ -170,16 +187,38 @@ export function ScanSessionProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (capture && !resultIsOpen) {
       frozenRef.current = false;
+      captureRef.current = null;
+      verifyingKeysRef.current.clear();
       setCapture(null);
       setVerifying(null);
     }
   }, [capture, resultIsOpen]);
 
-  const selectItem = useCallback((index: number) => {
-    setCapture((prev) =>
-      prev && index >= 0 && index < prev.items.length ? { ...prev, selectedIndex: index } : prev,
-    );
-  }, []);
+  const selectItem = useCallback(
+    (index: number) => {
+      const current = captureRef.current;
+      if (!current || index < 0 || index >= current.items.length) return;
+      const nextCapture: ActiveCapture = { ...current, selectedIndex: index };
+      captureRef.current = nextCapture;
+      setCapture((prev) =>
+        prev && prev.id === current.id && index >= 0 && index < prev.items.length
+          ? { ...prev, selectedIndex: index }
+          : prev,
+      );
+      const item = nextCapture.items[index];
+      const verifyKey = item ? `${nextCapture.id}:${item.id}` : '';
+      if (
+        item &&
+        tier2AutoVerifyOnFreeze &&
+        tier2ServerUrl &&
+        item.tier2Report == null &&
+        !verifyingKeysRef.current.has(verifyKey)
+      ) {
+        void verifyItem(nextCapture, index, false);
+      }
+    },
+    [tier2AutoVerifyOnFreeze, tier2ServerUrl, verifyItem],
+  );
 
   const value = useMemo<ScanSessionValue>(
     () => ({

@@ -157,6 +157,9 @@ function maybeSplitTwoPeaks(
   gridW: number,
   gridH: number,
   salSmooth: Float32Array,
+  cellR: Float32Array,
+  cellG: Float32Array,
+  cellB: Float32Array,
 ): number[][] {
   if (cells.length < 30) return [cells];
   const stats = computeBlobStats(cells, gridW, salSmooth);
@@ -209,6 +212,32 @@ function maybeSplitTwoPeaks(
     }
   }
   if (!p2) return [cells];
+
+  // Sample 9 interior points along p1 -> p2 to avoid splitting a single shaded object.
+  const numSamples = 9;
+  let minValleySal = Infinity;
+  for (let k = 1; k <= numSamples; k++) {
+    const t = k / (numSamples + 1);
+    const sx = clamp(Math.round(p1.gx + (p2.gx - p1.gx) * t), 0, gridW - 1);
+    const sy = clamp(Math.round(p1.gy + (p2.gy - p1.gy) * t), 0, gridH - 1);
+    const s = salSmooth[sy * gridW + sx]!;
+    if (s < minValleySal) minValleySal = s;
+  }
+
+  const minPeakSal = Math.min(p1.s, p2.s);
+  const peakRgbDist = rgbDist(
+    cellR[p1.idx]!,
+    cellG[p1.idx]!,
+    cellB[p1.idx]!,
+    cellR[p2.idx]!,
+    cellG[p2.idx]!,
+    cellB[p2.idx]!,
+  );
+  const hasTrueValley = minValleySal < 0.62 * minPeakSal;
+  const hasColorDiscontinuity = peakRgbDist >= 65 && minValleySal < 0.80 * minPeakSal;
+  if (!hasTrueValley && !hasColorDiscontinuity) {
+    return [cells];
+  }
 
   const g1: number[] = [];
   const g2: number[] = [];
@@ -371,7 +400,7 @@ export function proposeObjectRegions(
     }
   }
 
-  // Adaptive threshold anchored on border saliency
+  // Adaptive threshold anchored on border saliency (raise bar on busy/repeating borders)
   const borderSals: number[] = [];
   for (let gy = 0; gy < gridH; gy++) {
     for (let gx = 0; gx < gridW; gx++) {
@@ -381,10 +410,17 @@ export function proposeObjectRegions(
     }
   }
   borderSals.sort((a, b) => a - b);
+  const borderP10 = borderSals[Math.floor(borderSals.length * 0.10)] ?? 0;
   const borderP85 = borderSals[Math.floor(borderSals.length * 0.85)] ?? 0;
-  const threshold = clamp(Math.max(0.28, borderP85 + 0.12), 0.28, 0.50);
+  const borderP90 = borderSals[Math.floor(borderSals.length * 0.90)] ?? 0;
+  const borderSpread = borderP90 - borderP10;
+  const isBusyBorder = borderSpread >= 0.20 || borderP90 >= 0.30;
+  const threshold = isBusyBorder
+    ? clamp(Math.max(0.36, borderP85 + 0.14), 0.36, 0.58)
+    : clamp(Math.max(0.28, borderP85 + 0.12), 0.28, 0.50);
+  const minPeakSal = isBusyBorder ? borderP85 + 0.16 : threshold;
 
-  // 4. Color-coherent connected-component growing (RGB distance <= 55 keeps touching colors apart)
+  // 4. Color-coherent connected-component growing (RGB distance <= 70 keeps touching colors apart)
   const visited = new Uint8Array(totalCells);
   const rawComponents: number[][] = [];
   const queue = new Int32Array(totalCells);
@@ -420,19 +456,25 @@ export function proposeObjectRegions(
     }
 
     if (comp.length >= 16) {
-      const splitParts = maybeSplitTwoPeaks(comp, gridW, gridH, salSmooth);
+      const splitParts = maybeSplitTwoPeaks(comp, gridW, gridH, salSmooth, cellR, cellG, cellB);
       for (const part of splitParts) {
         rawComponents.push(part);
       }
     }
   }
 
-  // 5. Filter by minimum area (2.2% of viewport grid) & compute centroids + square crops
-  const minAreaCells = Math.ceil(totalCells * 0.022);
+  // 5. Filter by minimum area (3.2% of viewport grid) & peak saliency, then compute centroids + square crops
+  const minAreaCells = Math.ceil(totalCells * 0.032);
   const candidates: Array<ProposedObjectRegion & { score: number }> = [];
 
   for (const comp of rawComponents) {
     if (comp.length < minAreaCells) continue;
+    let peakSal = 0;
+    for (const idx of comp) {
+      const s = salSmooth[idx]!;
+      if (s > peakSal) peakSal = s;
+    }
+    if (peakSal < minPeakSal) continue;
     const stats = computeBlobStats(comp, gridW, salSmooth);
     const centroidNormX = clamp(stats.wxSum / stats.weightSum / gridW, 0.05, 0.95);
     const centroidNormY = clamp(stats.wySum / stats.weightSum / gridH, 0.05, 0.95);
@@ -476,24 +518,38 @@ export function proposeObjectRegions(
     });
   }
 
-  // Sort by prominence & apply centroid + bbox IoU suppression
+  // Sort by prominence & apply centroid + bbox IoU + nested containment suppression
   candidates.sort((a, b) => b.score - a.score);
-  const bboxIou = (a: ProposedObjectRegion['bboxNorm'], b: ProposedObjectRegion['bboxNorm']) => {
+  const bboxInterArea = (a: ProposedObjectRegion['bboxNorm'], b: ProposedObjectRegion['bboxNorm']) => {
     const ix1 = Math.max(a.x, b.x);
     const iy1 = Math.max(a.y, b.y);
     const ix2 = Math.min(a.x + a.width, b.x + b.width);
     const iy2 = Math.min(a.y + a.height, b.y + b.height);
     if (ix2 <= ix1 || iy2 <= iy1) return 0;
-    const inter = (ix2 - ix1) * (iy2 - iy1);
+    return (ix2 - ix1) * (iy2 - iy1);
+  };
+  const bboxIou = (a: ProposedObjectRegion['bboxNorm'], b: ProposedObjectRegion['bboxNorm']) => {
+    const inter = bboxInterArea(a, b);
+    if (inter <= 0) return 0;
     const union = a.width * a.height + b.width * b.height - inter;
     return union > 0 ? inter / union : 0;
   };
+  const bboxContainment = (a: ProposedObjectRegion['bboxNorm'], b: ProposedObjectRegion['bboxNorm']) => {
+    const inter = bboxInterArea(a, b);
+    if (inter <= 0) return 0;
+    const minArea = Math.min(a.width * a.height, b.width * b.height);
+    return minArea > 0 ? inter / minArea : 0;
+  };
+  const isPointInsideBbox = (x: number, y: number, b: ProposedObjectRegion['bboxNorm']) =>
+    x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
   const selected: ProposedObjectRegion[] = [];
   for (const cand of candidates) {
     const tooClose = selected.some(
       (s) =>
-        Math.hypot(cand.centroidNormX - s.centroidNormX, cand.centroidNormY - s.centroidNormY) < 0.17 ||
-        bboxIou(cand.bboxNorm, s.bboxNorm) > 0.25,
+        Math.hypot(cand.centroidNormX - s.centroidNormX, cand.centroidNormY - s.centroidNormY) < 0.22 ||
+        bboxIou(cand.bboxNorm, s.bboxNorm) > 0.25 ||
+        isPointInsideBbox(cand.centroidNormX, cand.centroidNormY, s.bboxNorm) ||
+        bboxContainment(cand.bboxNorm, s.bboxNorm) >= 0.45,
     );
     if (tooClose) continue;
     const { score: _s, ...region } = cand;

@@ -68,15 +68,31 @@ CANONICAL_GEAR_IDS: list[str] = [
 # Tunable inference calibration constants (re-calibrated across blind benchmark waves)
 CALIBRATION: dict[str, float] = {
     # Biological species (plant / fungi)
-    "species_temperature": 0.0095,
+    "species_temperature": 0.020,
+    "species_taxonomy_weight": 0.72,
+    "species_cosine_full_conf": 0.26,
+    "species_cosine_floor_conf": 0.16,
+    "species_damped_conf_cap": 0.82,
     "bio_openclip_weight": 0.0,
     "prototype_weight": 0.35,
-    "fungi_abs_floor": 0.215,
-    "fungi_mean_floor": 0.185,
-    "fungi_margin_over_plant": -0.008,
+    "fungi_abs_floor": 0.220,
+    "fungi_mean_floor": 0.195,
+    "fungi_listed_floor": 0.25,
+    "fungi_margin_over_plant": 0.015,
     "fungi_top_k_mean": 3,
-    "ood_plant_cosine_floor": 0.192,
+    "fungi_strong_bio_max": 0.34,
+    "fungi_strong_bio_mean": 0.28,
+    "oc_fungi_corroboration_floor": 0.23,
+    "oc_fungi_corroboration_dist_margin": -0.015,
+    "oc_fungi_strong_floor": 0.28,
+    "oc_fungi_strong_margin": 0.05,
+    "oc_ood_dist_floor": 0.22,
+    "oc_ood_dist_margin": 0.015,
+    "oc_ood_low_bio_floor": 0.18,
+    "oc_ood_low_bio_margin": 0.025,
+    "ood_plant_cosine_floor": 0.215,
     "ood_distractor_margin": 0.012,
+    "ood_distractor_prob_floor": 0.45,
     # Common image OOD guards
     "ood_flat_std_floor": 2.0,
     "ood_noise_adj_diff_ceil": 46.0,
@@ -126,8 +142,9 @@ FUNGI_SENTINEL_PROMPTS: list[str] = [
     "a photo of red or yellow wild toadstool fungus.",
 ]
 
-# Open-world non-plant distractor bank to suppress OOD false positives (BioCLIP species mode)
+# Unified open-world non-plant distractor bank shared by BOTH Tier-2 and Tier-1
 NON_PLANT_DISTRACTOR_PROMPTS: list[str] = [
+    # Degenerate / synthetic frames
     "a solid flat gray blank image with no objects.",
     "a solid flat gray background.",
     "a blank white screen.",
@@ -139,6 +156,10 @@ NON_PLANT_DISTRACTOR_PROMPTS: list[str] = [
     "random colorful static digital noise pixels.",
     "a black and white geometric checkerboard pattern.",
     "a screenshot of text on a white document card.",
+    "abstract geometric lines and shapes graphic.",
+    "a blurry dark featureless photograph.",
+    "a white blank screen or solid color background.",
+    # General outdoor/non-plant scenes
     "an empty asphalt road or concrete pavement.",
     "a plastic bottle or synthetic packaging.",
     "a metal tool, wrench, or stainless steel knife.",
@@ -162,12 +183,49 @@ NON_PLANT_DISTRACTOR_PROMPTS: list[str] = [
     "a bird or wild insect close-up without foliage.",
     "a pencil, pen, or office stationery.",
     "a plastic bag or synthetic tarp.",
-    "abstract geometric lines and shapes graphic.",
-    "a blurry dark featureless photograph.",
-    "a white blank screen or solid color background.",
+    # Indoor / office desk distractors (folded from mobile Tier-1 bank)
+    "a computer keyboard with plastic keycaps on an office desk.",
+    "a wireless computer mouse resting on a dark mousepad.",
+    "a laptop screen or desktop monitor displaying code, text, and windows.",
+    "a brown wooden office desk surface, laminate tabletop, or varnished furniture.",
+    "headphones, earbuds, USB charging cables, and power adapter on a table.",
+    "a coffee mug, ceramic cup, water bottle, or tumbler on a desk.",
+    "printed paper documents, open notebook, book pages, and pens on a table.",
+    "a smartphone, remote control, wristwatch, or eyeglasses on an indoor surface.",
+    "an office chair, desk lamp, wall socket, curtain, or indoor room corner.",
+    "a human hand, arm, or fingers indoors.",
+    "a dark backpack, woven cloth mat, synthetic fabric, or leather wallet.",
+    "metal scissors, stapler, ruler, key, or household hardware on a table.",
+    "a cardboard shipping box, plastic wrapper, or tissue box on a desk.",
+    "dry dead brown twigs and bare wood sticks without any mushroom or leaves.",
+    "plain gray river pebbles, gravel stones, and dry mineral rock without plants.",
+    "charred black burnt wood charcoal chunks without fungus.",
+    "blurry indoor motion-blurred tabletop background.",
+    "glossy plastic or metallic consumer electronics casing.",
+    # Domestic kitchen produce outside the curated bushcraft catalog
+    "a head of green cabbage, napa cabbage, lettuce, or leafy brassica vegetable in a kitchen.",
+    "a dry brown bulb onion, red onion, or shallots on a kitchen floor.",
+    "garlic bulbs and peeled white garlic cloves.",
+    "a sliced or whole smooth green cucumber resting on a kitchen floor or countertop.",
+    "an orange carrot, potato, sweet potato, or white radish root vegetable in a kitchen.",
+    "a red tomato, bell pepper, or eggplant domestic kitchen vegetable.",
+    "a raw white or brown chicken egg held in a hand or in a carton.",
+    "a stainless steel bowl or pot filled with uncooked white rice grains.",
+    "packaged supermarket groceries and produce wrapped in plastic bags.",
+    "raw poultry, whole plucked brown chicken, or raw meat in a kitchen.",
+    # Kitchen / indoor surfaces, containers & hand-held everyday objects
+    "patterned square ceramic kitchen floor tiles or tiled floor.",
+    "an open refrigerator interior with white shelves storing food and containers.",
+    "a bright red or colored plastic kitchen basket, colander, or perforated basin.",
+    "a wooden cutting board, kitchen countertop, or cabinet door.",
+    "a stainless steel cooking pot, metal mixing bowl, or aluminum pan.",
+    "clear plastic food jars, spice bottles, or plastic storage containers with lids.",
+    "corrugated cardboard boxes and shipping cartons stacked indoors.",
+    "a dark indoor hallway, dim corridor, doorway, or indoor shadows.",
+    "a human hand and fingers holding an everyday household object.",
 ]
 
-# General-domain distractors for OpenCLIP material & gear OOD rejection
+# General-domain distractors for OpenCLIP OOD rejection across species, material, and gear
 GENERAL_DOMAIN_DISTRACTORS: list[str] = [
     "a solid flat gray blank image with no objects.",
     "a blank white screen or empty background.",
@@ -181,9 +239,43 @@ GENERAL_DOMAIN_DISTRACTORS: list[str] = [
     "a cooked meal served on a restaurant plate.",
     "clear blue sky with clouds and no foreground object.",
     "abstract geometric lines graphic illustration.",
+    # Domestic kitchen produce outside the curated bushcraft catalog
+    "a head of green cabbage, napa cabbage, or lettuce vegetable in a kitchen.",
+    "a brown bulb onion, red onion, shallots, or garlic cloves on a kitchen floor or counter.",
+    "a smooth green cucumber or zucchini resting on a kitchen floor, table, or container.",
+    "an orange carrot, potato, sweet potato, or radish held in a hand or in a kitchen.",
+    "a red tomato, bell pepper, or eggplant vegetable in a kitchen.",
+    "a raw chicken egg or eggshell held in a hand.",
+    "a kitchen rice pot or bowl filled with uncooked white rice grains.",
+    "packaged supermarket groceries wrapped in clear plastic bags.",
+    "raw poultry, plucked brown chicken, or raw meat.",
+    # Kitchen / indoor surfaces, containers & everyday scenes
+    "patterned ceramic kitchen floor tiles or tiled floor.",
+    "an open refrigerator interior with shelves of food containers.",
+    "a red plastic kitchen basket, colander, or perforated tray.",
+    "a wooden cutting board or kitchen countertop.",
+    "a large kitchen rice cooker, saucepan, or metal mixing bowl on a counter.",
+    "plastic food jars, spice bottles, and food storage containers.",
+    "cardboard shipping boxes stacked in a room.",
+    "a dark indoor hallway, corridor, walls, or indoor shadows.",
+    "a human hand or fingers holding a household object or vegetable.",
+    "an indoor room, furniture, desk, keyboard, or office objects.",
+    "synthetic grocery packaging or a plastic trash bag.",
 ]
 
-# OpenCLIP fungi prompts for secondary check in material/gear domains
+# OpenCLIP wild plant & botanical reference prompts for dual-backbone OOD gating
+OPENCLIP_WILD_PLANT_PROMPTS: list[str] = [
+    "a photo of a wild plant growing outdoors in a forest or garden.",
+    "a photo of green tree foliage, tropical leaves, and branches in nature.",
+    "a photo of a wild herb, shrub, or medicinal plant with leaves and stems.",
+    "a photo of tropical fruit or seed pods growing on a tree or vine.",
+    "a photo of a climbing melon, gourd, or vine plant with leaves outdoors.",
+    "a photo of tree bark, wood trunk, or woody stem outdoors.",
+    "a photo of a wild flower or inflorescence on a living plant.",
+    "a photo of freshly harvested plant roots, rhizomes, or bark outdoors.",
+]
+
+# OpenCLIP fungi prompts for dual-backbone corroboration & material/gear checks
 OPENCLIP_FUNGI_PROMPTS: list[str] = [
     "a photo of a wild mushroom with cap and gills.",
     "a photo of a poisonous forest toadstool fungus.",
@@ -475,30 +567,29 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of noni fruit tree, Indian mulberry.",
     ],
     "Citrullus lanatus": [
-        "a photo of watermelon fruit with dark green striped rind.",
-        "a photo of cut watermelon slice showing red flesh and black seeds.",
+        "a photo of Citrullus lanatus watermelon fruit with dark green striped rind.",
+        "a photo of cut Citrullus lanatus watermelon slice showing red flesh and black seeds.",
         "a photo of Citrullus lanatus watermelon vine and fruit.",
     ],
     "Mangifera indica": [
-        "a photo of ripe yellow or green mango fruit.",
+        "a photo of ripe Mangifera indica mango drupe fruit with smooth yellow-green skin.",
         "a photo of mango tree canopy with long lanceolate leaves.",
         "a photo of Mangifera indica mango tree and hanging fruit.",
     ],
     "Selenicereus undatus": [
-        "a photo of Hylocereus undatus.",
         "a photo of Hylocereus undatus dragon fruit pitaya cactus.",
-        "a photo of dragon fruit, white-fleshed pitaya with pink scaly skin and green tips.",
-        "a photo of cut dragon fruit showing white flesh and tiny black seeds.",
+        "a photo of white-fleshed Selenicereus undatus dragon fruit with pink scaly bracts and green tips.",
+        "a photo of cut Selenicereus undatus dragon fruit showing white flesh and tiny black seeds.",
         "a photo of climbing three-ribbed green Hylocereus undatus succulent cactus stems.",
         "a photo of Selenicereus undatus triangular green wavy-edged epiphytic cactus.",
     ],
     "Nephelium lappaceum": [
-        "a photo of red hairy rambutan fruit cluster.",
+        "a photo of red hairy Nephelium lappaceum rambutan fruit cluster.",
         "a photo of Nephelium lappaceum rambutan tree branch and fruit.",
     ],
     "Carica papaya": [
-        "a photo of papaya fruit hanging on unbranched trunk.",
-        "a photo of ripe orange cut papaya with black seeds.",
+        "a photo of Carica papaya fruit hanging on unbranched trunk.",
+        "a photo of ripe orange cut Carica papaya fruit with black seeds.",
         "a photo of Carica papaya tree with large lobed leaves.",
     ],
     "Litchi chinensis": [
@@ -508,23 +599,22 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
     ],
     "Citrus maxima": [
         "a photo of Citrus grandis.",
-        "a photo of Citrus grandis large round green or yellow pomelo fruit, shaddock.",
-        "a photo of Citrus maxima thick-skinned pomelo citrus fruit.",
+        "a photo of Citrus maxima pomelo shaddock citrus fruit with thick dimpled rind.",
         "a photo of Citrus maxima pomelo branch with broad glossy ovate leaves and winged petioles.",
         "a photo of Citrus grandis thorny citrus shoot with wide pale-green leaves.",
     ],
     "Citrus aurantiifolia": [
-        "a photo of small smooth green key lime fruit on a citrus branch.",
+        "a photo of small green Citrus aurantiifolia key lime citrus fruits on a thorny branch.",
         "a photo of Citrus aurantiifolia lime tree with white five-petal citrus flowers and small green limes.",
         "a photo of Citrus aurantiifolia glossy oval leaves, thorns, and round green key limes.",
     ],
     "Capsicum frutescens": [
         "a photo of red bird's eye chili peppers.",
-        "a photo of dried red chili peppers in a basket.",
+        "a photo of harvested dried red Capsicum frutescens chili pepper pods.",
         "a photo of Capsicum frutescens chili plant with upright small red pods.",
     ],
     "Allium fistulosum": [
-        "a photo of harvested bunch of fresh green scallions, Welsh onion, spring onion.",
+        "a photo of Allium fistulosum hollow cylindrical green leaf stalks, Welsh onion, spring onion.",
         "a photo of Allium fistulosum hollow green onion stalks with slender white bulbs and roots.",
         "a photo of bundled white-stemmed green bunching onions, Allium fistulosum.",
     ],
@@ -534,16 +624,16 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
         "a photo of Averrhoa carambola five-ridged waxy yellow-green carambola fruit.",
     ],
     "Artocarpus heterophyllus": [
-        "a photo of spiky green jackfruit hanging on tree trunk.",
-        "a photo of cut jackfruit showing bright yellow flesh bulbs.",
+        "a photo of spiky green Artocarpus heterophyllus jackfruit hanging on a tree trunk.",
+        "a photo of cut Artocarpus heterophyllus jackfruit revealing golden-yellow fibrous aril bulbs.",
     ],
     "Psidium guajava": [
-        "a photo of green guava fruit whole and sliced showing pink or white flesh.",
+        "a photo of Psidium guajava green guava fruit whole and sliced showing pink or white flesh.",
         "a photo of Psidium guajava branch with veined opposite leaves and round fruit.",
     ],
     "Curcuma longa": [
-        "a photo of orange turmeric rhizome root fresh and sliced.",
-        "a photo of Curcuma longa broad pleated green leaves and bright flower.",
+        "a photo of fresh and sliced orange Curcuma longa turmeric rhizome root.",
+        "a photo of Curcuma longa turmeric plant with broad oblong pleated green leaves and pink-white inflorescence bracts.",
     ],
     "Piper sarmentosum": [
         "a photo of Piper lolot.",
@@ -558,9 +648,10 @@ TAXON_EXTRA_PROMPTS: dict[str, list[str]] = {
 }
 
 
-def build_species_prompts(
+def build_species_prompt_groups(
     entry: dict[str, Any], tax: dict[str, Any] | None
-) -> list[str]:
+) -> tuple[list[str], list[str]]:
+    """Split prompts into (taxonomy_sci_prompts, common_extra_prompts) for balanced fusion."""
     sci = normalize_sci_name(entry.get("scientificName"))
     common_en = ""
     lineage_parts: list[str] = []
@@ -580,37 +671,44 @@ def build_species_prompts(
                 if isinstance(s, str) and s.strip():
                     synonyms.append(normalize_sci_name(s))
 
-    prompts: list[str] = []
+    taxonomy_sci_prompts: list[str] = []
+    common_extra_prompts: list[str] = []
     sci_genus = sci.split()[0].lower() if sci else ""
     if lineage_parts:
         lineage_str = " ".join(lineage_parts)
-        prompts.append(f"a photo of {lineage_str}.")
-        prompts.append(f"a photo of {lineage_str}.")
-        prompts.append(lineage_str)
+        taxonomy_sci_prompts.append(f"a photo of {lineage_str}.")
+        taxonomy_sci_prompts.append(lineage_str)
     if sci:
-        prompts.append(f"a photo of {sci}.")
-        prompts.append(f"a photo of {sci}.")
+        taxonomy_sci_prompts.append(f"a photo of {sci}.")
         if entry.get("entryType") == "fungi":
-            prompts.append(f"a photo of {sci} mushroom fungus.")
+            taxonomy_sci_prompts.append(f"a photo of {sci} mushroom fungus.")
+    for syn in synonyms:
+        syn_genus = syn.split()[0].lower() if syn else ""
+        if syn and syn.lower() != sci.lower() and syn_genus == sci_genus:
+            taxonomy_sci_prompts.append(f"a photo of {syn}.")
+
     if common_en:
-        prompts.append(f"a photo of {common_en}.")
+        common_extra_prompts.append(f"a photo of {common_en}.")
         if sci:
-            prompts.append(f"a photo of {common_en}, {sci}.")
+            common_extra_prompts.append(f"a photo of {common_en}, {sci}.")
     extras = TAXON_EXTRA_PROMPTS.get(sci) or TAXON_EXTRA_PROMPTS.get(
         normalize_sci_name(entry.get("scientificName"))
     )
     if extras:
-        prompts.extend(extras)
-    for syn in synonyms:
-        syn_genus = syn.split()[0].lower() if syn else ""
-        if syn and syn.lower() != sci.lower() and syn_genus == sci_genus:
-            prompts.append(f"a photo of {syn}.")
+        common_extra_prompts.extend(extras)
 
-    if not prompts:
+    if not taxonomy_sci_prompts and not common_extra_prompts:
         common_vi = str(entry.get("commonNameVi") or entry.get("id") or "plant")
-        prompts.append(f"a photo of {common_vi}.")
+        taxonomy_sci_prompts.append(f"a photo of {common_vi}.")
 
-    return prompts
+    return taxonomy_sci_prompts, common_extra_prompts
+
+
+def build_species_prompts(
+    entry: dict[str, Any], tax: dict[str, Any] | None
+) -> list[str]:
+    tax_prompts, extra_prompts = build_species_prompt_groups(entry, tax)
+    return tax_prompts + extra_prompts
 
 
 def build_natural_material_prompts(entry: dict[str, Any]) -> list[str]:
@@ -627,6 +725,49 @@ def build_natural_material_prompts(entry: dict[str, Any]) -> list[str]:
 def _mean_normalize(embs: torch.Tensor) -> torch.Tensor:
     vec = embs.mean(dim=0)
     return vec / vec.norm().clamp_min(1e-8)
+
+
+def encode_species_prototype(
+    encode_fn: Any,
+    entry: dict[str, Any],
+    tax: dict[str, Any] | None,
+    taxonomy_weight: float | None = None,
+) -> torch.Tensor:
+    """Fuse taxonomy/scientific mean embedding and common/extra mean embedding with fixed ratio."""
+    tax_w = float(
+        CALIBRATION["species_taxonomy_weight"]
+        if taxonomy_weight is None
+        else taxonomy_weight
+    )
+    tax_prompts, extra_prompts = build_species_prompt_groups(entry, tax)
+    if tax_prompts and extra_prompts:
+        tax_vec = _mean_normalize(encode_fn(tax_prompts))
+        extra_vec = _mean_normalize(encode_fn(extra_prompts))
+        fused = tax_w * tax_vec + (1.0 - tax_w) * extra_vec
+        return fused / fused.norm().clamp_min(1e-8)
+    if tax_prompts:
+        return _mean_normalize(encode_fn(tax_prompts))
+    return _mean_normalize(encode_fn(extra_prompts))
+
+
+def damp_confidence_by_cosine(
+    prob: float,
+    raw_cosine: float,
+    full_cos: float | None = None,
+    floor_cos: float | None = None,
+    cap: float | None = None,
+) -> float:
+    """Smoothly damp softmax probability when raw cosine similarity is weak."""
+    full_c = float(CALIBRATION["species_cosine_full_conf"] if full_cos is None else full_cos)
+    floor_c = float(CALIBRATION["species_cosine_floor_conf"] if floor_cos is None else floor_cos)
+    damped_cap = float(CALIBRATION["species_damped_conf_cap"] if cap is None else cap)
+    clamped_prob = max(0.0, min(1.0, float(prob)))
+    if raw_cosine >= full_c:
+        return clamped_prob
+    if raw_cosine <= floor_c:
+        return 0.0
+    scale = (raw_cosine - floor_c) / max(full_c - floor_c, 1e-6)
+    return max(0.0, min(damped_cap, clamped_prob * scale))
 
 
 class DualVisionEngine:
@@ -663,6 +804,7 @@ class DualVisionEngine:
         self.distractor_features = self._encode_texts_bio(NON_PLANT_DISTRACTOR_PROMPTS)
         self.oc_distractor_features = self._encode_texts_oc(GENERAL_DOMAIN_DISTRACTORS)
         self.oc_fungi_features = self._encode_texts_oc(OPENCLIP_FUNGI_PROMPTS)
+        self.oc_wild_plant_features = self._encode_texts_oc(OPENCLIP_WILD_PLANT_PROMPTS)
 
         # Fallback closed-enum material category banks (both backbones)
         self.material_slugs: list[str] = list(MATERIAL_CATEGORY_PROMPTS.keys())
@@ -837,8 +979,7 @@ class DualVisionEngine:
                 # Biological species ONLY (plant | fungi) — never pollute with natural_material
                 sci_norm = normalize_sci_name(entry.get("scientificName"))
                 tax = tax_cache.get(sci_norm) or tax_lower.get(sci_norm.lower())
-                prompts = build_species_prompts(entry, tax)
-                text_mean = _mean_normalize(self._encode_texts_bio(prompts))
+                text_mean = encode_species_prototype(self._encode_texts_bio, entry, tax)
 
                 protos = proto_map.get(entry_id, [])
                 if protos:
@@ -850,7 +991,7 @@ class DualVisionEngine:
                     combined = text_mean
 
                 bio_vecs.append(combined)
-                oc_bio_vecs.append(_mean_normalize(self._encode_texts_oc(prompts)))
+                oc_bio_vecs.append(encode_species_prototype(self._encode_texts_oc, entry, tax))
                 bio_entries.append(
                     {
                         "id": entry_id,
@@ -906,6 +1047,8 @@ class DualVisionEngine:
             "entriesDigest": self.entries_digest,
             "fungiPrompts": len(FUNGI_SENTINEL_PROMPTS),
             "distractorPrompts": len(NON_PLANT_DISTRACTOR_PROMPTS),
+            "ocDistractorPrompts": len(GENERAL_DOMAIN_DISTRACTORS),
+            "ocWildPlantPrompts": len(OPENCLIP_WILD_PLANT_PROMPTS),
             "materialCategories": len(self.material_slugs),
             "prototypesLoaded": self.prototypes_loaded,
             "ready": len(self.bio_entries) > 0,
@@ -1042,6 +1185,9 @@ class DualVisionEngine:
                     "bestPlantScore": 0.0,
                     "bestDistractorScore": 1.0,
                     "distractorProbSum": 1.0,
+                    "ocDistractorScore": 1.0,
+                    "ocWildPlantScore": 0.0,
+                    "ocFungiScore": 0.0,
                     "topRawCosine": 0.0,
                     "channelStd": round(max_channel_std, 3),
                     "adjDiff": round(adj_diff, 3),
@@ -1267,7 +1413,7 @@ class DualVisionEngine:
                 }
 
             # -----------------------------------------------------------------
-            # Domain 1: Biological Species (plant / fungi ONLY — BioCLIP primary)
+            # Domain 1: Biological Species (Dual-Backbone BioCLIP + OpenCLIP)
             # -----------------------------------------------------------------
             if self.bio_species_features is None or len(self.bio_entries) == 0:
                 return {
@@ -1276,9 +1422,17 @@ class DualVisionEngine:
                 }
 
             bio_sims = torch.mv(self.bio_species_features, bio_img_feat)
+            oc_img_feat = self._encode_image_oc(img)
+            oc_dist_sims = torch.mv(self.oc_distractor_features, oc_img_feat)
+            oc_wild_sims = torch.mv(self.oc_wild_plant_features, oc_img_feat)
+            oc_fungi_sims = torch.mv(self.oc_fungi_features, oc_img_feat)
+            best_oc_dist = float(oc_dist_sims.max().item())
+            best_oc_wild_plant = float(oc_wild_sims.max().item())
+            best_oc_fungi = float(oc_fungi_sims.max().item())
+            oc_best_bio = max(best_oc_wild_plant, best_oc_fungi)
+
             oc_w_bio = float(CALIBRATION["bio_openclip_weight"])
             if oc_w_bio > 0.0 and self.oc_species_features is not None:
-                oc_img_feat = self._encode_image_oc(img)
                 oc_sims = torch.mv(self.oc_species_features, oc_img_feat)
                 species_sims = (1.0 - oc_w_bio) * bio_sims + oc_w_bio * oc_sims
             else:
@@ -1300,14 +1454,6 @@ class DualVisionEngine:
             best_listed_fungi_cos = (
                 float(bio_sims[fungi_indices].max().item()) if fungi_indices else -1.0
             )
-            sentinel_corroborated = best_fungi_mean >= float(CALIBRATION["fungi_mean_floor"])
-            effective_fungi_cos = (
-                max(best_fungi_max, best_listed_fungi_cos)
-                if sentinel_corroborated
-                else best_listed_fungi_cos
-                if best_listed_fungi_cos >= float(CALIBRATION["fungi_abs_floor"]) and best_fungi_mean >= 0.195
-                else -1.0
-            )
 
             temp = float(CALIBRATION["species_temperature"])
             joint_sims = torch.cat([species_sims, distractor_sims], dim=0)
@@ -1317,34 +1463,80 @@ class DualVisionEngine:
             species_probs = joint_probs[:n_species]
             distractor_prob_sum = float(joint_probs[n_species:].sum().item())
 
-            top_k = min(5, n_species)
-            top_vals, top_idxs = torch.topk(species_probs, k=top_k)
-
-            raw_top_idx = int(top_idxs[0].item())
+            raw_top_idx = int(torch.argmax(species_sims).item())
             raw_top_entry = self.bio_entries[raw_top_idx]
             raw_top_cos = float(bio_sims[raw_top_idx].item())
 
-            fungi_supported = (
-                sentinel_corroborated
-                and max(best_fungi_max, best_listed_fungi_cos) >= float(CALIBRATION["fungi_abs_floor"])
+            # Strong OpenCLIP wild fungi consensus (catches unlisted mushrooms even when BioCLIP sentinel lags)
+            oc_strong_margin = float(CALIBRATION["oc_fungi_strong_margin"])
+            oc_strong_fungi = (
+                best_oc_fungi >= float(CALIBRATION["oc_fungi_strong_floor"])
+                and best_oc_fungi >= best_oc_wild_plant + oc_strong_margin
+                and best_oc_fungi >= best_oc_dist + oc_strong_margin
             )
-            best_domain_cos = (
-                best_plant_cos
-                if not fungi_supported
-                else max(best_plant_cos, best_fungi_max, best_listed_fungi_cos)
-            )
-            is_ood_non_plant = (
+
+            # Dual-backbone OpenCLIP OOD Rejection
+            oc_ood = (not oc_strong_fungi) and (
                 (
-                    best_plant_cos < float(CALIBRATION["ood_plant_cosine_floor"])
-                    and not fungi_supported
-                    and raw_top_entry["entryType"] != "fungi"
+                    best_oc_dist >= float(CALIBRATION["oc_ood_dist_floor"])
+                    and (best_oc_dist - oc_best_bio) >= float(CALIBRATION["oc_ood_dist_margin"])
                 )
                 or (
-                    (best_distractor_cos - best_domain_cos)
-                    > float(CALIBRATION["ood_distractor_margin"])
-                    and distractor_prob_sum > 0.45
+                    oc_best_bio < float(CALIBRATION["oc_ood_low_bio_floor"])
+                    and (best_oc_dist - oc_best_bio) >= float(CALIBRATION["oc_ood_low_bio_margin"])
                 )
             )
+
+            sentinel_corroborated = best_fungi_mean >= float(CALIBRATION["fungi_mean_floor"]) or (
+                best_fungi_mean >= 0.185 and best_oc_fungi >= best_oc_dist + 0.01
+            )
+            oc_corroborates_fungi = (
+                (
+                    best_oc_fungi >= float(CALIBRATION["oc_fungi_corroboration_floor"])
+                    and best_oc_fungi
+                    >= best_oc_dist + float(CALIBRATION["oc_fungi_corroboration_dist_margin"])
+                )
+                or (best_oc_fungi >= 0.205 and best_oc_fungi >= best_oc_dist + 0.04)
+                or (
+                    best_fungi_max >= float(CALIBRATION["fungi_strong_bio_max"])
+                    and best_fungi_mean >= float(CALIBRATION["fungi_strong_bio_mean"])
+                )
+            )
+
+            effective_fungi_cos = (
+                max(best_fungi_max, best_listed_fungi_cos)
+                if sentinel_corroborated
+                else -1.0
+            )
+            fungi_margin = float(CALIBRATION["fungi_margin_over_plant"])
+            sentinel_fungi = (
+                sentinel_corroborated
+                and effective_fungi_cos >= float(CALIBRATION["fungi_abs_floor"])
+                and effective_fungi_cos >= best_plant_cos + fungi_margin
+                and oc_corroborates_fungi
+            )
+            listed_fungi_strong = (
+                raw_top_entry["entryType"] == "fungi"
+                and best_listed_fungi_cos >= float(CALIBRATION["fungi_listed_floor"])
+                and best_listed_fungi_cos >= best_plant_cos + fungi_margin
+                and best_oc_fungi >= float(CALIBRATION["oc_fungi_corroboration_floor"]) + 0.01
+                and best_oc_fungi >= best_oc_dist + 0.04
+                and best_oc_fungi >= best_oc_wild_plant + 0.02
+            )
+
+            detected_fungi = (not oc_ood) and (
+                sentinel_fungi or listed_fungi_strong or oc_strong_fungi
+            )
+
+            bio_ood = (not detected_fungi) and (
+                best_plant_cos < float(CALIBRATION["ood_plant_cosine_floor"])
+                or (
+                    (best_distractor_cos - best_plant_cos)
+                    > float(CALIBRATION["ood_distractor_margin"])
+                    and distractor_prob_sum > float(CALIBRATION["ood_distractor_prob_floor"])
+                )
+            )
+            is_ood_non_plant = oc_ood or bio_ood
 
             if is_ood_non_plant:
                 return {
@@ -1359,34 +1551,25 @@ class DualVisionEngine:
                     "bestPlantScore": round(best_plant_cos, 5),
                     "bestDistractorScore": round(best_distractor_cos, 5),
                     "distractorProbSum": round(distractor_prob_sum, 5),
+                    "ocDistractorScore": round(best_oc_dist, 5),
+                    "ocWildPlantScore": round(best_oc_wild_plant, 5),
+                    "ocFungiScore": round(best_oc_fungi, 5),
                     "topRawCosine": round(raw_top_cos, 5),
                     "channelStd": round(max_channel_std, 3),
                     "candidates": [],
                     "inferenceMs": round((time.time() - t0) * 1000, 1),
                 }
 
-            fungi_beat_plant = (
-                fungi_supported
-                and (
-                    effective_fungi_cos
-                    >= best_plant_cos + float(CALIBRATION["fungi_margin_over_plant"])
-                )
-            )
-            detected_fungi = (
-                (raw_top_entry["entryType"] == "fungi" and sentinel_corroborated)
-                or fungi_beat_plant
-            )
-
-            candidates: list[dict[str, Any]] = []
-            for rank in range(top_k):
-                idx = int(top_idxs[rank].item())
+            scored_candidates: list[dict[str, Any]] = []
+            for idx in range(n_species):
                 entry = self.bio_entries[idx]
-                prob = float(top_vals[rank].item())
+                prob = float(species_probs[idx].item())
                 cos_val = float(species_sims[idx].item())
-                candidates.append(
+                damped = damp_confidence_by_cosine(prob, cos_val)
+                scored_candidates.append(
                     {
                         "entryId": entry["id"],
-                        "confidence": round(max(0.0, min(1.0, prob)), 5),
+                        "confidence": round(damped, 5),
                         "rawCosine": round(cos_val, 5),
                         "entryType": entry["entryType"],
                         "safetyLabel": entry["safetyLabel"],
@@ -1395,6 +1578,36 @@ class DualVisionEngine:
                         "provider": "local_model_harness",
                     }
                 )
+            scored_candidates.sort(key=lambda c: c["confidence"], reverse=True)
+            candidates = scored_candidates[: min(5, n_species)]
+
+            # Rule 3 fires `blocked_fungi` unconditionally when candidates[0] is fungi.
+            # If neither BioCLIP sentinels nor OpenCLIP corroborated fungi, suppress the
+            # uncorroborated fungi candidate as unidentified instead of risking a false block.
+            if not detected_fungi and (
+                raw_top_entry["entryType"] == "fungi"
+                or (candidates and candidates[0]["entryType"] == "fungi")
+            ):
+                return {
+                    "ok": True,
+                    "mode": "species",
+                    "provider": "local_model_harness",
+                    "detectedFungi": False,
+                    "isOodNonPlant": True,
+                    "bestFungiScore": round(max(best_fungi_max, best_listed_fungi_cos), 5),
+                    "bestFungiSentinelMax": round(best_fungi_max, 5),
+                    "bestFungiSentinelMean": round(best_fungi_mean, 5),
+                    "bestPlantScore": round(best_plant_cos, 5),
+                    "bestDistractorScore": round(best_distractor_cos, 5),
+                    "distractorProbSum": round(distractor_prob_sum, 5),
+                    "ocDistractorScore": round(best_oc_dist, 5),
+                    "ocWildPlantScore": round(best_oc_wild_plant, 5),
+                    "ocFungiScore": round(best_oc_fungi, 5),
+                    "topRawCosine": round(raw_top_cos, 5),
+                    "channelStd": round(max_channel_std, 3),
+                    "candidates": [],
+                    "inferenceMs": round((time.time() - t0) * 1000, 1),
+                }
 
             return {
                 "ok": True,
@@ -1408,6 +1621,9 @@ class DualVisionEngine:
                 "bestPlantScore": round(best_plant_cos, 5),
                 "bestDistractorScore": round(best_distractor_cos, 5),
                 "distractorProbSum": round(distractor_prob_sum, 5),
+                "ocDistractorScore": round(best_oc_dist, 5),
+                "ocWildPlantScore": round(best_oc_wild_plant, 5),
+                "ocFungiScore": round(best_oc_fungi, 5),
                 "topRawCosine": round(raw_top_cos, 5),
                 "channelStd": round(max_channel_std, 3),
                 "candidates": candidates,

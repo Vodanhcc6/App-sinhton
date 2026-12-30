@@ -31,12 +31,13 @@ function HazardTape() {
 interface LiveHazardCardProps {
   hazards: ReturnType<typeof trackHazards>;
   name?: string;
+  count?: number;
   index: number;
   total: number;
   onPress: () => void;
 }
 
-export function LiveHazardCard({ hazards, name, index, total, onPress }: LiveHazardCardProps) {
+export function LiveHazardCard({ hazards, name, count = 1, index, total, onPress }: LiveHazardCardProps) {
   const [kind, ...additional] = hazards.kinds;
   if (!kind) return null;
 
@@ -47,6 +48,7 @@ export function LiveHazardCard({ hazards, name, index, total, onPress }: LiveHaz
     : name ? `Có thể là ${name}, hãy coi như nguy hiểm.` : 'Hãy coi như nguy hiểm.';
   const message = [identity, ACTION_VI[kind], ...additional.map((k) => SHORT_HAZARD_VI[k])]
     .filter(Boolean).join(' ');
+  const headline = count > 1 ? `${SHORT_HAZARD_VI[kind]} (${count} điểm)` : SHORT_HAZARD_VI[kind];
 
   return (
     <Pressable
@@ -63,7 +65,7 @@ export function LiveHazardCard({ hazards, name, index, total, onPress }: LiveHaz
               <View style={[styles.icon, { backgroundColor: text }]}>
                 <Icon name={icon} color={bg} size={ICON_SIZE.box} />
               </View>
-              <Text style={[styles.headline, { color: text }]}>{SHORT_HAZARD_VI[kind]}</Text>
+              <Text style={[styles.headline, { color: text }]}>{headline}</Text>
               {total > 1 && <Text style={[TYPE.bodyStrong, { color: text }]}>{index + 1}/{total}</Text>}
             </View>
             <Text textBreakStrategy="balanced" style={[TYPE.bodyStrong, { color: text }]}>
